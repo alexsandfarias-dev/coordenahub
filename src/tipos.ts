@@ -15,10 +15,14 @@ export interface Professor {
 }
 export interface Turma { id: string; cursoId: string; periodo: number; turno: Turno; numero: number }
 /** Uma disciplina de uma turma: é o que recebe professor e dia. */
-export interface Aula { id: string; turmaId: string; disciplinaId: string; professorId: string | null; dia: number | null }
+export interface Aula { id: string; turmaId: string; disciplinaId: string; professorId: string | null; dia: number | null;
+  /** Turmas que assistem juntas: esta segue o professor e o dia da aula indicada, e as horas contam uma vez. */
+  juntoDe: string | null }
 
 export interface Dados {
   versao: 1; semestre: string;
+  /** Modalidades que somam na carga do professor. */
+  contam: Modalidade[];
   cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; turmas: Turma[]; aulas: Aula[];
 }
 

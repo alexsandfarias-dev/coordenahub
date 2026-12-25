@@ -1,5 +1,6 @@
-/** Dados de demonstração. Os cursos e grades são os publicados pela faculdade; os professores são inventados. */
+/** Dados com que o sistema abre (`inicial`) e demonstração com professores inventados (`exemplo`). */
 import { criarTurma, moverAula, mudarAula } from "./acoes";
+import * as fametro from "./fametro";
 import { GRADES } from "./grades";
 import { analisar, chave, preencher } from "./regras";
 import type { Casa, Curso, Dados, Disciplina, Professor, Turno } from "./tipos";
@@ -37,11 +38,26 @@ const TURMAS: [string, number, Turno][] = [
   ["engco", 2, "N"], ["engco", 4, "M"], ["sis", 2, "N"], ["sis", 4, "N"], ["sis", 6, "M"],
 ];
 
-export const vazio = (): Dados => ({ versao: 1, semestre: "2027.1", cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
+export const vazio = (): Dados => ({ versao: 1, semestre: "2027.1", contam: ["PRE", "EAD", "EXT", "EST"], cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
+
+const daGrade = (): Disciplina[] => CURSOS.flatMap((c) =>
+  (GRADES[c.sigla] ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade })));
+
+/** Professores e turmas reais, com tudo por distribuir. */
+export function inicial(): Dados {
+  let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas: daGrade(), professores: fametro.PROFESSORES.map(([nome, disciplinas], i) => ({ id: `r${i}`, nome, limite: null, disponibilidade: [], disciplinas })) };
+  for (const [cursoId, turmas] of Object.entries(fametro.TURMAS)) for (const [periodo, turno, numero] of turmas) {
+    const r = criarTurma(d, { cursoId, periodo, turno });
+    d = { ...r.dados, turmas: r.dados.turmas.map((t) => (t.id === r.turma.id ? { ...t, numero } : t)) };
+  }
+  return d;
+}
+
+/** Todos os professores são da demonstração. */
+export const ehExemplo = (d: Dados) => d.professores.length > 0 && d.professores.every((p) => /^p\d+$/.test(p.id));
 
 export function exemplo(): Dados {
-  const disciplinas: Disciplina[] = CURSOS.flatMap((c) =>
-    (GRADES[c.sigla] ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade })));
+  const disciplinas = daGrade();
   const unicas = [...new Map(disciplinas.map((d) => [chave(d.nome), d.nome])).values()];
   const professores: Professor[] = PROFESSORES.map(([nome, limite, disponibilidade, sabe], i) => ({ id: `p${i}`, nome, limite, disponibilidade, disciplinas: unicas.filter((n) => sabe.test(n)).sort() }));
   let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas, professores };

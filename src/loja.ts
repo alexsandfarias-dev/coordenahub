@@ -1,7 +1,7 @@
 /** Estado da aplicação: guarda no navegador, avisa as telas e permite desfazer. */
 import { useSyncExternalStore } from "react";
 import { lerBackup } from "./arquivos";
-import { exemplo } from "./exemplo";
+import { inicial } from "./exemplo";
 import type { Dados } from "./tipos";
 
 const CHAVE = "coordenahub:dados";
@@ -15,8 +15,8 @@ function carregar(): Estado {
       try { return { dados: lerBackup(t), aviso: null, salva: true }; }
       catch { localStorage.setItem(`${CHAVE}:danificado`, t); }
     }
-    return { dados: exemplo(), aviso: null, salva: true };
-  } catch { return { dados: exemplo(), aviso: null, salva: false }; }
+    return { dados: inicial(), aviso: null, salva: true };
+  } catch { return { dados: inicial(), aviso: null, salva: false }; }
 }
 
 let estado = carregar();

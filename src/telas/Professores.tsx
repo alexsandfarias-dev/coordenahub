@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { excluirProfessor, salvarProfessor } from "../acoes";
 import { mudar, useLoja } from "../loja";
 import { analisar, chave, horas, semAcento } from "../regras";
-import { DIAS, TURNOS, novoId, type Casa, type Professor } from "../tipos";
+import { DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Modalidade, type Professor } from "../tipos";
 import { Barra, Gaveta } from "../ui/pecas";
 
 export function Professores() {
@@ -24,6 +24,8 @@ export function Professores() {
           <span className={`text-right md:order-last ${c.alerta ? "font-semibold text-erro" : ""}`}>{horas(c.horas)}{p.limite ? ` de ${p.limite}` : ""}</span>
           <span className="col-span-2 md:col-span-1"><Barra valor={c.horas} total={p.limite ?? maior} alem={!!c.alerta} /></span></button></li>); })}</ul>
         : <p className="border-t border-linha py-8 text-suave">{busca ? "Nenhum professor encontrado." : "Cadastre o primeiro professor ou importe uma planilha em Arquivos."}</p>}
+      {dados.professores.length > 0 && <fieldset className="mt-8"><legend className="font-semibold">O que conta na carga do professor</legend><div className="mt-2 flex flex-wrap gap-x-6">{(Object.keys(MODALIDADES) as Modalidade[]).map((m) => (
+        <label key={m} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={dados.contam.includes(m)} onChange={() => { const sim = dados.contam.includes(m); mudar(`${MODALIDADES[m]} ${sim ? "não conta mais" : "passou a contar"} na carga.`, { ...dados, contam: sim ? dados.contam.filter((x) => x !== m) : [...dados.contam, m] }); }} />{MODALIDADES[m]}</label>))}</div></fieldset>}
       {aberto && <FichaProfessor id={aberto} fechar={() => setAberto(null)} />}
     </div>
   );

@@ -92,7 +92,7 @@ function Cartao({ a, rotulo, abrir, arrastar }: { a: AulaCheia; rotulo: "profess
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
       className={`w-full rounded-lg border px-3 py-2 text-left text-[15px] leading-snug hyphens-auto break-words hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof || rotulo === "turma" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""}`}>
       <span className="block font-semibold">{a.disc.nome}</span>
-      <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "turma" ? a.codigo : a.prof?.nome ?? "Escolher professor"}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
+      <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "turma" ? a.codigo : a.prof?.nome ?? "Escolher professor"}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
     </button>
   );
 }

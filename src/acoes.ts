@@ -2,15 +2,40 @@
 import { novoId, type Aula, type Dados, type Disciplina, type Professor, type Turma } from "./tipos";
 
 const troca = <T extends { id: string }>(l: T[], item: T) => (l.some((x) => x.id === item.id) ? l.map((x) => (x.id === item.id ? item : x)) : [...l, item]);
-const novaAula = (turmaId: string, disciplinaId: string): Aula => ({ id: novoId(), turmaId, disciplinaId, professorId: null, dia: null });
+const novaAula = (turmaId: string, disciplinaId: string): Aula => ({ id: novoId(), turmaId, disciplinaId, professorId: null, dia: null, juntoDe: null });
 
-export const mudarAula = (d: Dados, id: string, m: Partial<Pick<Aula, "professorId" | "dia">>): Dados => ({ ...d, aulas: d.aulas.map((a) => (a.id === id ? { ...a, ...m } : a)) });
+const principal = (d: Dados, id: string) => d.aulas.find((a) => a.id === id)?.juntoDe ?? id;
+/** Retira aulas. Se uma principal sai, a primeira turma junta assume o professor e o dia. */
+function semAulas(aulas: Aula[], sai: (a: Aula) => boolean): Aula[] {
+  const fora = new Map(aulas.filter(sai).map((a) => [a.id, a])), nova = new Map<string, string>();
+  return aulas.filter((a) => !fora.has(a.id)).map((a) => {
+    const antiga = a.juntoDe ? fora.get(a.juntoDe) : undefined;
+    if (!antiga) return a;
+    const assume = nova.get(antiga.id);
+    if (assume) return { ...a, juntoDe: assume };
+    nova.set(antiga.id, a.id);
+    return { ...a, juntoDe: null, professorId: antiga.professorId, dia: antiga.dia };
+  });
+}
+
+export function juntar(d: Dados, id: string, com: string): Dados {
+  const alvo = principal(d, com);
+  if (alvo === principal(d, id)) return d;
+  // Quem já assistia junto desta passa a seguir a nova principal.
+  return { ...d, aulas: d.aulas.map((a) => (a.id === id || a.juntoDe === id ? { ...a, juntoDe: alvo, professorId: null, dia: null } : a)) };
+}
+export const separar = (d: Dados, id: string): Dados => ({ ...d, aulas: d.aulas.map((a) => (a.id === id ? { ...a, juntoDe: null } : a)) });
+
+export const mudarAula = (d: Dados, id: string, m: Partial<Pick<Aula, "professorId" | "dia">>): Dados => {
+  const alvo = principal(d, id);
+  return { ...d, aulas: d.aulas.map((a) => (a.id === alvo ? { ...a, ...m } : a)) };
+};
 
 /** Leva a aula para o dia. Se a turma já tem outra ali, as duas trocam de lugar. */
 export function moverAula(d: Dados, id: string, dia: number | null): Dados {
-  const a = d.aulas.find((x) => x.id === id);
+  const a = d.aulas.find((x) => x.id === principal(d, id));
   if (!a || a.dia === dia) return d;
-  return { ...d, aulas: d.aulas.map((x) => (x.id === id ? { ...x, dia } : dia && x.turmaId === a.turmaId && x.dia === dia ? { ...x, dia: a.dia } : x)) };
+  return { ...d, aulas: d.aulas.map((x) => (x.id === a.id ? { ...x, dia } : dia && x.turmaId === a.turmaId && x.dia === dia && !x.juntoDe ? { ...x, dia: a.dia } : x)) };
 }
 
 export function criarTurma(d: Dados, t: Omit<Turma, "id" | "numero">): { dados: Dados; turma: Turma } {
@@ -21,16 +46,16 @@ export function criarTurma(d: Dados, t: Omit<Turma, "id" | "numero">): { dados: 
   const aulas = d.disciplinas.filter((x) => x.cursoId === t.cursoId && x.periodo === t.periodo).map((x) => novaAula(turma.id, x.id));
   return { turma, dados: { ...d, turmas: [...d.turmas, turma], aulas: [...d.aulas, ...aulas] } };
 }
-export const excluirTurma = (d: Dados, id: string): Dados => ({ ...d, turmas: d.turmas.filter((t) => t.id !== id), aulas: d.aulas.filter((a) => a.turmaId !== id) });
+export const excluirTurma = (d: Dados, id: string): Dados => ({ ...d, turmas: d.turmas.filter((t) => t.id !== id), aulas: semAulas(d.aulas, (a) => a.turmaId === id) });
 
 /** Disciplina nova, ou que mudou de período, entra e sai das turmas daquele período. */
 export function salvarDisciplina(d: Dados, x: Disciplina): Dados {
   const turmas = d.turmas.filter((t) => t.cursoId === x.cursoId && t.periodo === x.periodo).map((t) => t.id);
-  const ficam = d.aulas.filter((a) => a.disciplinaId !== x.id || turmas.includes(a.turmaId));
+  const ficam = semAulas(d.aulas, (a) => a.disciplinaId === x.id && !turmas.includes(a.turmaId));
   const faltam = turmas.filter((t) => !ficam.some((a) => a.disciplinaId === x.id && a.turmaId === t));
   return { ...d, disciplinas: troca(d.disciplinas, x), aulas: [...ficam, ...faltam.map((t) => novaAula(t, x.id))] };
 }
-export const excluirDisciplina = (d: Dados, id: string): Dados => ({ ...d, disciplinas: d.disciplinas.filter((x) => x.id !== id), aulas: d.aulas.filter((a) => a.disciplinaId !== id) });
+export const excluirDisciplina = (d: Dados, id: string): Dados => ({ ...d, disciplinas: d.disciplinas.filter((x) => x.id !== id), aulas: semAulas(d.aulas, (a) => a.disciplinaId === id) });
 
 export const salvarProfessor = (d: Dados, p: Professor): Dados => ({ ...d, professores: troca(d.professores, p) });
 export const excluirProfessor = (d: Dados, id: string): Dados => ({ ...d, professores: d.professores.filter((p) => p.id !== id), aulas: d.aulas.map((a) => (a.professorId === id ? { ...a, professorId: null } : a)) });
@@ -38,5 +63,5 @@ export const excluirProfessor = (d: Dados, id: string): Dados => ({ ...d, profes
 export const salvarCurso = (d: Dados, c: Dados["cursos"][number]): Dados => ({ ...d, cursos: troca(d.cursos, c) });
 export function excluirCurso(d: Dados, id: string): Dados {
   const turmas = new Set(d.turmas.filter((t) => t.cursoId === id).map((t) => t.id));
-  return { ...d, cursos: d.cursos.filter((c) => c.id !== id), disciplinas: d.disciplinas.filter((x) => x.cursoId !== id), turmas: d.turmas.filter((t) => !turmas.has(t.id)), aulas: d.aulas.filter((a) => !turmas.has(a.turmaId)) };
+  return { ...d, cursos: d.cursos.filter((c) => c.id !== id), disciplinas: d.disciplinas.filter((x) => x.cursoId !== id), turmas: d.turmas.filter((t) => !turmas.has(t.id)), aulas: semAulas(d.aulas, (a) => turmas.has(a.turmaId)) };
 }

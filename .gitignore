@@ -1,4 +1,10 @@
 node_modules/
 dist/
+
+# Dados reais de professores: nunca vão para o repositório
+dados-locais/
+coordenahub-*.json
+/*.csv
+
 dist-previa/
 .env*

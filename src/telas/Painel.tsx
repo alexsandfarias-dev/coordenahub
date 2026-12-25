@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useLoja } from "../loja";
+import { ehExemplo, inicial } from "../exemplo";
+import { mudar, useLoja } from "../loja";
 import { analisar, horas } from "../regras";
 import { Barra } from "../ui/pecas";
 import { FichaAula } from "./FichaAula";
@@ -42,7 +43,7 @@ export function Painel() {
               <span className="truncate">{p.nome}</span><Barra valor={c.horas} total={maior} alem={!!c.alerta} /><span className={`min-w-24 text-right ${c.alerta ? "font-semibold text-erro" : "text-suave"}`}>{horas(c.horas)}{p.limite ? ` de ${p.limite}` : ""}</span></button></li>))}</ul>
           {cargas.length > 10 && <a href="#professores" className="elo mt-3 inline-block px-2">Ver os {cargas.length} professores</a>}</section>
       </div>
-      {dados.professores.some((p) => /^p\d+$/.test(p.id)) && <p className="mx-auto max-w-[1360px] px-4 text-suave md:px-8">Demonstração com professores fictícios. Para usar os seus dados, abra Arquivos.</p>}
+      {ehExemplo(dados) && <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-4 px-4 md:px-8"><p className="text-suave">Demonstração com professores fictícios.</p><button type="button" className="botao" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></div>}
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
       {prof && <FichaProfessor id={prof} fechar={() => setProf(null)} />}
     </>

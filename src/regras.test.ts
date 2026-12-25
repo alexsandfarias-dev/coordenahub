@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { criarTurma, excluirProfessor, moverAula, mudarAula, salvarDisciplina } from "./acoes";
+import { criarTurma, excluirProfessor, excluirTurma, juntar, moverAula, separar, mudarAula, salvarDisciplina } from "./acoes";
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup, lerCsv } from "./arquivos";
-import { exemplo, vazio } from "./exemplo";
+import { ehExemplo, exemplo, inicial, vazio } from "./exemplo";
 import { analisar, candidatos, chave, codigoTurma, horasSemana, preencher } from "./regras";
 import type { Dados } from "./tipos";
 
@@ -112,4 +112,50 @@ describe("arquivos", () => {
     expect(an.conflitos.length).toBeGreaterThan(0);
     expect(com).toBeLessThan(an.aulas.length);
   });
+});
+
+describe("turmas juntas e carga", () => {
+  function juntas() {
+    let d = base();
+    d = mudarAula(d, id(d, 0, "d0"), { professorId: "p", dia: 1 });
+    return juntar(d, id(d, 1, "d0"), id(d, 0, "d0"));
+  }
+  it("contam uma vez, sem conflito, e seguem a principal", () => {
+    let d = juntas();
+    expect(textos(d)).toEqual([]);
+    expect(analisar(d).cargas.get("p")!.horas).toBe(3);
+    d = moverAula(d, id(d, 1, "d0"), 2); // mover a que segue move as duas
+    expect(analisar(d).aulas.filter((a) => a.disc.id === "d0").map((a) => a.aula.dia)).toEqual([2, 2]);
+  });
+  it("o dia ocupado em qualquer das turmas não é oferecido", () => {
+    let d = juntas();
+    d = mudarAula(d, id(d, 1, "d1"), { dia: 2 });
+    const an = analisar(d);
+    expect(candidatos(d, an, an.porId.get(id(d, 0, "d0"))!)[0].dias[1].estado).toBe("turma");
+  });
+  it("excluir a turma principal passa professor e dia para a outra", () => {
+    let d = juntas();
+    d = excluirTurma(d, d.turmas[0].id);
+    expect(d.aulas.find((a) => a.disciplinaId === "d0")).toMatchObject({ professorId: "p", dia: 1, juntoDe: null });
+  });
+  it("separar devolve uma aula em branco", () => {
+    let d = juntas();
+    d = separar(d, id(d, 1, "d0"));
+    expect(d.aulas.find((a) => a.id === id(d, 1, "d0"))).toMatchObject({ professorId: null, dia: null, juntoDe: null });
+  });
+  it("modalidade desmarcada não soma horas", () => expect(analisar({ ...juntas(), contam: ["EAD"] }).cargas.get("p")!.horas).toBe(0));
+  it("abre os dados guardados pela versão 0.1", () => {
+    const { contam: _, ...velho } = exemplo();
+    const d = lerBackup(JSON.stringify({ ...velho, aulas: velho.aulas.map(({ juntoDe: __, ...a }) => a) }));
+    expect(d.contam).toHaveLength(4);
+    expect(d.aulas.every((a) => a.juntoDe === null)).toBe(true);
+  });
+});
+
+it("abre com professores e turmas reais, sem nada distribuído", () => {
+  const d = inicial(), an = analisar(d);
+  expect([d.professores.length, d.turmas.length, an.aulas.filter((a) => a.prof).length, an.conflitos.length]).toEqual([51, 60, 0, 0]);
+  expect(new Set(d.turmas.map((t) => codigoTurma(d, t))).size).toBe(60);
+  expect(d.professores.every((p) => p.limite === null && !p.disponibilidade.length)).toBe(true); // o repositório é público
+  expect([ehExemplo(d), ehExemplo(exemplo())]).toEqual([false, true]);
 });

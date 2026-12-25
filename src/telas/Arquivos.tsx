@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup } from "../arquivos";
-import { exemplo, vazio } from "../exemplo";
+import { exemplo, inicial, vazio } from "../exemplo";
 import { avisar, mudar, useLoja } from "../loja";
+declare const __VERSAO__: string;
 import type { Dados } from "../tipos";
 import { Gaveta } from "../ui/pecas";
 
@@ -45,8 +46,9 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
       {erro && <p role="alert" className="mb-4 rounded-lg bg-erro-claro px-4 py-3 whitespace-pre-line text-erro">{erro}</p>}
       <ul className="divide-y divide-linha border-y border-linha">{itens.map((i) => (
         <li key={i.nome} className="py-4"><h3 className="font-bold">{i.nome}</h3><p className="mb-3 text-suave">{i.texto}</p><div className="flex flex-wrap gap-2"><button type="button" className="botao" onClick={i.baixar}>{PREVIA ? "Copiar" : "Baixar"}</button>{i.importar && <Escolher nome={i.nome} aceita={i.aceita!} ao={i.importar} />}</div></li>))}</ul>
-      <div className="mt-6 flex flex-wrap gap-x-6"><button type="button" className="elo min-h-11" onClick={() => { mudar("Dados de exemplo carregados.", exemplo()); fechar(); }}>Carregar o exemplo</button><button type="button" className="elo min-h-11" onClick={() => { mudar("Tudo foi apagado.", vazio()); fechar(); }}>Começar do zero</button></div>
-      <p className="mt-2 text-suave">Os professores do exemplo são fictícios.</p>
+      <div className="mt-6 flex flex-wrap gap-x-6"><button type="button" className="elo min-h-11" onClick={() => { mudar("Professores e turmas de 2027.1 carregados.", inicial()); fechar(); }}>Recomeçar com professores e turmas</button><button type="button" className="elo min-h-11" onClick={() => { mudar("Dados de exemplo carregados.", exemplo()); fechar(); }}>Ver demonstração</button><button type="button" className="elo min-h-11" onClick={() => { mudar("Tudo foi apagado.", vazio()); fechar(); }}>Começar do zero</button></div>
+      <p className="mt-2 text-suave">Os três substituem o que está na tela. A demonstração usa professores fictícios.</p>
+      <p className="mt-6 text-suave">CoordenaHub {__VERSAO__}</p>
     </Gaveta>
   );
 }

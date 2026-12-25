@@ -12,6 +12,13 @@ const LIGACOES = new Set(["de", "da", "do", "das", "dos", "e", "em", "a", "o", "
 export const chave = (nome: string) =>
   (semAcento(nome).match(/[a-z0-9]+/g) ?? []).filter((p) => !LIGACOES.has(p)).map((p) => (p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p)).join(" ");
 
+/** 0 a 1: proporção de palavras em comum. */
+export function semelhanca(a: string, b: string) {
+  const x = new Set(chave(a).split(" ")), y = new Set(chave(b).split(" "));
+  const comuns = [...x].filter((p) => y.has(p)).length;
+  return comuns / (x.size + y.size - comuns);
+}
+
 /** Código usado pela faculdade: ADS262N01 = ADS, entrada 2026.2, noturno, turma 01. */
 export function codigoTurma(d: Dados, t: Turma) {
   const [ano, sem] = d.semestre.split(".").map(Number);
@@ -20,7 +27,9 @@ export function codigoTurma(d: Dados, t: Turma) {
   return `${sigla}${String(Math.floor(meio / 2)).slice(2)}${(meio % 2) + 1}${t.turno}${String(t.numero).padStart(2, "0")}`;
 }
 
-export interface AulaCheia { aula: Aula; turma: Turma; disc: Disciplina; prof: Professor | null; codigo: string; horas: number; alertas: string[] }
+export interface AulaCheia { aula: Aula; turma: Turma; disc: Disciplina; prof: Professor | null; codigo: string; horas: number; alertas: string[];
+  /** Código da turma principal, quando assiste junto. */
+  junto: string | null }
 export interface Carga { horas: number; aulas: AulaCheia[]; alerta: string | null }
 export interface Analise { aulas: AulaCheia[]; porId: Map<string, AulaCheia>; cargas: Map<string, Carga>; conflitos: { texto: string; aula: AulaCheia | null; profId: string | null }[] }
 
@@ -35,10 +44,13 @@ export function analisar(d: Dados): Analise {
   const discs = new Map(d.disciplinas.map((x) => [x.id, x]));
   const profs = new Map(d.professores.map((p) => [p.id, p]));
   const codigos = new Map(d.turmas.map((t) => [t.id, codigoTurma(d, t)]));
-  const aulas: AulaCheia[] = d.aulas.flatMap((aula) => {
+  const porAula = new Map(d.aulas.map((a) => [a.id, a]));
+  const aulas: AulaCheia[] = d.aulas.flatMap((crua) => {
+    const guia = crua.juntoDe ? porAula.get(crua.juntoDe) : undefined;
+    const aula = guia ? { ...crua, professorId: guia.professorId, dia: guia.dia } : crua;
     const turma = turmas.get(aula.turmaId), disc = discs.get(aula.disciplinaId);
     if (!turma || !disc) return [];
-    return [{ aula, turma, disc, prof: profs.get(aula.professorId ?? "") ?? null, codigo: codigos.get(turma.id)!, horas: horasSemana(disc.ch), alertas: [] }];
+    return [{ aula, turma, disc, prof: profs.get(aula.professorId ?? "") ?? null, codigo: codigos.get(turma.id)!, horas: horasSemana(disc.ch), alertas: [], junto: guia ? codigos.get(guia.turmaId) ?? null : null }];
   });
   const conflitos: Analise["conflitos"] = [];
 
@@ -47,16 +59,16 @@ export function analisar(d: Dados): Analise {
     for (const a of grupo) a.alertas.push(`A turma também tem ${grupo.find((x) => x !== a)!.disc.nome} na ${nomeDia(a.aula.dia!)}.`);
     conflitos.push({ texto: `${grupo[0].codigo} tem ${grupo.length} disciplinas na ${nomeDia(grupo[0].aula.dia!)}.`, aula: grupo[0], profId: null });
   }
-  for (const grupo of agrupar(aulas, (a) => (a.prof && a.aula.dia ? `${a.prof.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
+  for (const grupo of agrupar(aulas, (a) => (a.prof && a.aula.dia && !a.junto ? `${a.prof.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
     if (grupo.length < 2) continue;
     for (const a of grupo) a.alertas.push(`${a.prof!.nome} também está com ${grupo.find((x) => x !== a)!.codigo} na ${nomeDia(a.aula.dia!)}.`);
     conflitos.push({ texto: `${grupo[0].prof!.nome} está em ${grupo.length} turmas na ${nomeDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null });
   }
   const cargas = new Map<string, Carga>(d.professores.map((p) => [p.id, { horas: 0, aulas: [], alerta: null }]));
   for (const a of aulas) {
-    if (!a.prof) continue;
+    if (!a.prof || a.junto) continue;
     const c = cargas.get(a.prof.id)!;
-    c.horas += a.horas;
+    if (d.contam.includes(a.disc.modalidade)) c.horas += a.horas;
     c.aulas.push(a);
     if (a.aula.dia && a.prof.disponibilidade.length && !a.prof.disponibilidade.includes(`${a.turma.turno}${a.aula.dia}`)) {
       const texto = `${a.prof.nome} não pode na ${nomeDia(a.aula.dia)} ${a.turma.turno === "M" ? "de manhã" : "à noite"}.`;
@@ -75,19 +87,22 @@ export function analisar(d: Dados): Analise {
 }
 
 export type EstadoDia = "livre" | "ocupado" | "indisponivel" | "turma";
-export interface Candidato { prof: Professor; leciona: boolean; atual: boolean; horas: number; horasDepois: number; estoura: boolean; dias: { n: number; estado: EstadoDia; motivo: string }[] }
+export interface Candidato { prof: Professor; leciona: boolean; parecida: string | null; atual: boolean; horas: number; horasDepois: number; estoura: boolean; dias: { n: number; estado: EstadoDia; motivo: string }[] }
 
 export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] {
   const k = chave(alvo.disc.nome);
-  const diasDaTurma = new Map(an.aulas.filter((a) => a.turma.id === alvo.turma.id && a !== alvo && a.aula.dia).map((a) => [a.aula.dia!, a]));
+  const grupo = an.aulas.filter((a) => a === alvo || a.aula.juntoDe === alvo.aula.id), turmas = new Set(grupo.map((a) => a.turma.id));
+  const soma = d.contam.includes(alvo.disc.modalidade) ? alvo.horas : 0;
+  const diasDaTurma = new Map(an.aulas.filter((a) => turmas.has(a.turma.id) && !grupo.includes(a) && a.aula.dia).map((a) => [a.aula.dia!, a]));
   return d.professores
     .map((prof): Candidato => {
       const carga = an.cargas.get(prof.id)!;
       const atual = alvo.prof?.id === prof.id;
-      const horasDepois = carga.horas + (atual ? 0 : alvo.horas);
+      const horasDepois = carga.horas + (atual ? 0 : soma);
+      const leciona = prof.disciplinas.some((x) => chave(x) === k);
       return {
         prof, atual, horas: carga.horas, horasDepois,
-        leciona: prof.disciplinas.some((x) => chave(x) === k),
+        leciona, parecida: leciona ? null : prof.disciplinas.map((x) => [semelhanca(x, alvo.disc.nome), x] as const).filter(([s]) => s >= 0.5).sort((x, y) => y[0] - x[0])[0]?.[1] ?? null,
         estoura: prof.limite !== null && horasDepois > prof.limite,
         dias: DIAS.map(({ n, nome }) => {
           const outra = carga.aulas.find((a) => a !== alvo && a.aula.dia === n && a.turma.turno === alvo.turma.turno);
@@ -99,14 +114,14 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
       };
     })
     .sort((a, b) =>
-      Number(b.atual) - Number(a.atual) || Number(b.leciona) - Number(a.leciona) || Number(a.estoura) - Number(b.estoura) ||
+      Number(b.atual) - Number(a.atual) || Number(b.leciona) - Number(a.leciona) || Number(!!b.parecida) - Number(!!a.parecida) || Number(a.estoura) - Number(b.estoura) ||
       Number(b.dias.some((x) => x.estado === "livre")) - Number(a.dias.some((x) => x.estado === "livre")) || a.horas - b.horas || a.prof.nome.localeCompare(b.prof.nome));
 }
 
 /** Completa só o que está vazio, com quem leciona a disciplina, sem criar conflito. Não mexe no que já foi decidido. */
 export function preencher(d: Dados, escopo: (a: AulaCheia) => boolean): { dados: Dados; feitas: number; restantes: number } {
   let atual = d;
-  const incompleta = (a: AulaCheia) => !a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia);
+  const incompleta = (a: AulaCheia) => !a.junto && (!a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia));
   const inicio = analisar(d);
   // Primeiro as que têm menos professores possíveis: são as mais difíceis de encaixar.
   const fila = inicio.aulas.filter((a) => escopo(a) && incompleta(a))

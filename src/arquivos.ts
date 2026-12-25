@@ -7,11 +7,12 @@ import { DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Dados, type Modalida
 const id = z.string().min(1);
 const esquema = z.object({
   versao: z.literal(1), semestre: z.string().regex(/^20\d\d\.[12]$/),
+  contam: z.array(z.enum(["PRE", "EAD", "EXT", "EST"])).default(["PRE", "EAD", "EXT", "EST"]),
   cursos: z.array(z.object({ id, sigla: z.string().min(1).max(8), nome: z.string().min(1).max(120), periodos: z.number().int().min(1).max(20) })),
   disciplinas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), nome: z.string().min(1).max(160), ch: z.number().int().min(1).max(1000), modalidade: z.enum(["PRE", "EAD", "EXT", "EST"]) })),
   professores: z.array(z.object({ id, nome: z.string().min(1).max(140), limite: z.number().min(1).max(60).nullable(), disponibilidade: z.array(z.string().regex(/^[MN][1-6]$/).transform((x) => x as Casa)), disciplinas: z.array(z.string().max(160)) })),
   turmas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), turno: z.enum(["M", "N"]), numero: z.number().int().min(1).max(99) })),
-  aulas: z.array(z.object({ id, turmaId: id, disciplinaId: id, professorId: id.nullable(), dia: z.number().int().min(1).max(6).nullable() })),
+  aulas: z.array(z.object({ id, turmaId: id, disciplinaId: id, professorId: id.nullable(), dia: z.number().int().min(1).max(6).nullable(), juntoDe: id.nullable().default(null) })),
 });
 
 export function lerBackup(texto: string): Dados {
@@ -24,7 +25,9 @@ export function lerBackup(texto: string): Dados {
   const cursos = tem(d.cursos), profs = tem(d.professores);
   const disciplinas = d.disciplinas.filter((x) => cursos.has(x.cursoId)), turmas = d.turmas.filter((t) => cursos.has(t.cursoId));
   const discs = tem(disciplinas), ts = tem(turmas);
-  return { ...d, disciplinas, turmas, aulas: d.aulas.filter((a) => ts.has(a.turmaId) && discs.has(a.disciplinaId)).map((a) => (a.professorId && !profs.has(a.professorId) ? { ...a, professorId: null } : a)) };
+  const aulas = d.aulas.filter((a) => ts.has(a.turmaId) && discs.has(a.disciplinaId));
+  const guias = tem(aulas.filter((a) => !a.juntoDe));
+  return { ...d, disciplinas, turmas, aulas: aulas.map((a) => ({ ...a, professorId: a.professorId && profs.has(a.professorId) ? a.professorId : null, juntoDe: a.juntoDe && guias.has(a.juntoDe) ? a.juntoDe : null })) };
 }
 
 /** Texto começando com = + - @ seria lido como fórmula pelo Excel. */
@@ -112,7 +115,7 @@ export function importarDisciplinas(d: Dados, texto: string): { dados: Dados; n:
 
 export function csvQuadro(d: Dados) {
   const cursos = new Map(d.cursos.map((c) => [c.id, c.nome]));
-  return csv([["curso", "turma", "período", "turno", "disciplina", "ch", "h/semana", "modalidade", "dia", "professor", "conflitos"], ...analisar(d).aulas.map((a) => [
+  return csv([["curso", "turma", "período", "turno", "disciplina", "ch", "h/semana", "modalidade", "dia", "professor", "junto de", "conflitos"], ...analisar(d).aulas.map((a) => [
     cursos.get(a.turma.cursoId) ?? "", a.codigo, a.turma.periodo, a.turma.turno === "M" ? "Manhã" : "Noite", a.disc.nome, a.disc.ch, String(a.horas).replace(".", ","), MODALIDADES[a.disc.modalidade],
-    a.aula.dia ? DIAS[a.aula.dia - 1].curto : "", a.prof?.nome ?? "", a.alertas.join(" ")])]);
+    a.aula.dia ? DIAS[a.aula.dia - 1].curto : "", a.prof?.nome ?? "", a.junto ?? "", a.alertas.join(" ")])]);
 }
