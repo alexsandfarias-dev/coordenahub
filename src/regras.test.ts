@@ -3,6 +3,7 @@ import { criarTurma, excluirProfessor, excluirTurma, juntar, moverAula, separar,
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup, lerCsv } from "./arquivos";
 import { ehExemplo, exemplo, inicial, vazio } from "./exemplo";
 import { analisar, candidatos, chave, codigoTurma, horasSemana, preencher } from "./regras";
+import { SEM_FILTRO, agrupar, filtrarAulas, horasNaCarga, resumir } from "./relatorio";
 import type { Dados } from "./tipos";
 
 function base(): Dados {
@@ -170,4 +171,23 @@ it("converte dados da 0.2: TCC vira modalidade, EAD sai da carga e as escolhas f
   expect(d.disciplinas.filter((x) => x.modalidade === "TCC")).toHaveLength(2);
   // TCC desmarcado depois da conversão continua desmarcado ao recarregar.
   expect(lerBackup(JSON.stringify({ ...d, contam: ["PRE"] })).contam).toEqual(["PRE"]);
+});
+
+describe("relatórios", () => {
+  const d = exemplo(), an = analisar(d);
+  it("combina filtros de professor, disciplina e curso", () => {
+    const alvo = an.aulas.find((a) => a.prof && a.aula.dia)!;
+    const l = filtrarAulas(an.aulas, { ...SEM_FILTRO, professor: alvo.prof!.id, disciplina: chave(alvo.disc.nome), curso: alvo.turma.cursoId, turno: alvo.turma.turno });
+    expect(l).toContain(alvo);
+    expect(l.every((a) => a.prof === alvo.prof && chave(a.disc.nome) === chave(alvo.disc.nome) && a.turma.cursoId === alvo.turma.cursoId)).toBe(true);
+    const n = (situacao: "com" | "sem") => filtrarAulas(an.aulas, { ...SEM_FILTRO, situacao }).length;
+    expect(n("com") + n("sem")).toBe(an.aulas.length);
+  });
+  it("agrupar não perde nem repete aulas, e as horas batem com a carga", () => {
+    for (const por of ["professor", "disciplina", "turma"] as const) expect(agrupar(an.aulas, por).flatMap((g) => g.aulas)).toHaveLength(an.aulas.length);
+    const g = agrupar(an.aulas, "professor");
+    expect(g.at(-1)!.pendente).toBe(true);
+    for (const x of g.slice(0, -1)) expect(horasNaCarga(d, x.aulas)).toBe(an.cargas.get(x.id)!.horas);
+  });
+  it("o resumo soma todas as aulas", () => expect(resumir(d, an.aulas).reduce((s, l) => s + l.aulas, 0)).toBe(an.aulas.length));
 });

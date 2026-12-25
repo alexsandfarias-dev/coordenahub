@@ -5,11 +5,13 @@ import { Cursos } from "./telas/Cursos";
 import { Distribuicao } from "./telas/Distribuicao";
 import { Painel } from "./telas/Painel";
 import { Professores } from "./telas/Professores";
+import { Relatorios } from "./telas/Relatorios";
 import { useTema } from "./ui/tema";
 
 const TELAS = [
   { id: "painel", nome: "Painel", icone: "M4 13h6V4H4zM14 20h6V11h-6zM4 20h6v-3H4zM14 7h6V4h-6z" },
   { id: "distribuicao", nome: "Distribuição", icone: "M4 5h16v15H4zM4 10h16M9 10v10M15 10v10" },
+  { id: "relatorios", nome: "Relatórios", icone: "M6 3h9l4 4v14H6zM9.5 17v-4M12.5 17V9M15.5 17v-2" },
   { id: "professores", nome: "Professores", icone: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" },
   { id: "cursos", nome: "Cursos", icone: "M12 5 2 10l10 5 10-5zM6 12.5V17c2 2 10 2 12 0v-4.5" },
 ] as const;
@@ -32,11 +34,11 @@ export function App() {
   }, []);
   return (
     <div className="min-h-dvh pb-24 md:pb-10">
-      <header className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-8 px-4 py-3 md:px-8">
+      <header className="mx-auto print:hidden flex max-w-[1360px] flex-wrap items-center gap-x-8 px-4 py-3 md:px-8">
         <a href="#painel" className="text-xl font-extrabold tracking-tight">CoordenaHub</a>
-        <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-linha bg-fundo pb-[env(safe-area-inset-bottom)] md:static md:flex md:gap-1 md:border-0 md:pb-0">
+        <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linha bg-fundo pb-[env(safe-area-inset-bottom)] md:static md:flex md:gap-1 md:border-0 md:pb-0 print:hidden">
           {TELAS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold text-suave hover:text-tinta aria-[current]:text-tinta md:min-h-11 md:rounded-lg md:px-4 md:text-base md:aria-[current]:bg-plano">
+            <a key={t.id} href={`#${t.id}`} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-suave hover:text-tinta aria-[current]:text-tinta md:min-h-11 md:rounded-lg md:px-4 md:text-base md:aria-[current]:bg-plano">
               <svg viewBox="0 0 24 24" className="size-6 md:hidden" fill="none" stroke="currentColor" strokeWidth={tela === t.id ? 2.4 : 1.7} strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={t.icone} /></svg>{t.nome}
             </a>
           ))}
@@ -50,7 +52,7 @@ export function App() {
         </div>
       </header>
       {!salva && <p role="alert" className="bg-erro-claro px-4 py-3 text-center text-erro">Este navegador não está guardando os dados. Baixe um backup em Arquivos antes de fechar a página.</p>}
-      <main>{tela === "painel" ? <Painel /> : tela === "distribuicao" ? <Distribuicao /> : tela === "professores" ? <Professores /> : <Cursos />}</main>
+      <main>{tela === "painel" ? <Painel /> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : <Cursos />}</main>
       {arquivos && <Arquivos fechar={() => setArquivos(false)} />}
       <div aria-live="polite">
         {aviso && <Aviso key={aviso.id} texto={aviso.texto} desfaz={aviso.desfaz} />}

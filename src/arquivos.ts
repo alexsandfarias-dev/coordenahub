@@ -1,7 +1,7 @@
 /** Importação e exportação. Tudo acontece no navegador; nenhum arquivo é enviado a servidor. */
 import { z } from "zod";
 import { salvarDisciplina, salvarProfessor } from "./acoes";
-import { analisar, chave, semAcento } from "./regras";
+import { analisar, chave, semAcento, type AulaCheia } from "./regras";
 import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Dados, type Modalidade } from "./tipos";
 
 const id = z.string().min(1);
@@ -122,9 +122,10 @@ export function importarDisciplinas(d: Dados, texto: string): { dados: Dados; n:
   return { dados, n };
 }
 
-export function csvQuadro(d: Dados) {
+export const csvQuadro = (d: Dados) => csvAulas(d, analisar(d).aulas);
+export function csvAulas(d: Dados, aulas: AulaCheia[]) {
   const cursos = new Map(d.cursos.map((c) => [c.id, c.nome]));
-  return csv([["curso", "turma", "período", "turno", "disciplina", "ch", "h/semana", "modalidade", "dia", "professor", "junto de", "conflitos"], ...analisar(d).aulas.map((a) => [
+  return csv([["curso", "turma", "período", "turno", "disciplina", "ch", "h/semana", "modalidade", "dia", "professor", "junto de", "conflitos"], ...aulas.map((a) => [
     cursos.get(a.turma.cursoId) ?? "", a.codigo, a.turma.periodo, a.turma.turno === "M" ? "Manhã" : "Noite", a.disc.nome, a.disc.ch, String(a.horas).replace(".", ","), MODALIDADES[a.disc.modalidade],
     a.aula.dia ? DIAS[a.aula.dia - 1].curto : "", a.prof?.nome ?? "", a.junto ?? "", a.alertas.join(" ")])]);
 }

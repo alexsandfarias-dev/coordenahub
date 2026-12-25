@@ -42,3 +42,9 @@
   @keyframes entra { from { transform: translateX(24px); opacity: 0; } }
   .faixa { transition: background-color 0.25s, color 0.25s; }
 }
+@media print {
+  @page { margin: 14mm; }
+  :root, .escuro { --fundo: #fff; --plano: #fff; --cartao: #fff; --tinta: #000; --suave: #444; --linha: #bbb; --erro-claro: #fff; --erro: #a00; }
+  body { font-size: 12px; print-color-adjust: exact; }
+  [popover] { display: none !important; }
+}

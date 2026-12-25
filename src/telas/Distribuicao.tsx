@@ -56,7 +56,7 @@ export function Distribuicao() {
         {linhas.length ? <div className="grid gap-4 md:gap-0">
           <div aria-hidden className="sticky top-0 z-10 hidden grid-cols-[150px_repeat(6,minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{DIAS.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
           {linhas.map((l) => { const soltas = l.aulas.filter((a) => !a.aula.dia); return (
-            <section key={l.id} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[150px_repeat(6,minmax(0,1fr))]">
+            <section key={l.id} id={l.turma ? `turma-${l.id}` : undefined} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[150px_repeat(6,minmax(0,1fr))]">
               <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-lg leading-tight font-bold">{l.nome}</h2>{l.sub && <p className="text-suave">{l.sub}</p>}{l.alerta && <p className="text-[15px] text-erro">{l.alerta}</p>}</div>
                 {l.turma && <button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))}>Excluir</button>}</div>
               {DIAS.map((d) => { const aqui = l.aulas.filter((a) => a.aula.dia === d.n); const daLinha = !!arrastando && l.aulas.some((a) => a.aula.id === arrastando); return (

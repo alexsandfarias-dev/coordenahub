@@ -1,5 +1,11 @@
 # Versões
 
+## 0.4.0 (25/12/2026)
+
+- Tela Relatórios: aulas por professor, disciplina, turma, semana e resumo por curso, com filtros combináveis, planilha e impressão.
+- Painel novo: mapa de todas as turmas, lista do que falta no cadastro e atalhos para cada pendência.
+- Professores: atalhos para quem está sem disciplina, disponibilidade ou limite.
+
 ## 0.3.0 (25/12/2026)
 
 - TCC passa a ser uma modalidade e pode ser marcado em "O que conta na carga do professor".

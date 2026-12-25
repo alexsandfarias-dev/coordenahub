@@ -4,26 +4,31 @@ import { mudar, useLoja } from "../loja";
 import { analisar, chave, horas, semAcento } from "../regras";
 import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Professor } from "../tipos";
 import { Barra, Gaveta } from "../ui/pecas";
+import { abrirRelatorio, mostrarProfessores, useProfessores, type Pendencia } from "./filtro";
 
 export function Professores() {
   const { dados } = useLoja();
   const an = useMemo(() => analisar(dados), [dados]);
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
+  const { mostrar } = useProfessores();
+  const falta: Record<Exclude<Pendencia, "">, (p: Professor) => boolean> = { disciplina: (p) => !p.disciplinas.length, disponibilidade: (p) => !p.disponibilidade.length, limite: (p) => p.limite === null, acima: (p) => !!an.cargas.get(p.id)!.alerta };
+  const abas: [Pendencia, string][] = [["", "Todos"], ["disciplina", "Sem disciplina"], ["disponibilidade", "Sem disponibilidade"], ["limite", "Sem limite"], ["acima", "Acima do limite"]];
   const b = semAcento(busca);
-  const lista = dados.professores.filter((p) => semAcento(`${p.nome} ${p.disciplinas.join(" ")}`).includes(b)).sort((x, y) => x.nome.localeCompare(y.nome));
+  const lista = dados.professores.filter((p) => semAcento(`${p.nome} ${p.disciplinas.join(" ")}`).includes(b) && (!mostrar || falta[mostrar](p))).sort((x, y) => x.nome.localeCompare(y.nome));
   const maior = Math.max(20, ...[...an.cargas.values()].map((c) => c.horas));
   return (
     <div className="mx-auto max-w-[1360px] px-4 py-6 md:px-8">
       <div className="mb-5 flex flex-wrap items-center gap-3"><h1 className="mr-auto text-3xl font-bold">Professores</h1>
         <input type="search" className="campo sm:w-72" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <button type="button" className="botao botao-forte" onClick={() => setAberto("novo")}>Novo professor</button></div>
+      <div role="group" aria-label="Mostrar" className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0">{abas.map(([id, nome]) => { const n = id ? dados.professores.filter(falta[id]).length : dados.professores.length; return (!id || n > 0 || id === mostrar) && <button key={id} type="button" aria-pressed={mostrar === id} onClick={() => mostrarProfessores(id)} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{n}</span></button>; })}</div>
       {lista.length ? <ul className="divide-y divide-linha border-y border-linha">{lista.map((p) => { const c = an.cargas.get(p.id)!; return (
-        <li key={p.id}><button type="button" onClick={() => setAberto(p.id)} className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-2 text-left hover:bg-plano md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_110px] md:px-2">
-          <span className="min-w-0"><strong className="block font-semibold">{p.nome}</strong><span className="block truncate text-suave">{p.disciplinas.length ? p.disciplinas.join(", ") : "Nenhuma disciplina informada"}</span></span>
+        <li key={p.id}><button type="button" onClick={() => setAberto(p.id)} className="group grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-3 text-left hover:bg-plano md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_110px] md:px-2">
+          <span className="min-w-0"><strong className="block font-semibold">{p.nome}</strong>{p.disciplinas.length ? <span className="mt-1.5 flex flex-wrap gap-1.5">{p.disciplinas.slice(0, 3).map((x) => <span key={x} className="max-w-full truncate rounded-md bg-plano px-2 py-0.5 text-[15px] group-hover:bg-cartao">{x}</span>)}{p.disciplinas.length > 3 && <span className="py-0.5 text-[15px] text-suave">mais {p.disciplinas.length - 3}</span>}</span> : <span className="block text-suave">Nenhuma disciplina informada</span>}</span>
           <span className={`text-right md:order-last ${c.alerta ? "font-semibold text-erro" : ""}`}>{horas(c.horas)}{p.limite ? ` de ${p.limite}` : ""}</span>
           <span className="col-span-2 md:col-span-1"><Barra valor={c.horas} total={p.limite ?? maior} alem={!!c.alerta} /></span></button></li>); })}</ul>
-        : <p className="border-t border-linha py-8 text-suave">{busca ? "Nenhum professor encontrado." : "Cadastre o primeiro professor ou importe uma planilha em Arquivos."}</p>}
+        : <p className="border-t border-linha py-8 text-suave">{busca || mostrar ? "Nenhum professor encontrado." : "Cadastre o primeiro professor ou importe uma planilha em Arquivos."}</p>}
       {dados.professores.length > 0 && <fieldset className="mt-8"><legend className="font-semibold">O que conta na carga do professor</legend><div className="mt-2 flex flex-wrap gap-x-6">{CONTAVEIS.map((m) => (
         <label key={m} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={dados.contam.includes(m)} onChange={() => { const sim = dados.contam.includes(m); mudar(`${MODALIDADES[m]} ${sim ? "não conta mais" : "passou a contar"} na carga.`, { ...dados, contam: sim ? dados.contam.filter((x) => x !== m) : [...dados.contam, m] }); }} />{MODALIDADES[m]}</label>))}</div></fieldset>}
       {aberto && <FichaProfessor id={aberto} fechar={() => setAberto(null)} />}
@@ -69,6 +74,7 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
         {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
         <div className="flex gap-3"><button className="botao botao-forte">Salvar</button>{original && <button type="button" className="botao text-erro" onClick={() => { mudar(`${original.nome} excluído.${carga?.aulas.length ? ` ${carga.aulas.length} aulas ficaram sem professor.` : ""}`, excluirProfessor(dados, id)); fechar(); }}>Excluir</button>}</div>
       </form>
+      {original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id }); }}>Ver a semana no relatório</button>}
       {!!carga?.aulas.length && <section className="mt-8"><h3 className="mb-1 text-lg font-bold">Aulas em {dados.semestre}</h3><ul className="divide-y divide-linha">{carga.aulas.map((a) => <li key={a.aula.id} className="py-2"><span className="font-semibold">{a.disc.nome}</span><br /><span className="text-suave">{a.codigo}, {a.aula.dia ? DIAS[a.aula.dia - 1].nome : "sem dia"}, {horas(a.horas)}</span></li>)}</ul></section>}
     </Gaveta>
   );

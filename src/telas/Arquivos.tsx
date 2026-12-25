@@ -1,22 +1,12 @@
 import { useRef, useState } from "react";
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup } from "../arquivos";
 import { exemplo, inicial, vazio } from "../exemplo";
-import { avisar, mudar, useLoja } from "../loja";
+import { mudar, useLoja } from "../loja";
 declare const __VERSAO__: string;
 import type { Dados } from "../tipos";
+import { PREVIA, entregar } from "../ui/entregar";
 import { Gaveta } from "../ui/pecas";
 
-// A prévia publicada no Claude não permite baixar arquivos; nela o botão copia o conteúdo.
-const PREVIA = import.meta.env.MODE === "previa";
-async function entregar(nome: string, conteudo: string, tipo: string) {
-  if (PREVIA) {
-    try { await navigator.clipboard.writeText(conteudo.replace(/^\ufeff/, "")); avisar("Conteúdo copiado."); } catch { avisar("O navegador não permitiu copiar."); }
-    return;
-  }
-  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
-  a.href = url; a.download = nome; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 const decodificar = async (f: File) => { const b = await f.arrayBuffer(); try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); } };
 
 export function Arquivos({ fechar }: { fechar: () => void }) {

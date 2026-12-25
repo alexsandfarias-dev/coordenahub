@@ -17,9 +17,9 @@ export function Gaveta({ titulo, sub, fechar, children }: { titulo: string; sub?
   );
 }
 
-export function Barra({ valor, total, alem = false }: { valor: number; total: number; alem?: boolean }) {
+export function Barra({ valor, total, alem = false, meta = false }: { valor: number; total: number; alem?: boolean; /** Fica verde ao completar. */ meta?: boolean }) {
   const p = total ? Math.min(100, (valor / total) * 100) : 0;
-  return <div className="h-2.5 overflow-hidden rounded-full bg-plano" aria-hidden><div className={`h-full rounded-full ${alem ? "bg-erro" : p === 100 ? "bg-certo" : "bg-noite dark:bg-manha"}`} style={{ width: `${p}%` }} /></div>;
+  return <div className="h-2.5 overflow-hidden rounded-full bg-plano" aria-hidden><div className={`h-full rounded-full ${alem ? "bg-erro" : meta && p === 100 ? "bg-certo" : "bg-noite dark:bg-manha"}`} style={{ width: `${p}%` }} /></div>;
 }
 
 export function Opcoes<T extends string>({ rotulo, valor, opcoes, mudar, className = "" }: { rotulo: string; valor: T; opcoes: { id: T; nome: string }[]; mudar: (v: T) => void; className?: string }) {

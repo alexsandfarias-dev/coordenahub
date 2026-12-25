@@ -33,9 +33,10 @@ Cada versão tem número em `package.json`, registro em `CHANGELOG.md` e uma tag
 | `src/regras.ts` | Conflitos, carga, sugestões e preenchimento automático (funções puras) |
 | `src/acoes.ts` | Alterações dos dados |
 | `src/arquivos.ts` | Importação, exportação e validação |
+| `src/relatorio.ts` | Filtros e agrupamentos dos relatórios |
 | `src/loja.ts` | Estado, LocalStorage e desfazer |
 | `src/exemplo.ts`, `src/fametro.ts`, `src/grades.ts` | Dados iniciais |
-| `src/telas/` | Painel, Distribuição, Professores, Cursos e Arquivos |
+| `src/telas/` | Painel, Distribuição, Relatórios, Professores, Cursos e Arquivos |
 
 ## Limites desta versão
 
