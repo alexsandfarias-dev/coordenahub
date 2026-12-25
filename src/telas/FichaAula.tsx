@@ -1,0 +1,58 @@
+import { useMemo, useState } from "react";
+import { moverAula, mudarAula } from "../acoes";
+import { mudar, useLoja } from "../loja";
+import { analisar, candidatos, horas, semAcento, type AulaCheia, type Candidato } from "../regras";
+import { DIAS, MODALIDADES, nomeDia } from "../tipos";
+import { Gaveta } from "../ui/pecas";
+
+export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
+  const { dados } = useLoja();
+  const [busca, setBusca] = useState("");
+  const an = useMemo(() => analisar(dados), [dados]);
+  const a = an.porId.get(id);
+  if (!a) return null;
+  const lista = candidatos(dados, an, a).filter((c) => semAcento(c.prof.nome).includes(semAcento(busca)));
+  const indicados = lista.filter((c) => c.leciona || c.atual), outros = lista.filter((c) => !c.leciona && !c.atual);
+  const atribuir = (professorId: string | null, dia: number | null) => {
+    const nome = dados.professores.find((p) => p.id === professorId)?.nome;
+    mudar(nome ? `${a.disc.nome}: ${nome}${dia ? `, ${nomeDia(dia)}` : ""}.` : `${a.disc.nome} ficou sem professor.`, mudarAula(dados, id, { professorId, dia }));
+    fechar(); // o aviso com "Desfazer" só responde fora da gaveta
+  };
+  const linha = (c: Candidato) => <Linha key={c.prof.id} c={c} a={a} atribuir={atribuir} />;
+  return (
+    <Gaveta titulo={a.disc.nome} sub={`${a.codigo}, ${horas(a.horas)} por semana${a.disc.modalidade === "PRE" ? "" : `, ${MODALIDADES[a.disc.modalidade]}`}`} fechar={fechar}>
+      {a.alertas.map((t) => <p key={t} className="mb-3 rounded-lg bg-erro-claro px-4 py-3 text-erro">{t}</p>)}
+      <label className="mb-4 flex items-center gap-3"><span className="font-semibold">Dia</span>
+        <select className="campo w-auto" value={a.aula.dia ?? ""} onChange={(e) => { const dia = Number(e.target.value) || null; mudar(dia ? `${a.disc.nome} foi para ${nomeDia(dia)}.` : `${a.disc.nome} ficou sem dia.`, moverAula(dados, id, dia)); }}>
+          <option value="">Sem dia</option>{DIAS.map((d) => <option key={d.n} value={d.n}>{d.nome}</option>)}</select></label>
+      <input className="campo" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar professor" aria-label="Buscar professor" />
+      <p className="mt-3 mb-1 text-suave">Toque em um dia livre para atribuir professor e dia de uma vez.</p>
+      {indicados.length ? <ul>{indicados.map(linha)}</ul> : !busca && <p className="py-3">Nenhum professor tem esta disciplina no cadastro.</p>}
+      {outros.length > 0 && <details open={!!busca || !indicados.length} className="border-t border-linha pt-3"><summary className="min-h-11 content-center font-semibold">Outros professores ({outros.length})</summary><ul>{outros.map(linha)}</ul></details>}
+      {!lista.length && <p className="py-3">{busca ? "Nenhum professor com esse nome." : "Cadastre os professores para começar a atribuir."}</p>}
+    </Gaveta>
+  );
+}
+
+const ESTILO = {
+  livre: "border-linha bg-cartao hover:border-tinta hover:bg-tinta hover:text-fundo",
+  ocupado: "border-transparent bg-plano text-suave line-through",
+  indisponivel: "border-transparent bg-plano text-suave line-through",
+  turma: "border-dashed border-linha text-suave",
+};
+function Linha({ c, a, atribuir }: { c: Candidato; a: AulaCheia; atribuir: (p: string | null, d: number | null) => void }) {
+  return (
+    <li className={`border-t border-linha py-3 ${c.atual ? "-mx-5 border-transparent bg-plano px-5" : ""}`}>
+      <div className="flex items-baseline justify-between gap-3"><strong className="font-semibold">{c.prof.nome}</strong>
+        <span className={c.estoura ? "text-erro" : "text-suave"}>{horas(c.horas)}{c.prof.limite ? ` de ${c.prof.limite}` : ""}</span></div>
+      {(c.atual || c.estoura) && <p className={`text-[15px] ${c.estoura ? "text-erro" : "text-suave"}`}>{c.estoura ? `${c.atual ? "Está em" : "Iria a"} ${horas(c.horasDepois)}, acima do limite` : "Professor atual"}</p>}
+      <div className="mt-2 grid grid-cols-6 gap-1.5">
+        {c.dias.map((d) => { const aqui = c.atual && a.aula.dia === d.n; return (
+          <button key={d.n} type="button" disabled={d.estado !== "livre" || aqui} title={d.motivo} aria-label={`${c.prof.nome}, ${aqui ? `${nomeDia(d.n)}: dia atual` : d.motivo}`} onClick={() => atribuir(c.prof.id, d.n)}
+            className={`min-h-11 rounded-lg border font-semibold ${aqui ? "border-noite bg-noite text-na-noite" : ESTILO[d.estado]}`}>{DIAS[d.n - 1].curto}</button>); })}
+      </div>
+      <button type="button" className="elo mt-1 min-h-10" onClick={() => (c.atual ? atribuir(null, a.aula.dia) : atribuir(c.prof.id, a.aula.dia))}>
+        {c.atual ? "Retirar professor" : a.aula.dia ? `Atribuir e manter ${nomeDia(a.aula.dia)}` : "Atribuir sem definir o dia"}</button>
+    </li>
+  );
+}

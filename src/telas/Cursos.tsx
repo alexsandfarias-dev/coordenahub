@@ -1,0 +1,81 @@
+import { useState } from "react";
+import { excluirCurso, excluirDisciplina, salvarCurso, salvarDisciplina } from "../acoes";
+import { mudar, useLoja } from "../loja";
+import { chave, horas, horasSemana, semAcento } from "../regras";
+import { MODALIDADES, novoId, type Curso, type Disciplina, type Modalidade } from "../tipos";
+import { Gaveta } from "../ui/pecas";
+import { filtrar, useFiltro } from "./filtro";
+
+export function Cursos() {
+  const { dados } = useLoja();
+  const f = useFiltro();
+  const [curso, setCurso] = useState<Curso | null>(null);
+  const [disc, setDisc] = useState<Disciplina | null>(null);
+  const c = dados.cursos.find((x) => x.id === f.curso) ?? dados.cursos[0];
+  const lista = dados.disciplinas.filter((d) => d.cursoId === c?.id);
+  return (
+    <div className="mx-auto max-w-[1360px] px-4 py-6 md:px-8">
+      <div className="mb-5 flex flex-wrap items-center gap-3"><h1 className="mr-auto text-3xl font-bold">Cursos</h1><button type="button" className="botao" onClick={() => setCurso({ id: novoId(), sigla: "", nome: "", periodos: 8 })}>Novo curso</button></div>
+      {c ? <>
+        <nav aria-label="Cursos" className="-mx-4 mb-6 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} onClick={() => filtrar({ curso: x.id })} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{x.nome}</button>)}</nav>
+        <div className="mb-6 flex flex-wrap items-center gap-3"><p className="mr-auto text-suave">{c.sigla}, {c.periodos} períodos, {lista.length} disciplinas, {lista.reduce((s, d) => s + d.ch, 0).toLocaleString("pt-BR")} h</p>
+          <button type="button" className="botao" onClick={() => setCurso(c)}>Editar curso</button><button type="button" className="botao botao-forte" onClick={() => setDisc({ id: novoId(), cursoId: c.id, periodo: 1, nome: "", ch: 66, modalidade: "PRE" })}>Nova disciplina</button></div>
+        {lista.length ? <div className="gap-12 md:columns-2 xl:columns-3">{Array.from({ length: c.periodos }, (_, i) => i + 1).map((n) => { const l = lista.filter((d) => d.periodo === n); return l.length > 0 && (
+          <section key={n} className="mb-8 break-inside-avoid"><h2 className="mb-1 text-lg font-bold">{n}º período</h2><ul className="divide-y divide-linha border-y border-linha">{l.map((d) => (
+            <li key={d.id}><button type="button" onClick={() => setDisc(d)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-left hover:bg-plano"><span>{d.nome}{d.modalidade !== "PRE" && <span className="text-suave"> ({MODALIDADES[d.modalidade]})</span>}</span><span className="text-suave">{d.ch} h</span></button></li>))}</ul></section>); })}</div>
+          : <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{c.nome} ainda não tem disciplinas</h2><p className="mt-1 max-w-prose text-suave">Cadastre uma a uma ou importe a grade inteira em Arquivos, com uma planilha CSV.</p></div>}
+      </> : <p className="border-t border-linha py-8 text-suave">Cadastre o primeiro curso para montar a grade.</p>}
+      {curso && <FichaCurso inicial={curso} fechar={() => setCurso(null)} />}
+      {disc && <FichaDisciplina inicial={disc} periodos={c.periodos} fechar={() => setDisc(null)} />}
+    </div>
+  );
+}
+
+function FichaCurso({ inicial, fechar }: { inicial: Curso; fechar: () => void }) {
+  const { dados } = useLoja();
+  const existe = dados.cursos.some((c) => c.id === inicial.id);
+  const [c, setC] = useState(inicial);
+  const [erro, setErro] = useState("");
+  const salvar = () => {
+    const novo = { ...c, nome: c.nome.trim(), sigla: c.sigla.trim().toUpperCase() };
+    const maior = Math.max(0, ...dados.disciplinas.filter((d) => d.cursoId === c.id).map((d) => d.periodo));
+    if (!novo.nome || !novo.sigla) return setErro("Informe nome e sigla.");
+    if (dados.cursos.some((x) => x.id !== c.id && semAcento(x.sigla) === semAcento(novo.sigla))) return setErro(`A sigla ${novo.sigla} já está em uso.`);
+    if (!(c.periodos >= 1 && c.periodos <= 20)) return setErro("O curso precisa ter de 1 a 20 períodos.");
+    if (c.periodos < maior) return setErro(`Há disciplinas no ${maior}º período. Mova ou exclua antes de reduzir.`);
+    mudar(`${novo.nome} ${existe ? "atualizado" : "cadastrado"}.`, salvarCurso(dados, novo)); filtrar({ curso: c.id }); fechar();
+  };
+  return (
+    <Gaveta titulo={existe ? "Editar curso" : "Novo curso"} fechar={fechar}><form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+      <label className="rotulo" htmlFor="c-n">Nome</label><input id="c-n" className="campo mb-5" maxLength={120} value={c.nome} onChange={(e) => setC({ ...c, nome: e.target.value })} />
+      <div className="mb-6 grid grid-cols-2 gap-3"><div><label className="rotulo" htmlFor="c-s">Sigla</label><input id="c-s" className="campo" maxLength={8} value={c.sigla} onChange={(e) => setC({ ...c, sigla: e.target.value })} /></div>
+        <div><label className="rotulo" htmlFor="c-p">Períodos</label><input id="c-p" className="campo" type="number" min={1} max={20} value={c.periodos || ""} onChange={(e) => setC({ ...c, periodos: Math.trunc(Number(e.target.value)) })} /></div></div>
+      {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
+      <div className="flex gap-3"><button className="botao botao-forte">Salvar</button>{existe && <button type="button" className="botao text-erro" onClick={() => { mudar(`${inicial.nome} excluído, com suas disciplinas e turmas.`, excluirCurso(dados, c.id)); fechar(); }}>Excluir</button>}</div></form></Gaveta>
+  );
+}
+
+function FichaDisciplina({ inicial, periodos, fechar }: { inicial: Disciplina; periodos: number; fechar: () => void }) {
+  const { dados } = useLoja();
+  const existe = dados.disciplinas.some((d) => d.id === inicial.id);
+  const [d, setD] = useState(inicial);
+  const [erro, setErro] = useState("");
+  const turmas = dados.turmas.filter((t) => t.cursoId === d.cursoId && t.periodo === d.periodo).length;
+  const salvar = () => {
+    const nome = d.nome.trim().replace(/\s+/g, " ");
+    if (!nome) return setErro("Informe o nome.");
+    if (!(d.ch >= 1 && d.ch <= 1000)) return setErro("Informe a carga horária.");
+    if (dados.disciplinas.some((x) => x.id !== d.id && x.cursoId === d.cursoId && x.periodo === d.periodo && chave(x.nome) === chave(nome))) return setErro(`O ${d.periodo}º período já tem essa disciplina.`);
+    mudar(`${nome} ${existe ? "atualizada" : "cadastrada"}.`, salvarDisciplina(dados, { ...d, nome })); fechar();
+  };
+  return (
+    <Gaveta titulo={existe ? "Editar disciplina" : "Nova disciplina"} fechar={fechar}><form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+      <label className="rotulo" htmlFor="d-n">Nome</label><input id="d-n" className="campo mb-5" maxLength={160} value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} />
+      <div className="mb-5 grid grid-cols-2 gap-3"><div><label className="rotulo" htmlFor="d-p">Período</label><select id="d-p" className="campo" value={d.periodo} onChange={(e) => setD({ ...d, periodo: Number(e.target.value) })}>{Array.from({ length: periodos }, (_, i) => <option key={i} value={i + 1}>{i + 1}º</option>)}</select></div>
+        <div><label className="rotulo" htmlFor="d-c">Carga horária</label><input id="d-c" className="campo" type="number" min={1} max={1000} value={d.ch || ""} onChange={(e) => setD({ ...d, ch: Math.trunc(Number(e.target.value)) })} /></div></div>
+      <label className="rotulo" htmlFor="d-m">Modalidade</label><select id="d-m" className="campo mb-5" value={d.modalidade} onChange={(e) => setD({ ...d, modalidade: e.target.value as Modalidade })}>{Object.entries(MODALIDADES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+      <p className="mb-5 text-suave">{d.ch > 0 && `${horas(horasSemana(d.ch))} por semana. `}{turmas > 0 && `Vale para ${turmas === 1 ? "a turma" : `as ${turmas} turmas`} do ${d.periodo}º período.`}</p>
+      {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
+      <div className="flex gap-3"><button className="botao botao-forte">Salvar</button>{existe && <button type="button" className="botao text-erro" onClick={() => { mudar(`${inicial.nome} excluída.`, excluirDisciplina(dados, d.id)); fechar(); }}>Excluir</button>}</div></form></Gaveta>
+  );
+}

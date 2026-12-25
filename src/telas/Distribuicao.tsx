@@ -1,0 +1,117 @@
+import { useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { criarTurma, excluirTurma, moverAula } from "../acoes";
+import { avisar, mudar, useLoja } from "../loja";
+import { analisar, codigoTurma, preencher, type AulaCheia } from "../regras";
+import { DIAS, MODALIDADES, TURNOS, nomeDia, type Turma, type Turno } from "../tipos";
+import { Gaveta, Opcoes } from "../ui/pecas";
+import { FichaAula } from "./FichaAula";
+import { filtrar, useFiltro } from "./filtro";
+
+export function Distribuicao() {
+  const { dados } = useLoja();
+  const f = useFiltro();
+  const an = useMemo(() => analisar(dados), [dados]);
+  const [aula, setAula] = useState<string | null>(null);
+  const [nova, setNova] = useState(false);
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const curso = dados.cursos.find((c) => c.id === f.curso) ?? dados.cursos[0];
+  const porTurma = f.ver === "turmas";
+
+  const mover = (id: string, dia: number | null) => {
+    const a = an.porId.get(id);
+    if (a && a.aula.dia !== dia) mudar(dia ? `${a.disc.nome} foi para ${nomeDia(dia)}.` : `${a.disc.nome} ficou sem dia.`, moverAula(dados, id, dia));
+  };
+  const completar = () => {
+    const r = preencher(dados, (a) => a.turma.cursoId === curso.id && a.turma.turno === f.turno);
+    const plural = (n: number) => (n === 1 ? "1 aula" : `${n} aulas`);
+    if (r.feitas) mudar(`${plural(r.feitas)} ${r.feitas === 1 ? "completada" : "completadas"}.${r.restantes ? ` ${plural(r.restantes)} sem professor disponível.` : ""}`, r.dados);
+    else avisar(r.restantes ? `Nenhum professor disponível para ${r.restantes === 1 ? "a aula que falta" : `as ${r.restantes} aulas que faltam`}.` : "Não há nada para completar aqui.");
+  };
+  const cartao = (a: AulaCheia) => <Cartao key={a.aula.id} a={a} rotulo={porTurma ? "professor" : "turma"} abrir={() => setAula(a.aula.id)} arrastar={porTurma ? setArrastando : undefined} />;
+
+  if (!curso) return <div className="mx-auto max-w-[1360px] px-4 py-10 md:px-8"><h1 className="text-3xl font-bold">Cadastre um curso primeiro</h1><p className="mt-2 text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
+
+  const turmas = dados.turmas.filter((t) => t.cursoId === curso.id && t.turno === f.turno).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
+  const linhas: { id: string; nome: string; sub: string; aulas: AulaCheia[]; turma?: Turma; alerta?: string | null }[] = porTurma
+    ? turmas.map((t) => ({ id: t.id, nome: codigoTurma(dados, t), sub: `${t.periodo}º período`, aulas: an.aulas.filter((a) => a.turma.id === t.id), turma: t }))
+    : dados.professores.map((p) => ({ id: p.id, nome: p.nome, sub: "", alerta: an.cargas.get(p.id)!.alerta, aulas: an.cargas.get(p.id)!.aulas.filter((a) => a.turma.turno === f.turno) })).filter((l) => l.aulas.length);
+  const incompletas = porTurma && linhas.some((l) => l.aulas.some((a) => !a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia)));
+
+  return (
+    <>
+      <div className={`faixa ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}><div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-3 px-4 py-5 md:px-8">
+        <h1 className="sr-only">Distribuição</h1>
+        {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&>option]:bg-fundo [&>option]:text-base [&>option]:text-tinta">{dados.cursos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+          : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">Semana dos professores</p>}
+        <div className="flex flex-wrap gap-3 md:ml-auto">
+          <Opcoes<Turno> rotulo="Turno" valor={f.turno} opcoes={TURNOS} mudar={(turno) => filtrar({ turno })} />
+          <Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }]} mudar={(ver) => filtrar({ ver })} />
+        </div>
+      </div></div>
+      <div className="mx-auto max-w-[1360px] px-4 py-5 md:px-8">
+        {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
+          {incompletas && <button type="button" className="botao botao-forte" onClick={completar}>Completar automaticamente</button>}
+          <button type="button" className="botao" onClick={() => setNova(true)}>Nova turma</button>
+          {incompletas && <p className="basis-full text-suave lg:basis-auto">Usa quem já leciona cada disciplina, sem criar conflito e sem mudar o que você definiu.</p>}</div>}
+        {linhas.length ? <div className="grid gap-4 md:gap-0">
+          <div aria-hidden className="sticky top-0 z-10 hidden grid-cols-[150px_repeat(6,minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{DIAS.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
+          {linhas.map((l) => { const soltas = l.aulas.filter((a) => !a.aula.dia); return (
+            <section key={l.id} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[150px_repeat(6,minmax(0,1fr))]">
+              <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-lg leading-tight font-bold">{l.nome}</h2>{l.sub && <p className="text-suave">{l.sub}</p>}{l.alerta && <p className="text-[15px] text-erro">{l.alerta}</p>}</div>
+                {l.turma && <button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))}>Excluir</button>}</div>
+              {DIAS.map((d) => { const aqui = l.aulas.filter((a) => a.aula.dia === d.n); const daLinha = !!arrastando && l.aulas.some((a) => a.aula.id === arrastando); return (
+                <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-24 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden md:flex"}`}>
+                  <span className="pt-2.5 font-semibold text-suave md:hidden">{d.curto}</span><div className="grid w-full gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
+              {(soltas.length > 0 || (arrastando && porTurma && l.aulas.some((a) => a.aula.id === arrastando))) && <Alvo ativo={porTurma && !!arrastando && l.aulas.some((a) => a.aula.id === arrastando)} soltar={(id) => mover(id, null)} className="mt-1 rounded-xl md:col-span-6 md:col-start-2">
+                <p className="mb-1.5 text-suave">Sem dia definido</p><div className="grid min-h-12 gap-1.5 md:grid-cols-3 xl:grid-cols-4">{soltas.map(cartao)}</div></Alvo>}
+            </section>); })}
+        </div> : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
+            <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
+            {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
+          : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda.</p>}
+      </div>
+      {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
+      {nova && <NovaTurma cursoId={curso.id} turno={f.turno} fechar={() => setNova(false)} />}
+    </>
+  );
+}
+
+function Alvo({ ativo, soltar, className, children }: { ativo: boolean; soltar: (id: string) => void; className: string; children: ReactNode }) {
+  const [sobre, setSobre] = useState(false);
+  return (
+    <div className={`${className} ${sobre && ativo ? "outline-3 outline-tinta" : ""}`} onDragOver={(e) => { if (ativo) { e.preventDefault(); setSobre(true); } }}
+      onDragLeave={(e: DragEvent<HTMLDivElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSobre(false); }}
+      onDrop={(e) => { setSobre(false); if (ativo) { e.preventDefault(); soltar(e.dataTransfer.getData("text/plain")); } }}>{children}</div>
+  );
+}
+
+function Cartao({ a, rotulo, abrir, arrastar }: { a: AulaCheia; rotulo: "professor" | "turma"; abrir: () => void; arrastar?: (id: string | null) => void }) {
+  const erro = a.alertas.length > 0;
+  return (
+    <button type="button" onClick={abrir} draggable={!!arrastar} title={erro ? a.alertas.join(" ") : undefined}
+      onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
+      className={`w-full rounded-lg border px-3 py-2 text-left text-[15px] leading-snug hyphens-auto break-words hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof || rotulo === "turma" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""}`}>
+      <span className="block font-semibold">{a.disc.nome}</span>
+      <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "turma" ? a.codigo : a.prof?.nome ?? "Escolher professor"}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
+    </button>
+  );
+}
+
+function NovaTurma({ cursoId, turno, fechar }: { cursoId: string; turno: Turno; fechar: () => void }) {
+  const { dados } = useLoja();
+  const curso = dados.cursos.find((c) => c.id === cursoId)!;
+  const [t, setT] = useState(turno);
+  const [periodo, setPeriodo] = useState(1);
+  const n = dados.disciplinas.filter((x) => x.cursoId === cursoId && x.periodo === periodo).length;
+  return (
+    <Gaveta titulo="Nova turma" sub={curso.nome} fechar={fechar}>
+      <form onSubmit={(e) => { e.preventDefault(); const r = criarTurma(dados, { cursoId, periodo, turno: t }); mudar(`Turma ${codigoTurma(r.dados, r.turma)} criada.`, r.dados); filtrar({ turno: t }); fechar(); }}>
+        <label className="rotulo" htmlFor="nt-p">Período</label>
+        <select id="nt-p" className="campo mb-5" value={periodo} onChange={(e) => setPeriodo(Number(e.target.value))}>{Array.from({ length: curso.periodos }, (_, i) => <option key={i} value={i + 1}>{i + 1}º período</option>)}</select>
+        <p className="rotulo">Turno</p><Opcoes<Turno> rotulo="Turno da turma" valor={t} opcoes={TURNOS} mudar={setT} />
+        <p className="my-5 text-suave">{n ? `A turma recebe as ${n} disciplinas do ${periodo}º período.` : `O ${periodo}º período não tem disciplinas cadastradas. Cadastre em Cursos.`}</p>
+        <button className="botao botao-forte" disabled={!n}>Criar turma</button>
+      </form>
+    </Gaveta>
+  );
+}

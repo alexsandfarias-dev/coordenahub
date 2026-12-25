@@ -1,0 +1,32 @@
+export type Turno = "M" | "N";
+export type Modalidade = "PRE" | "EAD" | "EXT" | "EST";
+/** "M1" = segunda de manhã; "N6" = sábado à noite. */
+export type Casa = `${Turno}${number}`;
+
+export interface Curso { id: string; sigla: string; nome: string; periodos: number }
+export interface Disciplina { id: string; cursoId: string; periodo: number; nome: string; ch: number; modalidade: Modalidade }
+export interface Professor {
+  id: string; nome: string;
+  /** Horas por semana. null: sem limite informado. */
+  limite: number | null;
+  /** Vazia: disponibilidade ainda não informada, qualquer horário serve. */
+  disponibilidade: Casa[];
+  disciplinas: string[];
+}
+export interface Turma { id: string; cursoId: string; periodo: number; turno: Turno; numero: number }
+/** Uma disciplina de uma turma: é o que recebe professor e dia. */
+export interface Aula { id: string; turmaId: string; disciplinaId: string; professorId: string | null; dia: number | null }
+
+export interface Dados {
+  versao: 1; semestre: string;
+  cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; turmas: Turma[]; aulas: Aula[];
+}
+
+export const DIAS = [
+  { n: 1, curto: "Seg", nome: "segunda" }, { n: 2, curto: "Ter", nome: "terça" }, { n: 3, curto: "Qua", nome: "quarta" },
+  { n: 4, curto: "Qui", nome: "quinta" }, { n: 5, curto: "Sex", nome: "sexta" }, { n: 6, curto: "Sáb", nome: "sábado" },
+] as const;
+export const TURNOS: { id: Turno; nome: string }[] = [{ id: "M", nome: "Manhã" }, { id: "N", nome: "Noite" }];
+export const MODALIDADES: Record<Modalidade, string> = { PRE: "Presencial", EAD: "EAD", EXT: "Extensão", EST: "Estágio" };
+export const nomeDia = (n: number) => DIAS[n - 1].nome;
+export const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

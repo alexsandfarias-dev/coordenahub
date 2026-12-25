@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.escuro, .escuro *));
+
+:root {
+  color-scheme: light;
+  --fundo: #ffffff; --plano: #f0f1f6; --tinta: #171a2b; --suave: #5a5f77; --linha: #d9dce6; --cartao: #ffffff;
+  --manha: #ffcf40; --na-manha: #2d2100; --noite: #24306b; --na-noite: #ffffff;
+  --erro: #b8251d; --erro-claro: #fde8e6; --certo: #16704a; --foco: #3d57d6;
+}
+.escuro {
+  color-scheme: dark;
+  --fundo: #12141f; --plano: #1a1d2b; --tinta: #edeffa; --suave: #a4aac4; --linha: #31364a; --cartao: #252a3b;
+  --manha: #f0bd2f; --na-manha: #231900; --noite: #3b4aa0; --na-noite: #ffffff;
+  --erro: #ff9288; --erro-claro: #43211f; --certo: #6ed3a4; --foco: #93a5ff;
+}
+@theme inline {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-fundo: var(--fundo); --color-plano: var(--plano); --color-tinta: var(--tinta); --color-suave: var(--suave); --color-linha: var(--linha); --color-cartao: var(--cartao);
+  --color-manha: var(--manha); --color-na-manha: var(--na-manha); --color-noite: var(--noite); --color-na-noite: var(--na-noite);
+  --color-erro: var(--erro); --color-erro-claro: var(--erro-claro); --color-certo: var(--certo);
+}
+@layer base {
+  body { @apply bg-fundo text-tinta font-sans text-base; font-variant-numeric: tabular-nums; }
+  button, summary, select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  dialog { color: inherit; }
+}
+@layer components {
+  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-linha bg-cartao px-4 font-semibold whitespace-nowrap hover:border-tinta disabled:opacity-50; }
+  .botao-forte { @apply border-tinta bg-tinta text-fundo hover:opacity-90; }
+  .campo { @apply min-h-11 w-full rounded-lg border border-linha bg-cartao px-3 text-base; }
+  .rotulo { @apply mb-1 block font-semibold; }
+  .elo { @apply underline decoration-linha underline-offset-4 hover:decoration-current; }
+}
+.gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(460px, 100vw); max-width: none; border: 0; padding: 0; background: var(--fundo); }
+.gaveta::backdrop { background: rgb(10 12 25 / 0.45); }
+@media (max-width: 639px) { .gaveta { inset: auto 0 0 0; width: 100vw; height: auto; max-height: 90dvh; border-radius: 18px 18px 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta[open] { animation: entra 0.18s ease-out; }
+  @keyframes entra { from { transform: translateX(24px); opacity: 0; } }
+  .faixa { transition: background-color 0.25s, color 0.25s; }
+}

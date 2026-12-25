@@ -1,0 +1,73 @@
+import { useMemo, useState } from "react";
+import { excluirProfessor, salvarProfessor } from "../acoes";
+import { mudar, useLoja } from "../loja";
+import { analisar, chave, horas, semAcento } from "../regras";
+import { DIAS, TURNOS, novoId, type Casa, type Professor } from "../tipos";
+import { Barra, Gaveta } from "../ui/pecas";
+
+export function Professores() {
+  const { dados } = useLoja();
+  const an = useMemo(() => analisar(dados), [dados]);
+  const [busca, setBusca] = useState("");
+  const [aberto, setAberto] = useState<string | null>(null);
+  const b = semAcento(busca);
+  const lista = dados.professores.filter((p) => semAcento(`${p.nome} ${p.disciplinas.join(" ")}`).includes(b)).sort((x, y) => x.nome.localeCompare(y.nome));
+  const maior = Math.max(20, ...[...an.cargas.values()].map((c) => c.horas));
+  return (
+    <div className="mx-auto max-w-[1360px] px-4 py-6 md:px-8">
+      <div className="mb-5 flex flex-wrap items-center gap-3"><h1 className="mr-auto text-3xl font-bold">Professores</h1>
+        <input type="search" className="campo sm:w-72" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <button type="button" className="botao botao-forte" onClick={() => setAberto("novo")}>Novo professor</button></div>
+      {lista.length ? <ul className="divide-y divide-linha border-y border-linha">{lista.map((p) => { const c = an.cargas.get(p.id)!; return (
+        <li key={p.id}><button type="button" onClick={() => setAberto(p.id)} className="grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-2 text-left hover:bg-plano md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_110px] md:px-2">
+          <span className="min-w-0"><strong className="block font-semibold">{p.nome}</strong><span className="block truncate text-suave">{p.disciplinas.length ? p.disciplinas.join(", ") : "Nenhuma disciplina informada"}</span></span>
+          <span className={`text-right md:order-last ${c.alerta ? "font-semibold text-erro" : ""}`}>{horas(c.horas)}{p.limite ? ` de ${p.limite}` : ""}</span>
+          <span className="col-span-2 md:col-span-1"><Barra valor={c.horas} total={p.limite ?? maior} alem={!!c.alerta} /></span></button></li>); })}</ul>
+        : <p className="border-t border-linha py-8 text-suave">{busca ? "Nenhum professor encontrado." : "Cadastre o primeiro professor ou importe uma planilha em Arquivos."}</p>}
+      {aberto && <FichaProfessor id={aberto} fechar={() => setAberto(null)} />}
+    </div>
+  );
+}
+
+export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void }) {
+  const { dados } = useLoja();
+  const original = dados.professores.find((p) => p.id === id);
+  const an = useMemo(() => analisar(dados), [dados]);
+  const [p, setP] = useState<Professor>(original ?? { id: novoId(), nome: "", limite: null, disponibilidade: [], disciplinas: [] });
+  const [limite, setLimite] = useState(p.limite?.toString() ?? "");
+  const [busca, setBusca] = useState("");
+  const [erro, setErro] = useState("");
+  const carga = original && an.cargas.get(id);
+  const tem = new Set(p.disciplinas.map(chave));
+  const todas = useMemo(() => [...new Map(dados.disciplinas.map((d) => [chave(d.nome), d.nome])).values()].sort((a, b) => a.localeCompare(b)), [dados.disciplinas]);
+  const achadas = busca ? todas.filter((n) => !tem.has(chave(n)) && semAcento(n).includes(semAcento(busca))).slice(0, 6) : [];
+  const alternar = (c: Casa) => setP({ ...p, disponibilidade: p.disponibilidade.includes(c) ? p.disponibilidade.filter((x) => x !== c) : [...p.disponibilidade, c] });
+  const salvar = () => {
+    const nome = p.nome.trim().replace(/\s+/g, " "), n = limite ? Number(limite) : null;
+    if (!nome) return setErro("Informe o nome.");
+    if (dados.professores.some((x) => x.id !== p.id && semAcento(x.nome) === semAcento(nome))) return setErro("Já existe um professor com esse nome.");
+    if (n !== null && !(n >= 1 && n <= 60)) return setErro("O limite precisa ficar entre 1 e 60 horas.");
+    mudar(`${nome} ${original ? "atualizado" : "cadastrado"}.`, salvarProfessor(dados, { ...p, nome, limite: n }));
+    fechar();
+  };
+  return (
+    <Gaveta titulo={original?.nome ?? "Novo professor"} sub={carga ? `${horas(carga.horas)} por semana` : undefined} fechar={fechar}>
+      {carga?.alerta && <p className="mb-4 rounded-lg bg-erro-claro px-4 py-3 text-erro">{carga.alerta}</p>}
+      <form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+        <div className="mb-5 grid grid-cols-[minmax(0,1fr)_110px] gap-3"><div><label className="rotulo" htmlFor="pf-n">Nome</label><input id="pf-n" className="campo" maxLength={140} value={p.nome} onChange={(e) => setP({ ...p, nome: e.target.value })} /></div>
+          <div><label className="rotulo" htmlFor="pf-l">Limite (h)</label><input id="pf-l" className="campo" type="number" min={1} max={60} step="0.5" value={limite} onChange={(e) => setLimite(e.target.value)} /></div></div>
+        <fieldset className="mb-5"><legend className="rotulo">Quando pode dar aula</legend>
+          {TURNOS.map((t) => <div key={t.id} className="mb-1.5 grid grid-cols-[60px_repeat(6,minmax(0,1fr))] items-center gap-1.5"><span className="text-suave">{t.nome}</span>
+            {DIAS.map((d) => { const c = `${t.id}${d.n}` as Casa, sim = p.disponibilidade.includes(c); return <button key={c} type="button" aria-pressed={sim} aria-label={`${d.nome}, ${t.nome.toLowerCase()}`} onClick={() => alternar(c)} className={`min-h-11 rounded-lg border font-semibold ${sim ? (t.id === "M" ? "border-manha bg-manha text-na-manha" : "border-noite bg-noite text-na-noite") : "border-linha text-suave"}`}>{d.curto}</button>; })}</div>)}
+          {!p.disponibilidade.length && <p className="text-suave">Sem marcação, qualquer horário é aceito.</p>}</fieldset>
+        <div className="mb-6"><label className="rotulo" htmlFor="pf-d">Disciplinas que leciona</label>
+          {p.disciplinas.length > 0 && <ul className="mb-2 flex flex-wrap gap-1.5">{p.disciplinas.map((n) => <li key={n}><button type="button" className="min-h-10 rounded-lg bg-plano px-3 text-left hover:line-through" aria-label={`Retirar ${n}`} onClick={() => setP({ ...p, disciplinas: p.disciplinas.filter((x) => x !== n) })}>{n} <span aria-hidden className="text-suave">✕</span></button></li>)}</ul>}
+          <input id="pf-d" className="campo" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && busca) { e.preventDefault(); if (achadas[0]) { setP({ ...p, disciplinas: [...p.disciplinas, achadas[0]] }); setBusca(""); } } }} placeholder="Digite para adicionar" autoComplete="off" />
+          {busca && (achadas.length ? <ul className="mt-1 rounded-lg border border-linha">{achadas.map((n) => <li key={n}><button type="button" className="min-h-11 w-full px-3 text-left hover:bg-plano" onClick={() => { setP({ ...p, disciplinas: [...p.disciplinas, n] }); setBusca(""); }}>{n}</button></li>)}</ul> : <p className="mt-1 text-suave">Nenhuma disciplina com esse nome nos cursos.</p>)}</div>
+        {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
+        <div className="flex gap-3"><button className="botao botao-forte">Salvar</button>{original && <button type="button" className="botao text-erro" onClick={() => { mudar(`${original.nome} excluído.${carga?.aulas.length ? ` ${carga.aulas.length} aulas ficaram sem professor.` : ""}`, excluirProfessor(dados, id)); fechar(); }}>Excluir</button>}</div>
+      </form>
+      {!!carga?.aulas.length && <section className="mt-8"><h3 className="mb-1 text-lg font-bold">Aulas em {dados.semestre}</h3><ul className="divide-y divide-linha">{carga.aulas.map((a) => <li key={a.aula.id} className="py-2"><span className="font-semibold">{a.disc.nome}</span><br /><span className="text-suave">{a.codigo}, {a.aula.dia ? DIAS[a.aula.dia - 1].nome : "sem dia"}, {horas(a.horas)}</span></li>)}</ul></section>}
+    </Gaveta>
+  );
+}
