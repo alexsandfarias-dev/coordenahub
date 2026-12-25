@@ -1,5 +1,5 @@
 export type Turno = "M" | "N";
-export type Modalidade = "PRE" | "EAD" | "EXT" | "EST";
+export type Modalidade = "PRE" | "EAD" | "EXT" | "EST" | "TCC";
 /** "M1" = segunda de manhã; "N6" = sábado à noite. */
 export type Casa = `${Turno}${number}`;
 
@@ -20,7 +20,7 @@ export interface Aula { id: string; turmaId: string; disciplinaId: string; profe
   juntoDe: string | null }
 
 export interface Dados {
-  versao: 1; semestre: string;
+  versao: 2; semestre: string;
   /** Modalidades que somam na carga do professor. */
   contam: Modalidade[];
   cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; turmas: Turma[]; aulas: Aula[];
@@ -31,6 +31,8 @@ export const DIAS = [
   { n: 4, curto: "Qui", nome: "quinta" }, { n: 5, curto: "Sex", nome: "sexta" }, { n: 6, curto: "Sáb", nome: "sábado" },
 ] as const;
 export const TURNOS: { id: Turno; nome: string }[] = [{ id: "M", nome: "Manhã" }, { id: "N", nome: "Noite" }];
-export const MODALIDADES: Record<Modalidade, string> = { PRE: "Presencial", EAD: "EAD", EXT: "Extensão", EST: "Estágio" };
+export const MODALIDADES: Record<Modalidade, string> = { PRE: "Presencial", EAD: "EAD", EXT: "Extensão", EST: "Estágio", TCC: "TCC" };
+/** O que pode somar na carga do professor. EAD nunca soma. */
+export const CONTAVEIS: Modalidade[] = ["PRE", "EXT", "EST", "TCC"];
 export const nomeDia = (n: number) => DIAS[n - 1].nome;
 export const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

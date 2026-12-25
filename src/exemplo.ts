@@ -3,7 +3,7 @@ import { criarTurma, moverAula, mudarAula } from "./acoes";
 import * as fametro from "./fametro";
 import { GRADES } from "./grades";
 import { analisar, chave, preencher } from "./regras";
-import type { Casa, Curso, Dados, Disciplina, Professor, Turno } from "./tipos";
+import { CONTAVEIS, type Casa, type Curso, type Dados, type Disciplina, type Professor, type Turno } from "./tipos";
 
 const CURSOS: Curso[] = [
   { id: "ads", sigla: "ADS", nome: "Análise e Desenvolvimento de Sistemas", periodos: 5 },
@@ -38,7 +38,7 @@ const TURMAS: [string, number, Turno][] = [
   ["engco", 2, "N"], ["engco", 4, "M"], ["sis", 2, "N"], ["sis", 4, "N"], ["sis", 6, "M"],
 ];
 
-export const vazio = (): Dados => ({ versao: 1, semestre: "2027.1", contam: ["PRE", "EAD", "EXT", "EST"], cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
+export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
 
 const daGrade = (): Disciplina[] => CURSOS.flatMap((c) =>
   (GRADES[c.sigla] ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade })));

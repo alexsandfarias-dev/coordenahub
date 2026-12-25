@@ -1,5 +1,11 @@
 # Versões
 
+## 0.3.0 (25/12/2026)
+
+- TCC passa a ser uma modalidade e pode ser marcado em "O que conta na carga do professor".
+- EAD saiu dessa lista e não soma mais na carga. As disciplinas EAD continuam no quadro.
+- Os dados já guardados são convertidos sozinhos.
+
 ## 0.2.0 (25/12/2026)
 
 - O sistema abre com os 51 professores e as 60 turmas de 2027.1. A demonstração com nomes fictícios continua em Arquivos.

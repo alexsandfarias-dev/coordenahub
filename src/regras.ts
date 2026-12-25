@@ -10,7 +10,7 @@ export const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u03
 const LIGACOES = new Set(["de", "da", "do", "das", "dos", "e", "em", "a", "o", "para", "com", "no", "na", "ao"]);
 /** "Projetos de Bancos de Dados" e "Projeto de Banco de Dados" viram a mesma chave. "I" e "II" não. */
 export const chave = (nome: string) =>
-  (semAcento(nome).match(/[a-z0-9]+/g) ?? []).filter((p) => !LIGACOES.has(p)).map((p) => (p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p)).join(" ");
+  (semAcento(nome.replace(/\(.*?\)/g, " ")).match(/[a-z0-9]+/g) ?? []).filter((p) => !LIGACOES.has(p)).map((p) => (p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p)).join(" ");
 
 /** 0 a 1: proporção de palavras em comum. */
 export function semelhanca(a: string, b: string) {

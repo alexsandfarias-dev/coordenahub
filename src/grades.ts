@@ -128,7 +128,7 @@ export const GRADES: Record<string, [number, string, number, Modalidade][]> = {
     [9, "Práticas em Desenvolvimento Digital", 66, "PRE"],
     [9, "Inteligência Artificial", 40, "EAD"],
     [10, "Governança e Gestão de TI", 66, "PRE"],
-    [10, "Trabalho de Conclusão de Curso (TCC)", 66, "PRE"],
+    [10, "Trabalho de Conclusão de Curso (TCC)", 66, "TCC"],
     [10, "Estágio Supervisionado", 160, "EST"],
   ],
   ENGCO: [
@@ -182,6 +182,6 @@ export const GRADES: Record<string, [number, string, number, Modalidade][]> = {
     [10, "Ciência de Dados", 66, "PRE"],
     [10, "Eletiva II", 66, "PRE"],
     [10, "Desenho Universal e Ergonomia", 44, "EAD"],
-    [10, "Trabalho de Conclusão de Curso", 66, "PRE"],
+    [10, "Trabalho de Conclusão de Curso", 66, "TCC"],
   ],
 };

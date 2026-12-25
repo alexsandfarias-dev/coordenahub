@@ -143,11 +143,12 @@ describe("turmas juntas e carga", () => {
     d = separar(d, id(d, 1, "d0"));
     expect(d.aulas.find((a) => a.id === id(d, 1, "d0"))).toMatchObject({ professorId: null, dia: null, juntoDe: null });
   });
-  it("modalidade desmarcada não soma horas", () => expect(analisar({ ...juntas(), contam: ["EAD"] }).cargas.get("p")!.horas).toBe(0));
+  it("modalidade desmarcada não soma horas", () => expect(analisar({ ...juntas(), contam: ["EXT"] }).cargas.get("p")!.horas).toBe(0));
   it("abre os dados guardados pela versão 0.1", () => {
-    const { contam: _, ...velho } = exemplo();
+    const { contam: _, ...atual } = exemplo();
+    const velho = { ...atual, versao: 1 };
     const d = lerBackup(JSON.stringify({ ...velho, aulas: velho.aulas.map(({ juntoDe: __, ...a }) => a) }));
-    expect(d.contam).toHaveLength(4);
+    expect(d.contam).toEqual(["PRE", "EXT", "EST", "TCC"]);
     expect(d.aulas.every((a) => a.juntoDe === null)).toBe(true);
   });
 });
@@ -158,4 +159,15 @@ it("abre com professores e turmas reais, sem nada distribuído", () => {
   expect(new Set(d.turmas.map((t) => codigoTurma(d, t))).size).toBe(60);
   expect(d.professores.every((p) => p.limite === null && !p.disponibilidade.length)).toBe(true); // o repositório é público
   expect([ehExemplo(d), ehExemplo(exemplo())]).toEqual([false, true]);
+});
+
+it("converte dados da 0.2: TCC vira modalidade, EAD sai da carga e as escolhas ficam", () => {
+  const novo = inicial();
+  const velho = { ...novo, versao: 1, contam: ["PRE", "EAD", "EST"], disciplinas: novo.disciplinas.map((x) => (x.modalidade === "TCC" ? { ...x, modalidade: "PRE" } : x)) };
+  const d = lerBackup(JSON.stringify(velho));
+  expect(d.contam).toEqual(["PRE", "EST", "TCC"]);
+  expect(d.disciplinas).toEqual(novo.disciplinas);
+  expect(d.disciplinas.filter((x) => x.modalidade === "TCC")).toHaveLength(2);
+  // TCC desmarcado depois da conversão continua desmarcado ao recarregar.
+  expect(lerBackup(JSON.stringify({ ...d, contam: ["PRE"] })).contam).toEqual(["PRE"]);
 });

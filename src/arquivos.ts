@@ -2,25 +2,34 @@
 import { z } from "zod";
 import { salvarDisciplina, salvarProfessor } from "./acoes";
 import { analisar, chave, semAcento } from "./regras";
-import { DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Dados, type Modalidade } from "./tipos";
+import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Dados, type Modalidade } from "./tipos";
 
 const id = z.string().min(1);
 const esquema = z.object({
-  versao: z.literal(1), semestre: z.string().regex(/^20\d\d\.[12]$/),
-  contam: z.array(z.enum(["PRE", "EAD", "EXT", "EST"])).default(["PRE", "EAD", "EXT", "EST"]),
+  versao: z.union([z.literal(1), z.literal(2)]), semestre: z.string().regex(/^20\d\d\.[12]$/),
+  contam: z.array(z.enum(["PRE", "EAD", "EXT", "EST", "TCC"])).default(["PRE", "EAD", "EXT", "EST", "TCC"]),
   cursos: z.array(z.object({ id, sigla: z.string().min(1).max(8), nome: z.string().min(1).max(120), periodos: z.number().int().min(1).max(20) })),
-  disciplinas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), nome: z.string().min(1).max(160), ch: z.number().int().min(1).max(1000), modalidade: z.enum(["PRE", "EAD", "EXT", "EST"]) })),
+  disciplinas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), nome: z.string().min(1).max(160), ch: z.number().int().min(1).max(1000), modalidade: z.enum(["PRE", "EAD", "EXT", "EST", "TCC"]) })),
   professores: z.array(z.object({ id, nome: z.string().min(1).max(140), limite: z.number().min(1).max(60).nullable(), disponibilidade: z.array(z.string().regex(/^[MN][1-6]$/).transform((x) => x as Casa)), disciplinas: z.array(z.string().max(160)) })),
   turmas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), turno: z.enum(["M", "N"]), numero: z.number().int().min(1).max(99) })),
   aulas: z.array(z.object({ id, turmaId: id, disciplinaId: id, professorId: id.nullable(), dia: z.number().int().min(1).max(6).nullable(), juntoDe: id.nullable().default(null) })),
 });
+
+/** Dados da versão 1 (até a 0.2.0): TCC ainda não era modalidade e EAD podia somar na carga. */
+function atualizar(d: z.infer<typeof esquema>): Dados {
+  if (d.versao === 2) return { ...d, versao: 2, contam: d.contam.filter((m) => CONTAVEIS.includes(m)) };
+  return {
+    ...d, versao: 2, contam: CONTAVEIS.filter((m) => m === "TCC" || d.contam.includes(m)),
+    disciplinas: d.disciplinas.map((x) => (x.modalidade === "PRE" && /trabalho de conclus|\btcc\b/i.test(x.nome) ? { ...x, modalidade: "TCC" } : x)),
+  };
+}
 
 export function lerBackup(texto: string): Dados {
   let bruto: unknown;
   try { bruto = JSON.parse(texto); } catch { throw new Error("O arquivo não é um backup do CoordenaHub."); }
   const r = esquema.safeParse(bruto);
   if (!r.success) throw new Error("O arquivo não é um backup do CoordenaHub ou está danificado.");
-  const d = r.data;
+  const d = atualizar(r.data);
   const tem = (l: { id: string }[]) => new Set(l.map((x) => x.id));
   const cursos = tem(d.cursos), profs = tem(d.professores);
   const disciplinas = d.disciplinas.filter((x) => cursos.has(x.cursoId)), turmas = d.turmas.filter((t) => cursos.has(t.cursoId));

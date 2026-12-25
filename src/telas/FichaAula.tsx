@@ -29,7 +29,7 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
   );
   const linha = (c: Candidato) => <Linha key={c.prof.id} c={c} a={a} atribuir={atribuir} />;
   return (
-    <Gaveta titulo={a.disc.nome} sub={`${a.codigo}, ${horas(a.horas)} por semana${a.disc.modalidade === "PRE" ? "" : `, ${MODALIDADES[a.disc.modalidade]}`}`} fechar={fechar}>
+    <Gaveta titulo={a.disc.nome} sub={`${a.codigo}, ${horas(a.horas)} por semana${a.disc.modalidade === "PRE" ? "" : `, ${MODALIDADES[a.disc.modalidade]}`}${dados.contam.includes(a.disc.modalidade) ? "" : ", não soma na carga"}`} fechar={fechar}>
       {a.alertas.map((t) => <p key={t} className="mb-3 rounded-lg bg-erro-claro px-4 py-3 text-erro">{t}</p>)}
       {seguem.length > 0 && <p className="mb-4">Assistem junto: <strong>{seguem.map((x) => x.codigo).join(", ")}</strong>.</p>}
       <label className="mb-4 flex items-center gap-3"><span className="font-semibold">Dia</span>
