@@ -7,9 +7,9 @@ from .models import MODALIDADES, Aula, Curso, Disciplina, Professor, Quadro, Reg
 # coleção -> (modelo, {campo nas telas: campo no banco})
 COLECOES = {
     "cursos": (Curso, {"sigla": "sigla", "nome": "nome", "periodos": "periodos"}),
-    "disciplinas": (Disciplina, {"cursoId": "curso_id", "periodo": "periodo", "nome": "nome", "ch": "ch", "modalidade": "modalidade"}),
+    "disciplinas": (Disciplina, {"cursoId": "curso_id", "periodo": "periodo", "nome": "nome", "ch": "ch", "modalidade": "modalidade", "matriz": "matriz"}),
     "professores": (Professor, {"nome": "nome", "limite": "limite", "disponibilidade": "disponibilidade", "disciplinas": "disciplinas"}),
-    "turmas": (Turma, {"cursoId": "curso_id", "periodo": "periodo", "turno": "turno", "numero": "numero"}),
+    "turmas": (Turma, {"cursoId": "curso_id", "periodo": "periodo", "turno": "turno", "numero": "numero", "matriz": "matriz"}),
     "aulas": (Aula, {"turmaId": "turma_id", "disciplinaId": "disciplina_id", "professorId": "professor_id", "dia": "dia", "juntoDe": "junto_de_id"}),
 }
 CASAS = {f"{t}{d}" for t in "MN" for d in range(1, 7)}
@@ -56,6 +56,8 @@ def _validar(nome, item, campos):
             certo = type(v) in (int, float) and 1 <= v <= 60
         elif campo == "disponibilidade":
             certo = _textos(v, 2, 12) and set(v) <= CASAS
+        elif campo == "matriz":
+            certo = isinstance(v, str) and len(v) <= 20 and "\x00" not in v
         elif campo == "disciplinas":
             certo = _textos(v, 160)
         else:

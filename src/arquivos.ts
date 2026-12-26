@@ -4,15 +4,15 @@ import { salvarDisciplina, salvarProfessor } from "./acoes";
 import { analisar, chave, semAcento, type AulaCheia } from "./regras";
 import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Dados, type Modalidade } from "./tipos";
 
-const id = z.string().min(1);
+const id = z.string().min(1), matriz = z.string().max(20).default("");
 const esquema = z.object({
   versao: z.union([z.literal(1), z.literal(2)]), semestre: z.string().regex(/^20\d\d\.[12]$/),
   contam: z.array(z.enum(["PRE", "EAD", "EXT", "EST", "TCC"])).default(["PRE", "EAD", "EXT", "EST", "TCC"]),
   dispensados: z.array(z.string().max(140)).default([]),
   cursos: z.array(z.object({ id, sigla: z.string().min(1).max(8), nome: z.string().min(1).max(120), periodos: z.number().int().min(1).max(20) })),
-  disciplinas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), nome: z.string().min(1).max(160), ch: z.number().int().min(1).max(1000), modalidade: z.enum(["PRE", "EAD", "EXT", "EST", "TCC"]) })),
+  disciplinas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), nome: z.string().min(1).max(160), ch: z.number().int().min(1).max(1000), modalidade: z.enum(["PRE", "EAD", "EXT", "EST", "TCC"]), matriz })),
   professores: z.array(z.object({ id, nome: z.string().min(1).max(140), limite: z.number().min(1).max(60).nullable(), disponibilidade: z.array(z.string().regex(/^[MN][1-6]$/).transform((x) => x as Casa)), disciplinas: z.array(z.string().max(160)) })),
-  turmas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), turno: z.enum(["M", "N"]), numero: z.number().int().min(1).max(99) })),
+  turmas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), turno: z.enum(["M", "N"]), numero: z.number().int().min(1).max(99), matriz })),
   aulas: z.array(z.object({ id, turmaId: id, disciplinaId: id, professorId: id.nullable(), dia: z.number().int().min(1).max(6).nullable(), juntoDe: id.nullable().default(null) })),
 });
 
@@ -106,22 +106,22 @@ export function importarProfessores(d: Dados, texto: string): { dados: Dados; n:
   return { dados, n };
 }
 
-export const csvDisciplinas = (d: Dados) => csv([["curso", "periodo", "disciplina", "ch", "modalidade"], ...d.cursos.flatMap((c) => d.disciplinas.filter((x) => x.cursoId === c.id).sort((a, b) => a.periodo - b.periodo).map((x) => [c.sigla, x.periodo, x.nome, x.ch, MODALIDADES[x.modalidade]]))]);
+export const csvDisciplinas = (d: Dados) => csv([["curso", "periodo", "disciplina", "ch", "modalidade", "matriz"], ...d.cursos.flatMap((c) => d.disciplinas.filter((x) => x.cursoId === c.id).sort((a, b) => a.matriz.localeCompare(b.matriz) || a.periodo - b.periodo).map((x) => [c.sigla, x.periodo, x.nome, x.ch, MODALIDADES[x.modalidade], x.matriz]))]);
 export function importarDisciplinas(d: Dados, texto: string): { dados: Dados; n: number } {
   const modos = new Map<string, Modalidade>([["", "PRE"], ...(Object.entries(MODALIDADES) as [Modalidade, string][]).flatMap(([k, n]) => [[semAcento(n), k], [k.toLowerCase(), k]] as [string, Modalidade][])]);
   const erros: string[] = [];
   let dados = d, n = 0;
   for (const { n: linha, v, veio } of tabela(texto, ["curso", "periodo", "disciplina", "ch"])) {
     const curso = d.cursos.find((c) => [semAcento(c.sigla), semAcento(c.nome)].includes(semAcento(v("curso"))));
-    const periodo = parseInt(v("periodo")), ch = parseInt(v("ch")), nome = v("disciplina").replace(/\s+/g, " ").slice(0, 160), modalidade = modos.get(semAcento(v("modalidade")));
+    const periodo = parseInt(v("periodo")), ch = parseInt(v("ch")), nome = v("disciplina").replace(/\s+/g, " ").slice(0, 160), modalidade = modos.get(semAcento(v("modalidade"))), matriz = v("matriz").slice(0, 20);
     if (!curso) erros.push(`Linha ${linha}: o curso “${v("curso")}” não está cadastrado.`);
     else if (!nome) erros.push(`Linha ${linha}: falta a disciplina.`);
     else if (!(periodo >= 1 && periodo <= curso.periodos)) erros.push(`Linha ${linha}: ${curso.sigla} tem períodos de 1 a ${curso.periodos}.`);
     else if (!(ch >= 1 && ch <= 1000)) erros.push(`Linha ${linha}: carga horária inválida.`);
     else if (!modalidade) erros.push(`Linha ${linha}: modalidade “${v("modalidade")}” desconhecida.`);
     else {
-      const ja = dados.disciplinas.find((x) => x.cursoId === curso.id && x.periodo === periodo && chave(x.nome) === chave(nome));
-      dados = salvarDisciplina(dados, { id: ja?.id ?? novoId(), cursoId: curso.id, periodo, nome, ch, modalidade: veio("modalidade") ? modalidade : ja?.modalidade ?? modalidade });
+      const ja = dados.disciplinas.find((x) => x.cursoId === curso.id && x.periodo === periodo && x.matriz === matriz && chave(x.nome) === chave(nome));
+      dados = salvarDisciplina(dados, { id: ja?.id ?? novoId(), cursoId: curso.id, periodo, nome, ch, matriz, modalidade: veio("modalidade") ? modalidade : ja?.modalidade ?? modalidade });
       n++;
     }
   }

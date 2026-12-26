@@ -1,9 +1,9 @@
 /** Dados com que o sistema abre (`inicial`) e demonstração com professores inventados (`exemplo`). */
-import { criarTurma, moverAula, mudarAula, salvarDisciplina } from "./acoes";
+import { criarTurma, moverAula, mudarAula, salvarDisciplina, trocarMatriz } from "./acoes";
 import * as fametro from "./fametro";
-import { GRADES } from "./grades";
-import { analisar, chave, planejar, semAcento } from "./regras";
-import { CONTAVEIS, novoId, type Casa, type Curso, type Dados, type Disciplina, type Professor, type Turno } from "./tipos";
+import { ANTIGAS, GRADES, ULTIMA_ENTRADA_ANTIGA } from "./grades";
+import { analisar, chave, entrada, planejar, semAcento } from "./regras";
+import { CONTAVEIS, novoId, type Turma, type Casa, type Curso, type Dados, type Disciplina, type Professor, type Turno } from "./tipos";
 
 const CURSOS: Curso[] = [
   { id: "ads", sigla: "ADS", nome: "Análise e Desenvolvimento de Sistemas", periodos: 5 },
@@ -40,23 +40,51 @@ const TURMAS: [string, number, Turno][] = [
 
 export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, dispensados: [], cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
 
+const daAntiga = (c: Curso): Disciplina[] => (ANTIGAS[c.sigla]?.grade ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-a${i}`, cursoId: c.id, periodo, nome, ch, modalidade, matriz: ANTIGAS[c.sigla].nome }));
 const daGrade = (): Disciplina[] => CURSOS.flatMap((c) =>
-  (GRADES[c.sigla] ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade })));
+  (GRADES[c.sigla] ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade, matriz: "" })).concat(daAntiga(c)));
+/** Matriz que uma turma do período deve seguir, pelo semestre em que entrou. */
+export function matrizPara(d: Dados, cursoId: string, periodo: number) {
+  const antiga = ANTIGAS[d.cursos.find((c) => c.id === cursoId)?.sigla ?? ""];
+  return antiga && entrada(d, periodo) <= ULTIMA_ENTRADA_ANTIGA ? antiga.nome : "";
+}
 
 /** O curso está vazio e o sistema já traz a grade dele. */
-export const temGradePronta = (d: Dados, c: Curso) => !!GRADES[c.sigla] && !d.disciplinas.some((x) => x.cursoId === c.id);
+export const temGradePronta = (d: Dados, c: Curso) => !!GRADES[c.sigla] && !d.disciplinas.some((x) => x.cursoId === c.id && !x.matriz);
 /** Põe a grade no curso. As turmas já abertas recebem as aulas do período delas. */
 export function usarGrade(d: Dados, c: Curso): Dados {
   const grade = GRADES[c.sigla], periodos = Math.max(c.periodos, ...grade.map(([p]) => p));
-  return grade.reduce((x, [periodo, nome, ch, modalidade], i) => salvarDisciplina(x, { id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade }),
+  const cheio = grade.reduce((x, [periodo, nome, ch, modalidade], i) => salvarDisciplina(x, { id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade, matriz: "" }),
     periodos === c.periodos ? d : { ...d, cursos: d.cursos.map((x) => (x.id === c.id ? { ...x, periodos } : x)) });
+  return corrigirMatrizes(cheio, [c.id]);
+}
+
+const NOME_ERRADO = chave("Análise e Projetos de Sistemas Operacionais");
+const comNomeErrado = (d: Dados, x: Disciplina) => chave(x.nome) === NOME_ERRADO && d.cursos.find((c) => c.id === x.cursoId)?.sigla === "ADS";
+/** Turmas antigas presas na matriz atual. Só acusa curso que ainda não recebeu a matriz antiga: depois disso, a escolha é da pessoa. */
+export function turmasParaCorrigir(d: Dados): Turma[] {
+  const pronto = new Set(d.disciplinas.filter((x) => x.matriz).map((x) => x.cursoId)), comGrade = new Set(d.disciplinas.map((x) => x.cursoId));
+  return d.turmas.filter((t) => !t.matriz && comGrade.has(t.cursoId) && !pronto.has(t.cursoId) && matrizPara(d, t.cursoId, t.periodo));
+}
+function corrigirMatrizes(d: Dados, cursos: string[]): Dados {
+  const alvo = turmasParaCorrigir(d).filter((t) => cursos.includes(t.cursoId)), ids = new Set(alvo.map((t) => t.cursoId));
+  const com = { ...d, disciplinas: [...d.disciplinas, ...d.cursos.filter((c) => ids.has(c.id)).flatMap(daAntiga)] };
+  return alvo.reduce((x, t) => trocarMatriz(x, t.id, matrizPara(d, t.cursoId, t.periodo)), com);
+}
+/** Traz para dados já guardados o que foi conferido depois: matriz das turmas, nome em ADS e disciplinas que faltavam aos professores. */
+export function atualizarGrades(d: Dados): Dados {
+  const x = corrigirMatrizes(d, d.cursos.map((c) => c.id)), lista = new Map(fametro.PROFESSORES.map(([n, l]) => [semAcento(n), l]));
+  return {
+    ...x, disciplinas: x.disciplinas.map((y) => (comNomeErrado(x, y) ? { ...y, nome: "Análise e Projetos de Sistemas Computacionais" } : y)),
+    professores: x.professores.map((p) => { const tem = new Set(p.disciplinas.map(chave)), faltam = (lista.get(semAcento(p.nome)) ?? []).filter((n) => !tem.has(chave(n))); return faltam.length ? { ...p, disciplinas: [...p.disciplinas, ...faltam].sort((a, b) => a.localeCompare(b)) } : p; }),
+  };
 }
 
 /** Professores e turmas reais, com tudo por distribuir. */
 export function inicial(): Dados {
   let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas: daGrade(), professores: fametro.PROFESSORES.map(([nome, disciplinas], i) => ({ id: `r${i}`, nome, limite: null, disponibilidade: [], disciplinas })) };
   for (const [cursoId, turmas] of Object.entries(fametro.TURMAS)) for (const [periodo, turno, numero] of turmas) {
-    const r = criarTurma(d, { cursoId, periodo, turno });
+    const r = criarTurma(d, { cursoId, periodo, turno, matriz: matrizPara(d, cursoId, periodo) });
     d = { ...r.dados, turmas: r.dados.turmas.map((t) => (t.id === r.turma.id ? { ...t, numero } : t)) };
   }
   return d;
@@ -80,7 +108,7 @@ export function exemplo(): Dados {
   const unicas = [...new Map(disciplinas.map((d) => [chave(d.nome), d.nome])).values()];
   const professores: Professor[] = PROFESSORES.map(([nome, limite, disponibilidade, sabe], i) => ({ id: `p${i}`, nome, limite, disponibilidade, disciplinas: unicas.filter((n) => sabe.test(n)).sort() }));
   let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas, professores };
-  for (const [cursoId, periodo, turno] of TURMAS) d = criarTurma(d, { cursoId, periodo, turno }).dados;
+  for (const [cursoId, periodo, turno] of TURMAS) d = criarTurma(d, { cursoId, periodo, turno, matriz: matrizPara(d, cursoId, periodo) }).dados;
   // Abre no meio do trabalho: três cursos adiantados, um por começar e dois conflitos para resolver.
   d = planejar(d, (a) => a.turma.cursoId === "ads" || a.turma.cursoId === "sis" || (a.turma.cursoId === "engs" && a.turma.periodo !== 6)).dados;
   const noite = analisar(d).aulas.filter((a) => a.codigo === "ADS262N01" && a.aula.dia);

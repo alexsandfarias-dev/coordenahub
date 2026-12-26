@@ -4,7 +4,8 @@ export type Modalidade = "PRE" | "EAD" | "EXT" | "EST" | "TCC";
 export type Casa = `${Turno}${number}`;
 
 export interface Curso { id: string; sigla: string; nome: string; periodos: number }
-export interface Disciplina { id: string; cursoId: string; periodo: number; nome: string; ch: number; modalidade: Modalidade }
+export interface Disciplina { id: string; cursoId: string; periodo: number; nome: string; ch: number; modalidade: Modalidade;
+  /** Matriz curricular a que pertence. Vazio: a atual. */ matriz: string }
 export interface Professor {
   id: string; nome: string;
   /** Horas por semana. null: sem limite informado. */
@@ -13,7 +14,7 @@ export interface Professor {
   disponibilidade: Casa[];
   disciplinas: string[];
 }
-export interface Turma { id: string; cursoId: string; periodo: number; turno: Turno; numero: number }
+export interface Turma { id: string; cursoId: string; periodo: number; turno: Turno; numero: number; /** Matriz que a turma segue. Vazio: a atual. */ matriz: string }
 /** Uma disciplina de uma turma: é o que recebe professor e dia. */
 export interface Aula { id: string; turmaId: string; disciplinaId: string; professorId: string | null; dia: number | null;
   /** Turmas que assistem juntas: esta segue o professor e o dia da aula indicada, e as horas contam uma vez. */
@@ -36,5 +37,6 @@ export const TURNOS: { id: Turno; nome: string }[] = [{ id: "M", nome: "Manhã" 
 export const MODALIDADES: Record<Modalidade, string> = { PRE: "Presencial", EAD: "EAD", EXT: "Extensão", EST: "Estágio", TCC: "TCC" };
 /** O que pode somar na carga do professor. EAD nunca soma. */
 export const CONTAVEIS: Modalidade[] = ["PRE", "EXT", "EST", "TCC"];
+export const nomeMatriz = (m: string) => (m ? `Matriz ${m}` : "Matriz atual");
 export const nomeDia = (n: number) => DIAS[n - 1].nome;
 export const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

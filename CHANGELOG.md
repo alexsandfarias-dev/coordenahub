@@ -1,5 +1,14 @@
 # Versões
 
+## 0.8.0 (26/12/2026)
+
+- Cada turma segue a matriz com que entrou. Turmas que entraram até 2024.2 usam as matrizes antigas: ENGCO e SIS de 2020, ENGS e CCO de 2023.
+- O Painel oferece corrigir as turmas de quem já tem dados guardados, mantendo o que existe nas duas matrizes.
+- Cursos mostra uma matriz de cada vez. Em Distribuição dá para trocar a matriz de uma turma.
+- Planilha de disciplinas ganha a coluna "matriz". Vazia, vale para a atual.
+- Disciplinas dos 51 professores, tiradas dos planos de aula de 2026.2 e das planilhas de matriz.
+- ADS: "Análise e Projetos de Sistemas Computacionais" (estava "Operacionais").
+
 ## 0.7.1 (26/12/2026)
 
 - Matriz de 2025 de Ciência da Computação: 44 disciplinas em 8 períodos.

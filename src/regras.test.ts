@@ -11,14 +11,14 @@ function base(): Dados {
   let d: Dados = {
     ...vazio(),
     cursos: [{ id: "c", sigla: "ADS", nome: "Análise", periodos: 5 }],
-    disciplinas: ["Inglês", "Algoritmos"].map((nome, i) => ({ id: `d${i}`, cursoId: "c", periodo: 1, nome, ch: 66, modalidade: "PRE" as const })),
+    disciplinas: ["Inglês", "Algoritmos"].map((nome, i) => ({ id: `d${i}`, cursoId: "c", periodo: 1, nome, ch: 66, modalidade: "PRE" as const, matriz: "" })),
     professores: [
       { id: "p", nome: "Ana", limite: 6, disponibilidade: ["N1", "N2"], disciplinas: ["Inglês"] },
       { id: "q", nome: "Bia", limite: null, disponibilidade: [], disciplinas: ["Algoritmo"] },
     ],
   };
-  d = criarTurma(d, { cursoId: "c", periodo: 1, turno: "N" }).dados;
-  return criarTurma(d, { cursoId: "c", periodo: 1, turno: "N" }).dados;
+  d = criarTurma(d, { cursoId: "c", periodo: 1, turno: "N", matriz: "" }).dados;
+  return criarTurma(d, { cursoId: "c", periodo: 1, turno: "N", matriz: "" }).dados;
 }
 const id = (d: Dados, turma: number, disc: string) => d.aulas.find((a) => a.turmaId === d.turmas[turma].id && a.disciplinaId === disc)!.id;
 const textos = (d: Dados) => analisar(d).conflitos.map((c) => c.texto);
@@ -76,7 +76,7 @@ describe("alterações", () => {
   });
   it("disciplina nova entra nas turmas do período; excluir professor libera as aulas", () => {
     let d = base();
-    d = salvarDisciplina(d, { id: "d9", cursoId: "c", periodo: 1, nome: "Nova", ch: 66, modalidade: "PRE" });
+    d = salvarDisciplina(d, { id: "d9", cursoId: "c", periodo: 1, nome: "Nova", ch: 66, modalidade: "PRE", matriz: "" });
     expect(d.aulas).toHaveLength(6);
     d = salvarDisciplina(d, { ...d.disciplinas[2], periodo: 2 });
     expect(d.aulas).toHaveLength(4);
@@ -169,7 +169,7 @@ it("converte dados da 0.2: TCC vira modalidade, EAD sai da carga e as escolhas f
   const d = lerBackup(JSON.stringify(velho));
   expect(d.contam).toEqual(["PRE", "EST", "TCC"]);
   expect(d.disciplinas).toEqual(novo.disciplinas);
-  expect(d.disciplinas.filter((x) => x.modalidade === "TCC")).toHaveLength(2);
+  expect(d.disciplinas.filter((x) => x.modalidade === "TCC")).toHaveLength(6);
   // TCC desmarcado depois da conversão continua desmarcado ao recarregar.
   expect(lerBackup(JSON.stringify({ ...d, contam: ["PRE"] })).contam).toEqual(["PRE"]);
 });
@@ -223,7 +223,7 @@ describe("preenchimento com os dados reais", () => {
     const tudo = analisar(aprovar(r.dados, r.propostas));
     expect([an.conflitos.length, tudo.conflitos.length]).toEqual([0, 0]);
     expect(Math.max(...[...tudo.cargas.values()].map((c) => c.horas))).toBeLessThanOrEqual(20);
-    expect(r.feitas + r.propostas.length + r.semNinguem).toBe(328);
+    expect(r.feitas + r.propostas.length + r.semNinguem).toBe(319);
     expect(r.propostas.length).toBeGreaterThan(0);
   });
   it("aprovar só uma parte das propostas também não cria conflito", () => expect(analisar(aprovar(r.dados, r.propostas.filter((_, i) => i % 3 === 0))).conflitos).toEqual([]));

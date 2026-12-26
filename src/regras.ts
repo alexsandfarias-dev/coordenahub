@@ -25,12 +25,15 @@ export function semelhanca(a: string, b: string) {
   return comuns / (x.size + y.size - comuns);
 }
 
+/** Semestre em que a turma entrou: 5º período em 2027.1 entrou em 2025.1. */
+export function entrada(d: Dados, periodo: number) {
+  const [ano, sem] = d.semestre.split(".").map(Number), meio = ano * 2 + (sem - 1) - (periodo - 1);
+  return `${Math.floor(meio / 2)}.${(meio % 2) + 1}`;
+}
 /** Código usado pela faculdade: ADS262N01 = ADS, entrada 2026.2, noturno, turma 01. */
 export function codigoTurma(d: Dados, t: Turma) {
-  const [ano, sem] = d.semestre.split(".").map(Number);
-  const meio = ano * 2 + (sem - 1) - (t.periodo - 1);
   const sigla = d.cursos.find((c) => c.id === t.cursoId)?.sigla ?? "?";
-  return `${sigla}${String(Math.floor(meio / 2)).slice(2)}${(meio % 2) + 1}${t.turno}${String(t.numero).padStart(2, "0")}`;
+  return `${sigla}${entrada(d, t.periodo).slice(2).replace(".", "")}${t.turno}${String(t.numero).padStart(2, "0")}`;
 }
 
 export interface AulaCheia { aula: Aula; turma: Turma; disc: Disciplina; prof: Professor | null; codigo: string; horas: number; alertas: string[];

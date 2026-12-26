@@ -49,6 +49,7 @@ class Disciplina(Item):
     nome = models.CharField(max_length=160)
     ch = models.PositiveSmallIntegerField()
     modalidade = models.CharField(max_length=3)
+    matriz = models.CharField(max_length=20, blank=True, default="")  # vazio: a atual
 
     class Meta(Item.Meta):
         constraints = [
@@ -72,6 +73,7 @@ class Turma(Item):
     periodo = models.PositiveSmallIntegerField()
     turno = models.CharField(max_length=1)
     numero = models.PositiveSmallIntegerField()
+    matriz = models.CharField(max_length=20, blank=True, default="")
 
     class Meta(Item.Meta):
         constraints = [

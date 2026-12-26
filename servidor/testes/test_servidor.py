@@ -25,10 +25,10 @@ class Base(TestCase):
     def setUp(self):
         self.ana, self.bia, self.leo = (Usuario.objects.create_user(n, password="senha-forte-9", papel=p, first_name=n.title()) for n, p in (("ana", "COORD"), ("bia", "COORD"), ("leo", "LEITURA")))
         self.client.force_login(self.ana)
-        disc = [{"id": f"d{n}", "cursoId": "c1", "periodo": 1, "nome": f"Disciplina {n}", "ch": 66, "modalidade": "PRE"} for n in (1, 2)]
+        disc = [{"id": f"d{n}", "cursoId": "c1", "periodo": 1, "nome": f"Disciplina {n}", "ch": 66, "modalidade": "PRE", "matriz": ""} for n in (1, 2)]
         r = self.enviar({
             "cursos": {"criar": [curso()]}, "disciplinas": {"criar": disc}, "professores": {"criar": [prof("p1", "Um"), prof("p2", "Dois", limite=12.5)]},
-            "turmas": {"criar": [{"id": "t1", "cursoId": "c1", "periodo": 1, "turno": "N", "numero": 1}]}, "aulas": {"criar": [aula("a1", "d1"), aula("a2", "d2")]},
+            "turmas": {"criar": [{"id": "t1", "cursoId": "c1", "periodo": 1, "turno": "N", "numero": 1, "matriz": ""}]}, "aulas": {"criar": [aula("a1", "d1"), aula("a2", "d2")]},
         }, base=1)
         self.assertEqual(r.status_code, 200, r.content)
         self.rev = r.json()["revisao"]
@@ -89,6 +89,7 @@ class Distribuicao(Base):
         ruins = [
             {"aulas": {"mudar": [aula("a1", "d1", dia=9)]}}, {"aulas": {"mudar": [aula("a1", "d1", dia="1")]}}, {"professores": {"criar": [prof("x", "")]}},
             {"professores": {"criar": [prof("x", "X", limite=99)]}}, {"professores": {"criar": [prof("x", "X", disponibilidade=["Z9"])]}}, {"professores": {"criar": [prof("x", "X" * 200)]}},
+            {"turmas": {"criar": [{"id": "t9", "cursoId": "c1", "periodo": 2, "turno": "N", "numero": 1, "matriz": "x" * 21}]}},
             {"professores": {"criar": [{"id": "x"}]}}, {"usuarios": {"criar": []}}, {"config": {"contam": ["XYZ"], "dispensados": []}}, {"aulas": [1]}, {"aulas": {"mudar": [aula("a1", "d1", juntoDe="a2", dia=1)]}},
         ]
         for m in ruins:

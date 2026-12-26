@@ -1,4 +1,5 @@
 /** Alterações dos dados. Cada função recebe um estado e devolve outro, sem mudar o original. */
+import { chave } from "./regras";
 import { novoId, type Aula, type Dados, type Disciplina, type Professor, type Turma } from "./tipos";
 
 const troca = <T extends { id: string }>(l: T[], item: T) => (l.some((x) => x.id === item.id) ? l.map((x) => (x.id === item.id ? item : x)) : [...l, item]);
@@ -38,19 +39,34 @@ export function moverAula(d: Dados, id: string, dia: number | null): Dados {
   return { ...d, aulas: d.aulas.map((x) => (x.id === a.id ? { ...x, dia } : dia && x.turmaId === a.turmaId && x.dia === dia && !x.juntoDe ? { ...x, dia: a.dia } : x)) };
 }
 
+/** Disciplinas que uma turma cursa: as do período dela, na matriz dela. */
+export const disciplinasDe = (d: Dados, t: Pick<Turma, "cursoId" | "periodo" | "matriz">) => d.disciplinas.filter((x) => x.cursoId === t.cursoId && x.periodo === t.periodo && x.matriz === t.matriz);
+export const matrizesDe = (d: Dados, cursoId: string) => [...new Set(["", ...d.disciplinas.filter((x) => x.cursoId === cursoId).map((x) => x.matriz)])].sort();
+
 export function criarTurma(d: Dados, t: Omit<Turma, "id" | "numero">): { dados: Dados; turma: Turma } {
   const irmas = d.turmas.filter((x) => x.cursoId === t.cursoId && x.periodo === t.periodo && x.turno === t.turno).map((x) => x.numero);
   let numero = 1;
   while (irmas.includes(numero)) numero++;
   const turma = { ...t, id: novoId(), numero };
-  const aulas = d.disciplinas.filter((x) => x.cursoId === t.cursoId && x.periodo === t.periodo).map((x) => novaAula(turma.id, x.id));
+  const aulas = disciplinasDe(d, t).map((x) => novaAula(turma.id, x.id));
   return { turma, dados: { ...d, turmas: [...d.turmas, turma], aulas: [...d.aulas, ...aulas] } };
 }
 export const excluirTurma = (d: Dados, id: string): Dados => ({ ...d, turmas: d.turmas.filter((t) => t.id !== id), aulas: semAulas(d.aulas, (a) => a.turmaId === id) });
 
+/** A turma passa para outra matriz. Disciplina de mesmo nome nas duas mantém professor e dia. */
+export function trocarMatriz(d: Dados, turmaId: string, matriz: string): Dados {
+  const t = d.turmas.find((x) => x.id === turmaId);
+  if (!t || t.matriz === matriz) return d;
+  const discs = new Map(d.disciplinas.map((x) => [x.id, x])), novas = new Map(disciplinasDe(d, { ...t, matriz }).map((x) => [chave(x.nome), x.id]));
+  const para = new Map<string, string>();
+  for (const a of d.aulas) if (a.turmaId === turmaId) { const k = chave(discs.get(a.disciplinaId)!.nome), id = novas.get(k); if (id) { para.set(a.id, id); novas.delete(k); } }
+  const ficam = semAulas(d.aulas, (a) => a.turmaId === turmaId && !para.has(a.id)).map((a) => (para.has(a.id) ? { ...a, disciplinaId: para.get(a.id)! } : a));
+  return { ...d, turmas: d.turmas.map((x) => (x.id === turmaId ? { ...x, matriz } : x)), aulas: [...ficam, ...[...novas.values()].map((id) => novaAula(turmaId, id))] };
+}
+
 /** Disciplina nova, ou que mudou de período, entra e sai das turmas daquele período. */
 export function salvarDisciplina(d: Dados, x: Disciplina): Dados {
-  const turmas = d.turmas.filter((t) => t.cursoId === x.cursoId && t.periodo === x.periodo).map((t) => t.id);
+  const turmas = d.turmas.filter((t) => t.cursoId === x.cursoId && t.periodo === x.periodo && t.matriz === x.matriz).map((t) => t.id);
   const ficam = semAulas(d.aulas, (a) => a.disciplinaId === x.id && !turmas.includes(a.turmaId));
   const faltam = turmas.filter((t) => !ficam.some((a) => a.disciplinaId === x.id && a.turmaId === t));
   return { ...d, disciplinas: troca(d.disciplinas, x), aulas: [...ficam, ...faltam.map((t) => novaAula(t, x.id))] };

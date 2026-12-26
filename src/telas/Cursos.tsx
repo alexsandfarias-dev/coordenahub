@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { excluirCurso, excluirDisciplina, salvarCurso, salvarDisciplina } from "../acoes";
+import { excluirCurso, excluirDisciplina, matrizesDe, salvarCurso, salvarDisciplina } from "../acoes";
 import { igual } from "../diferenca";
 import { temGradePronta, usarGrade } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { chave, horas, horasSemana, semAcento } from "../regras";
-import { MODALIDADES, novoId, type Curso, type Disciplina, type Modalidade } from "../tipos";
-import { Gaveta, Pergunta } from "../ui/pecas";
+import { MODALIDADES, nomeMatriz, novoId, type Curso, type Disciplina, type Modalidade } from "../tipos";
+import { Gaveta, Opcoes, Pergunta } from "../ui/pecas";
 import { filtrar, useFiltro } from "./filtro";
 
 export function Cursos() {
@@ -14,14 +14,16 @@ export function Cursos() {
   const [curso, setCurso] = useState<Curso | null>(null);
   const [disc, setDisc] = useState<Disciplina | null>(null);
   const c = dados.cursos.find((x) => x.id === f.curso) ?? dados.cursos[0];
-  const lista = dados.disciplinas.filter((d) => d.cursoId === c?.id);
+  const [pedida, setPedida] = useState(""), matrizes = c ? matrizesDe(dados, c.id) : [], matriz = matrizes.includes(pedida) ? pedida : "";
+  const lista = dados.disciplinas.filter((d) => d.cursoId === c?.id && d.matriz === matriz);
   return (
     <div className="mx-auto max-w-[1360px] px-4 py-6 md:px-8">
       <div className="mb-5 flex flex-wrap items-center gap-3"><h1 className="mr-auto text-3xl font-bold">Cursos</h1><button type="button" className="botao" onClick={() => setCurso({ id: novoId(), sigla: "", nome: "", periodos: 8 })}>Novo curso</button></div>
       {c ? <>
         <nav aria-label="Cursos" className="-mx-4 mb-6 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} onClick={() => filtrar({ curso: x.id })} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{x.nome}</button>)}</nav>
+        {matrizes.length > 1 && <Opcoes className="mb-4" rotulo="Matriz" valor={matriz} opcoes={matrizes.map((m) => ({ id: m, nome: nomeMatriz(m) }))} mudar={setPedida} />}
         <div className="mb-6 flex flex-wrap items-center gap-3"><p className="mr-auto text-suave">{c.sigla}, {c.periodos} períodos, {lista.length} disciplinas, {lista.reduce((s, d) => s + d.ch, 0).toLocaleString("pt-BR")} h</p>
-          <button type="button" className="botao" onClick={() => setCurso(c)}>Editar curso</button><button type="button" className="botao botao-forte" onClick={() => setDisc({ id: novoId(), cursoId: c.id, periodo: 1, nome: "", ch: 66, modalidade: "PRE" })}>Nova disciplina</button></div>
+          <button type="button" className="botao" onClick={() => setCurso(c)}>Editar curso</button><button type="button" className="botao botao-forte" onClick={() => setDisc({ id: novoId(), cursoId: c.id, periodo: 1, nome: "", ch: 66, modalidade: "PRE", matriz })}>Nova disciplina</button></div>
         {lista.length ? <div className="gap-12 md:columns-2 xl:columns-3">{Array.from({ length: c.periodos }, (_, i) => i + 1).map((n) => { const l = lista.filter((d) => d.periodo === n); return l.length > 0 && (
           <section key={n} className="mb-8 break-inside-avoid"><h2 className="mb-1 text-lg font-bold">{n}º período</h2><ul className="divide-y divide-linha border-y border-linha">{l.map((d) => (
             <li key={d.id}><button type="button" onClick={() => setDisc(d)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-left hover:bg-plano"><span>{d.nome}{d.modalidade !== "PRE" && <span className="text-suave"> ({MODALIDADES[d.modalidade]})</span>}</span><span className="text-suave">{d.ch} h</span></button></li>))}</ul></section>); })}</div>
@@ -67,13 +69,13 @@ function FichaDisciplina({ inicial, periodos, fechar }: { inicial: Disciplina; p
   const [d, setD] = useState(inicial);
   const [erro, setErro] = useState("");
   const [perguntar, setPerguntar] = useState(false);
-  const turmas = dados.turmas.filter((t) => t.cursoId === d.cursoId && t.periodo === d.periodo).length;
+  const turmas = dados.turmas.filter((t) => t.cursoId === d.cursoId && t.periodo === d.periodo && t.matriz === d.matriz).length;
   const salvar = () => {
     const nome = d.nome.trim().replace(/\s+/g, " ");
     if (existe && !igual(inicial, dados.disciplinas.find((x) => x.id === d.id))) return setErro("Outra pessoa mudou esta disciplina enquanto a ficha estava aberta. Feche e abra de novo.");
     if (!nome) return setErro("Informe o nome.");
     if (!(d.ch >= 1 && d.ch <= 1000)) return setErro("Informe a carga horária.");
-    if (dados.disciplinas.some((x) => x.id !== d.id && x.cursoId === d.cursoId && x.periodo === d.periodo && chave(x.nome) === chave(nome))) return setErro(`O ${d.periodo}º período já tem essa disciplina.`);
+    if (dados.disciplinas.some((x) => x.id !== d.id && x.cursoId === d.cursoId && x.periodo === d.periodo && x.matriz === d.matriz && chave(x.nome) === chave(nome))) return setErro(`O ${d.periodo}º período já tem essa disciplina.`);
     mudar(`${nome} ${existe ? "atualizada" : "cadastrada"}.`, salvarDisciplina(dados, { ...d, nome })); fechar();
   };
   return (
