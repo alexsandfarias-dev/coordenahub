@@ -35,3 +35,8 @@ export type Pendencia = "" | "disciplina" | "disponibilidade" | "limite" | "acim
 const professores = memoria<{ mostrar: Pendencia; tabela: boolean; /** Edições da tabela ainda não salvas. */ rascunho: Record<string, Rascunho> }>({ mostrar: "", tabela: false, rascunho: {} });
 export const mostrarProfessores = (mostrar: Pendencia) => professores.mudar({ mostrar }), useProfessores = professores.usar;
 export const verTabela = (tabela: boolean) => professores.mudar({ tabela }), rascunhar = (rascunho: Record<string, Rascunho>) => professores.mudar({ rascunho });
+
+/** Professor escolhido para cada disciplina sem dono, antes de distribuir. */
+const donos = memoria<{ m: Record<string, string> }>({ m: {} });
+export const useDonos = () => donos.usar().m, limparDonos = () => donos.mudar({ m: {} });
+export const escolherDono = (chave: string, professorId: string) => donos.mudar((x) => ({ m: { ...x.m, [chave]: professorId } }));

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { inicial } from "./exemplo";
 import { incompleta, passoAtual, separar } from "./meus";
-import { analisar, planejar } from "./regras";
+import { analisar, escolherPorDisciplina, planejar, semQuemLecione } from "./regras";
 
 const d = inicial();
 test("sem escolha, com todos ou só com curso que não existe, mostra todos", () => {
@@ -37,4 +37,18 @@ test("um clique basta: preencher de novo, com todos os cursos, não acha mais na
   const p = planejar(d, () => true);
   expect(planejar(p.dados, () => true).feitas).toBe(0);
   expect(analisar(p.dados).conflitos).toHaveLength(0);
+});
+test("escolher por disciplina: uma escolha vale para todas as turmas e entra no cadastro", () => {
+  const p = planejar(d, () => true).dados, grupos = semQuemLecione(p, analisar(p), () => true), g = grupos[0], prof = d.professores[0];
+  expect(g.aulas.length).toBeGreaterThan(1);
+  const n = escolherPorDisciplina(p, grupos, { [g.chave]: prof.id, "nao-existe": prof.id }), an = analisar(n);
+  expect(g.aulas.every((a) => an.porId.get(a.aula.id)!.prof?.id === prof.id)).toBe(true);
+  expect(semQuemLecione(n, an, () => true)).toHaveLength(grupos.length - 1);
+  expect(an.conflitos).toHaveLength(0);
+  expect(an.aulas.filter((a) => a.prof)).toHaveLength(analisar(p).aulas.filter((a) => a.prof).length + g.aulas.length);
+});
+test("escolher por disciplina respeita o limite cadastrado", () => {
+  const p = planejar(d, () => true).dados, prof = d.professores[0], h = analisar(p).cargas.get(prof.id)!.horas;
+  const q = { ...p, professores: p.professores.map((x) => (x.id === prof.id ? { ...x, limite: h } : x)) }, grupos = semQuemLecione(q, analisar(q), (a) => a.disc.modalidade === "PRE");
+  expect(analisar(escolherPorDisciplina(q, grupos, { [grupos[0].chave]: prof.id })).cargas.get(prof.id)!.horas).toBe(h);
 });

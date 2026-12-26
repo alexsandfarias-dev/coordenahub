@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { acrescentar, ehExemplo, foraDosDados, atualizarGrades, inicial, temGradePronta, turmasParaCorrigir, usarGrade } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
-import { analisar, codigoTurma, horas, planejar, type AulaCheia } from "../regras";
+import { analisar, codigoTurma, horas, planejar, semQuemLecione, type AulaCheia } from "../regras";
 import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra, Pergunta } from "../ui/pecas";
 import { Completar } from "./Completar";
 import { FichaAula } from "./FichaAula";
 import { MeusCursos } from "./MeusCursos";
+import { PorDisciplina } from "./PorDisciplina";
 import { Seta } from "./Rodape";
 import { FichaProfessor } from "./Professores";
 import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verTabela, type Pendencia } from "./filtro";
@@ -21,6 +22,7 @@ export function Painel() {
   const [prof, setProf] = useState<string | null>(null);
   const [completando, setCompletando] = useState(false);
   const [escolhendo, setEscolhendo] = useState(false);
+  const [porDisciplina, setPorDisciplina] = useState(false);
   const [corrigindo, setCorrigindo] = useState(false);
   const erradas = useMemo(() => turmasParaCorrigir(dados), [dados]);
   const abertos = useAbertos();
@@ -43,6 +45,7 @@ export function Painel() {
   const semGrade = meus.cursos.filter((c) => !dados.disciplinas.some((d) => d.cursoId === c.id));
   const demo = ehExemplo(dados), novos = demo || !dados.professores.length ? [] : foraDosDados(dados).filter((x) => !x.dispensado);
   const cadastrarGrade = (c: Curso) => () => { if (temGradePronta(dados, c)) return mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c)); filtrar({ curso: c.id }); location.hash = "cursos"; };
+  const semDono = useMemo(() => semQuemLecione(dados, an, (a) => meus.tem(a.turma.cursoId)), [dados, an, ids]), quantas = semDono.reduce((n, g) => n + g.aulas.length, 0);
   const restam = minhas.filter(incompleta).length, semProf = minhas.some((a) => !a.junto && !a.prof), edita = !pessoa || pessoa.edita;
   const quanto: Record<Passo, number> = { cadastro: erradas.length + semDisciplina + semGrade.length, preencher: plano?.feitas ?? 0, conflitos: conflitos.length, escolher: restam };
   const atual = passoAtual(quanto, feitas > 0 && !erradas.length);
@@ -50,8 +53,9 @@ export function Painel() {
   const passos: { id: Passo; nome: string; texto: string; acao: string; ir: () => void }[] = [
     erradas.length ? { id: "cadastro", nome: "Corrigir a matriz das turmas", texto: `${conta(erradas.length, "turma entrou", "turmas entraram")} na matriz antiga e ${erradas.length === 1 ? "está" : "estão"} com disciplinas da nova`, acao: "Corrigir", ir: () => setCorrigindo(true) } :
     { id: "cadastro", nome: "Completar o cadastro", texto: [semDisciplina && `${conta(semDisciplina, "professor", "professores")} sem disciplina`, semGrade.length && `${conta(semGrade.length, "curso", "cursos")} sem grade`].filter(Boolean).join(" e "), acao: "Completar cadastro", ir: semDisciplina ? verProfessores("disciplina") : () => cadastrarGrade(semGrade[0])() },
-    { id: "preencher", nome: "Preencher automaticamente", texto: plano ? `${aulas(plano.feitas)} com quem já leciona a disciplina` : "Calculando", acao: "Preencher automaticamente", ir: () => setCompletando(true) },
+    { id: "preencher", nome: "Preencher automaticamente", texto: plano ? `${aulas(plano.feitas)} com quem já leciona a disciplina` : "Calculando", acao: "Ver como fica", ir: () => setCompletando(true) },
     { id: "conflitos", nome: "Resolver conflitos", texto: conta(conflitos.length, "conflito", "conflitos"), acao: "Ver conflitos", ir: () => document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) },
+    semDono.length ? { id: "escolher", nome: "Escolher os que faltam", texto: `${aulas(quantas)} de ${conta(semDono.length, "disciplina", "disciplinas")} que ninguém leciona no cadastro`, acao: "Escolher por disciplina", ir: () => setPorDisciplina(true) } :
     { id: "escolher", nome: "Escolher os que faltam", texto: `${aulas(restam)} ${semProf ? "sem professor" : "sem dia"}`, acao: "Escolher professores", ir: () => abrirRelatorio("disciplina", { situacao: semProf ? "sem" : "semdia" }) },
   ];
   const pendencias = [
@@ -114,6 +118,7 @@ export function Painel() {
             <button type="button" className="elo mt-3 min-h-10" onClick={() => abrirRelatorio("professor", { situacao: "com" })}>Ver relatório por professor</button></section>}
       </div>
       {completando && <Completar lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
+      {porDisciplina && <PorDisciplina serve={(a) => meus.tem(a.turma.cursoId)} fechar={() => setPorDisciplina(false)} />}
       {corrigindo && (() => { const depois = atualizarGrades(dados), ficam = new Set(depois.aulas.map((a) => a.id)), perde = an.aulas.filter((a) => a.prof && !ficam.has(a.aula.id)).length;
         return <Pergunta titulo={`Corrigir ${conta(erradas.length, "turma", "turmas")}?`} texto={`Quem entrou até 2024.2 volta para a matriz com que entrou. Os professores também recebem as disciplinas dos planos de 2026.2. ${perde ? `${conta(perde, "aula já com professor sai", "aulas já com professor saem")}, por não existir na matriz da turma.` : "Nada do que você distribuiu se perde."}`} acao="Corrigir" fechar={() => setCorrigindo(false)} confirmar={() => mudar("Matrizes corrigidas.", depois)} />; })()}
       {escolhendo && <MeusCursos fechar={() => setEscolhendo(false)} />}

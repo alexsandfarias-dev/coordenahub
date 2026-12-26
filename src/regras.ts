@@ -192,3 +192,21 @@ export function planejar(d: Dados, escopo: (a: AulaCheia) => boolean, teto = 20)
   return { dados, feitas: feitas.length, propostas, semNinguem: restantes.length - propostas.length };
 }
 export const aprovar = (d: Dados, propostas: Proposta[]): Dados => ({ ...d, aulas: d.aulas.map((a) => { const p = propostas.find((x) => x.aulaId === a.id); return p ? { ...a, professorId: p.professorId, dia: p.dia } : a; }) });
+
+export interface SemDono { chave: string; nome: string; aulas: AulaCheia[] }
+/** Aulas sem professor cuja disciplina ninguém leciona no cadastro, reunidas por disciplina. O preenchimento não alcança nenhuma delas. */
+export function semQuemLecione(d: Dados, an: Analise, escopo: (a: AulaCheia) => boolean): SemDono[] {
+  const lecionadas = new Set(d.professores.flatMap((p) => p.disciplinas.map(chave)));
+  const grupos = agrupar(an.aulas.filter((a) => !a.prof && !a.junto && escopo(a)), (a) => chave(a.disc.nome));
+  return [...grupos].filter(([k]) => !lecionadas.has(k)).map(([k, aulas]) => ({ chave: k, nome: aulas[0].disc.nome, aulas })).sort((a, b) => b.aulas.length - a.aulas.length || a.nome.localeCompare(b.nome));
+}
+/**
+ * Põe cada disciplina no cadastro do professor escolhido (chave → professor) e distribui as aulas dela.
+ * A escolha é da pessoa: só o limite cadastrado segura a carga, não o teto do preenchimento.
+ */
+export function escolherPorDisciplina(d: Dados, grupos: SemDono[], escolhas: Record<string, string>): Dados {
+  const feitos = grupos.filter((g) => d.professores.some((p) => p.id === escolhas[g.chave])), ids = new Set(feitos.flatMap((g) => g.aulas.map((a) => a.aula.id)));
+  if (!feitos.length) return d;
+  const professores = d.professores.map((p) => { const novas = feitos.filter((g) => escolhas[g.chave] === p.id).map((g) => g.nome); return novas.length ? { ...p, disciplinas: [...p.disciplinas, ...novas] } : p; });
+  return planejar({ ...d, professores }, (a) => ids.has(a.aula.id), Infinity).dados;
+}

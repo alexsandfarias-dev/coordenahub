@@ -1,5 +1,11 @@
 # Versões
 
+## 0.10.0 (26/12/2026)
+
+- Escolher por disciplina: as disciplinas que ninguém leciona no cadastro aparecem juntas, e uma escolha vale para todas as turmas.
+- A escolha entra no cadastro do professor. O sistema respeita horários e limite, e avisa quando nem todas as aulas cabem.
+- "Preencher automaticamente" tem o mesmo nome em todas as telas, e o botão do Painel avisa que primeiro mostra como fica.
+
 ## 0.9.0 (26/12/2026)
 
 - Painel reorganizado: o topo diz para que serve o sistema, quanto já foi feito e qual é o próximo passo.

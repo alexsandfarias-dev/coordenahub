@@ -51,7 +51,7 @@ export function Distribuicao() {
       </div></div>
       <div className="mx-auto max-w-[1360px] px-4 py-5 md:px-8">
         {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
-          {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Completar automaticamente</button>}
+          {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Preencher automaticamente</button>}
           <button type="button" className="botao" onClick={() => setNova(true)}>Nova turma</button>
           </div>}
         {linhas.length ? <div className="grid gap-4 md:gap-0">
