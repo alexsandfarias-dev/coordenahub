@@ -7,6 +7,7 @@ import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra, Pergunta } from "../ui/pecas";
 import { Completar } from "./Completar";
+import { Etapas } from "./Etapas";
 import { FichaAula } from "./FichaAula";
 import { MeusCursos } from "./MeusCursos";
 import { PorDisciplina } from "./PorDisciplina";
@@ -90,14 +91,8 @@ export function Painel() {
           {total > 0 && <div className="mt-8"><Mapa aulas={minhas} cursos={meus.cursos} /><p className="mt-4 text-lg"><strong className="text-2xl">{feitas}</strong> de {total} aulas atribuídas</p><p className="opacity-85">Cada quadrado representa uma aula.</p></div>}
           {demo && <p className="mt-5">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
         <div data-guia="passos" className="rounded-2xl bg-fundo p-5 text-tinta md:p-6">{!edita ? <><h2 className="text-xl font-bold">Consulta</h2><p className="mt-1 mb-4 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></>
-            : atual ? <><h2 className="mb-4 text-xl font-bold">Etapas do planejamento</h2><ol>{passos.map((p, i) => { const agora = p.id === atual, falta = quanto[p.id] > 0, pronto = !falta && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))); return (
-              <li key={p.id} aria-current={agora ? "step" : undefined} className="group/etapa relative flex gap-4 pb-5 last:pb-0">
-                <span aria-hidden className="absolute top-9 bottom-1 left-[15px] w-0.5 rounded bg-linha group-last/etapa:hidden" />
-                <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full text-[15px] font-bold ${agora ? "bg-manha text-na-manha" : pronto ? "bg-noite text-na-noite" : "border-2 border-linha text-suave"}`}>{pronto ? "✓" : i + 1}</span>
-                <div className="min-w-0 pt-1">{agora ? <><h3 className="text-lg leading-snug font-bold">{p.nome}</h3><p className="mt-1 text-suave">{p.texto}</p><button type="button" className={`${FORTE} mt-3`} onClick={p.ir}>{p.acao}</button>
-                    {p.id === "cadastro" && !erradas.length && !!plano?.feitas && <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button>}
-                    {p.id === "escolher" && !!plano?.propostas && <button type="button" className={LINK} onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button>}</>
-                  : falta && (p.id === "cadastro" || feitas > 0) ? <button type="button" className="elo text-left" onClick={p.ir}>{p.nome}</button> : <span className="text-suave">{p.nome}{pronto && <span className="sr-only">, concluída</span>}</span>}</div></li>); })}</ol></>
+            : atual ? <Etapas atual={atual} etapas={passos.map((p) => ({ ...p, pronta: !quanto[p.id] && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))), aberta: quanto[p.id] > 0 && (p.id === "cadastro" || feitas > 0) }))}
+                extra={atual === "cadastro" && !erradas.length && plano?.feitas ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button> : atual === "escolher" && plano?.propostas ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button> : null} />
             : total > 0 ? <><h2 className="text-xl font-bold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor e não há conflito de horário.</p><button type="button" className={`${FORTE} mt-4`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
       </div></section>
       <nav aria-label="Números"><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">{numeros.map((x) => (

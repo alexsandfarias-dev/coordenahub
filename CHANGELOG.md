@@ -1,5 +1,10 @@
 # Versões
 
+## 0.16.0 (26/12/2026)
+
+- Etapas do planejamento com um destaque animado que passa por todas. Para com o mouse em cima, tem botão de pausa e respeita quem desativa animações no aparelho.
+- Cada etapa traz uma explicação curta, e o botão da etapa atual fica sempre no mesmo lugar.
+
 ## 0.15.0 (26/12/2026)
 
 - Como usar o sistema: passo a passo em 7 etapas, com a situação atual de cada uma e um botão que leva à tela certa.

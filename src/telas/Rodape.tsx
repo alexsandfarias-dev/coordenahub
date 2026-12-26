@@ -33,6 +33,6 @@ export function Rodape({ abrirArquivos }: { abrirArquivos: () => void }) {
       <div><p className="font-bold">CoordenaHub</p><p className="mt-1 max-w-[46ch] text-suave">Distribuição de aulas dos cursos de computação da Fametro, semestre {dados.semestre}. {SERVIDOR ? `Dados ${NUVEM ? "na nuvem" : "no servidor"}, com acesso por login.` : "Seus dados ficam só neste navegador."}</p></div>
       <nav aria-label="Rodapé" className="flex flex-wrap gap-x-7"><a className="elo flex min-h-11 items-center" href="#como-usar">Como usar o sistema</a><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button>
         <a className="elo flex min-h-11 items-center" href={`${REPOSITORIO}/blob/main/CHANGELOG.md`} target="_blank" rel="noreferrer">Novidades da versão {__VERSAO__}</a></nav>
-      </div><p className="mt-6 border-t border-linha pt-5 text-suave">Desenvolvimento: <strong className="font-semibold text-tinta">Dev. Alexsand Farias</strong></p></div></footer>
+      </div><p className="mt-6 border-t border-linha pt-5 text-suave">dev responsável: <strong className="font-semibold text-tinta">Alexsand Farias</strong></p></div></footer>
   );
 }
