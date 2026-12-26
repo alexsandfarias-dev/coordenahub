@@ -4,7 +4,7 @@ import { useCorreio } from "../correio";
 import { situacoes } from "../formulario";
 import { dadosDoNavegador, mudar, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
-import { analisar, chave, codigoTurma, horas, planejar, semQuemLecione, type AulaCheia } from "../regras";
+import { analisar, chave, codigoTurma, horas, limiteDe, planejar, semQuemLecione, type AulaCheia } from "../regras";
 import { NUVEM } from "../servidor";
 import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
@@ -41,12 +41,10 @@ export function Painel() {
   const [plano, setPlano] = useState<{ feitas: number; propostas: number } | null>(null);
   useEffect(() => { const t = setTimeout(() => { const p = planejar(dados, (a) => meus.tem(a.turma.cursoId)); setPlano({ feitas: p.feitas, propostas: p.propostas.length }); }, 30); return () => clearTimeout(t); }, [dados, ids]);
   const cargas = dados.professores.filter((p) => meuProf(p.id)).map((p) => ({ p, c: an.cargas.get(p.id)! })).sort((a, b) => b.c.horas - a.c.horas);
-  const maior = Math.max(1, ...cargas.map((x) => Math.max(x.c.horas, x.p.limite ?? 0)));
-  const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; verTabela(m === "limite" || m === "disponibilidade"); };
+  const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; verTabela(m === "disponibilidade"); };
   const conta = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
   const semDisciplina = dados.professores.filter((p) => !p.disciplinas.length).length;
   const semDias = dados.professores.filter((p) => !p.disponibilidade.length).length;
-  const semLimite = dados.professores.filter((p) => p.limite === null).length;
   const semGrade = meus.cursos.filter((c) => !dados.disciplinas.some((d) => d.cursoId === c.id));
   const demo = ehExemplo(dados), novos = demo || !dados.professores.length ? [] : foraDosDados(dados).filter((x) => !x.dispensado);
   const cadastrarGrade = (c: Curso) => () => { if (temGradePronta(dados, c)) return mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c)); filtrar({ curso: c.id }); location.hash = "cursos"; };
@@ -79,7 +77,6 @@ export function Painel() {
     ...(semBackup >= 10 ? [{ titulo: `${semBackup} alterações sem backup`, porque: "Se os dados do navegador forem limpos, elas se perdem.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
     ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem na distribuição automática.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
     ...(semDias ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", ...(NUVEM && edita && !enviados ? { acao: "Enviar formulário", ir: abrirEnvios } : { acao: "Completar", ir: verProfessores("disponibilidade") }) }] : []),
-    ...(semLimite ? [{ titulo: `${conta(semLimite, "professor", "professores")} sem limite de horas`, porque: "Não há aviso quando a carga passa do combinado.", acao: "Completar", ir: verProfessores("limite") }] : []),
   ];
 
   const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
@@ -128,7 +125,7 @@ export function Painel() {
         {cargas.length > 0 && <section className="folha"><h2 className="text-2xl font-bold">Horas por professor</h2>
           <ul className="mt-3 grid gap-0.5">{cargas.slice(0, 10).map(({ p, c }) => (
             <li key={p.id}><button type="button" onClick={() => setProf(p.id)} className="-mx-2 grid min-h-10 w-[calc(100%+16px)] grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left hover:bg-plano">
-              <span className="truncate">{p.nome}</span><Barra valor={c.horas} total={maior} alem={!!c.alerta} /><span className={`min-w-24 text-right ${c.alerta ? "font-semibold text-erro" : "text-suave"}`}>{horas(c.horas)}{p.limite ? ` de ${p.limite}` : ""}</span></button></li>))}</ul>
+              <span className="truncate">{p.nome}</span><Barra valor={c.horas} total={limiteDe(p)} alem={!!c.alerta} /><span className={`min-w-24 text-right ${c.alerta ? "font-semibold text-erro" : "text-suave"}`}>{horas(c.horas)} de {limiteDe(p)}</span></button></li>))}</ul>
             <button type="button" className="elo mt-3 min-h-10" onClick={() => abrirRelatorio("professor", { situacao: "com" })}>Ver relatório por professor</button></section>}
       </div>
       </div>

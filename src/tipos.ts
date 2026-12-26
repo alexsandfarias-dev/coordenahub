@@ -8,7 +8,7 @@ export interface Disciplina { id: string; cursoId: string; periodo: number; nome
   /** Matriz curricular a que pertence. Vazio: a atual. */ matriz: string }
 export interface Professor {
   id: string; nome: string;
-  /** Horas por semana. null: sem limite informado. */
+  /** Horas por semana, quando menos que o limite geral. null: vale o geral (`LIMITE`, em regras.ts). */
   limite: number | null;
   /** Vazia: disponibilidade ainda não informada, qualquer horário serve. */
   disponibilidade: Casa[];

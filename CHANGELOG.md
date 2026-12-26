@@ -1,5 +1,12 @@
 # Versões
 
+## 0.18.0 (26/12/2026)
+
+- Carga máxima de cada professor: 15 h de manhã e 15 h à noite, 30 h por semana. Vale para todos, sem precisar preencher; a ficha só serve para reduzir.
+- Presencial, estágio e TCC valem 3 h por semana, e extensão, 4 h, qualquer que seja a carga da disciplina.
+- A distribuição automática respeita o máximo por turno, e passar dele aparece como conflito.
+- A ficha do professor mostra as horas de manhã e à noite.
+
 ## 0.17.0 (26/12/2026)
 
 - Formulário de disponibilidade: em Professores, "Enviar formulário" cria um link individual para cada professor, com mensagem pronta para o WhatsApp.

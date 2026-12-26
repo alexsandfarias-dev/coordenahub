@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { juntar, moverAula, mudarAula, mudarSala, separar } from "../acoes";
 import { mudar, useLoja } from "../loja";
-import { analisar, candidatos, horas, nomeSala, semAcento, semelhanca, type AulaCheia, type Candidato } from "../regras";
+import { analisar, candidatos, horas, limiteDe, nomeSala, semAcento, semelhanca, type AulaCheia, type Candidato } from "../regras";
 import { DIAS, MODALIDADES, nomeDia } from "../tipos";
 import { Gaveta } from "../ui/pecas";
 
@@ -59,9 +59,9 @@ function Linha({ c, a, atribuir }: { c: Candidato; a: AulaCheia; atribuir: (p: s
   return (
     <li className={`border-t border-linha py-3 ${c.atual ? "-mx-5 border-transparent bg-plano px-5" : ""}`}>
       <div className="flex items-baseline justify-between gap-3"><strong className="font-semibold">{c.prof.nome}</strong>
-        <span className={c.estoura ? "text-erro" : "text-suave"}>{horas(c.horas)}{c.prof.limite ? ` de ${c.prof.limite}` : ""}</span></div>
+        <span className={c.excesso ? "text-erro" : "text-suave"}>{horas(c.horas)} de {limiteDe(c.prof)}</span></div>
       {c.parecida && <p className="text-[15px] text-suave">Leciona {c.parecida}</p>}
-      {(c.atual || c.estoura) && <p className={`text-[15px] ${c.estoura ? "text-erro" : "text-suave"}`}>{c.estoura ? `${c.atual ? "Está em" : "Iria a"} ${horas(c.horasDepois)}, acima do limite` : "Professor atual"}</p>}
+      {(c.atual || c.excesso) && <p className={`text-[15px] ${c.excesso ? "text-erro" : "text-suave"}`}>{c.excesso ? `${c.atual ? "Está em" : "Iria a"} ${c.excesso}` : "Professor atual"}</p>}
       <div className="mt-2 grid grid-cols-6 gap-1.5">
         {c.dias.map((d) => { const aqui = c.atual && a.aula.dia === d.n; return (
           <button key={d.n} type="button" disabled={d.estado !== "livre" || aqui} title={d.motivo} aria-label={`${c.prof.nome}, ${aqui ? `${nomeDia(d.n)}: dia atual` : d.motivo}`} onClick={() => atribuir(c.prof.id, d.n)}

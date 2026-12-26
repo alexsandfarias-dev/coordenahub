@@ -4,8 +4,6 @@ import { analisar, escolherPorDisciplina, horas, semQuemLecione, semelhanca, typ
 import { Gaveta } from "../ui/pecas";
 import { escolherDono, limparDonos, useDonos } from "./filtro";
 
-/** Mesmo teto do preenchimento automático: acima disto, avisa. */
-const ALTA = 20;
 const aulas = (n: number) => (n === 1 ? "1 aula" : `${n} aulas`);
 
 /** Uma escolha por disciplina resolve todas as turmas dela. As escolhas ficam guardadas até distribuir. */
@@ -35,7 +33,6 @@ export function PorDisciplina({ serve, fechar }: { serve: (a: AulaCheia) => bool
               <option value="">Escolher professor</option>
               {parecidos.length > 0 && <optgroup label="Lecionam algo parecido">{parecidos.map(opcao)}</optgroup>}
               <optgroup label={parecidos.length ? "Outros professores" : "Professores"}>{nomes.filter((p) => !parecidos.includes(p)).map(opcao)}</optgroup></select>
-            {prof && prof.limite === null && an2.cargas.get(prof.id)!.horas > ALTA && <p className="mt-1.5 text-erro">{prof.nome} ficaria com {horas(an2.cargas.get(prof.id)!.horas)} por semana, sem limite no cadastro.</p>}
             {prof && n < g.aulas.length && <p className="mt-1.5 text-erro">{n ? `Só ${n} de ${g.aulas.length} cabem` : "Nenhuma aula cabe"} nos horários e no limite dele. As outras continuam sem professor.</p>}</li>); })}</ul>
       <button type="button" className="botao botao-forte sticky bottom-4 w-full disabled:border-linha disabled:bg-plano disabled:text-suave disabled:opacity-100" disabled={!escolhidos.length || donos !== adiados} onClick={distribuir}>
         {escolhidos.length ? (total ? `Atribuir ${aulas(total)}` : "Salvar no cadastro") : "Escolha pelo menos um professor"}</button>

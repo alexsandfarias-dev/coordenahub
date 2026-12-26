@@ -3,7 +3,7 @@ import { excluirCurso, excluirDisciplina, matrizesDe, salvarCurso, salvarDiscipl
 import { igual } from "../diferenca";
 import { temGradePronta, usarGrade } from "../exemplo";
 import { mudar, useLoja } from "../loja";
-import { chave, horas, horasSemana, semAcento } from "../regras";
+import { chave, horas, horasDe, semAcento } from "../regras";
 import { MODALIDADES, nomeMatriz, novoId, type Curso, type Disciplina, type Modalidade } from "../tipos";
 import { Cabecalho, Gaveta, Opcoes, Pergunta } from "../ui/pecas";
 import { tom } from "../ui/tom";
@@ -87,7 +87,7 @@ function FichaDisciplina({ inicial, periodos, fechar }: { inicial: Disciplina; p
       <div className="mb-5 grid grid-cols-2 gap-3"><div><label className="rotulo" htmlFor="d-p">Período</label><select id="d-p" className="campo" value={d.periodo} onChange={(e) => setD({ ...d, periodo: Number(e.target.value) })}>{Array.from({ length: periodos }, (_, i) => <option key={i} value={i + 1}>{i + 1}º</option>)}</select></div>
         <div><label className="rotulo" htmlFor="d-c">Carga horária</label><input id="d-c" className="campo" type="number" min={1} max={1000} value={d.ch || ""} onChange={(e) => setD({ ...d, ch: Math.trunc(Number(e.target.value)) })} /></div></div>
       <label className="rotulo" htmlFor="d-m">Modalidade</label><select id="d-m" className="campo mb-5" value={d.modalidade} onChange={(e) => setD({ ...d, modalidade: e.target.value as Modalidade })}>{Object.entries(MODALIDADES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
-      <p className="mb-5 text-suave">{d.ch > 0 && `${horas(horasSemana(d.ch))} por semana. `}{turmas > 0 && `Vale para ${turmas === 1 ? "a turma" : `as ${turmas} turmas`} do ${d.periodo}º período.`}</p>
+      <p className="mb-5 text-suave">{d.ch > 0 && `${horas(horasDe(d))} por semana. `}{turmas > 0 && `Vale para ${turmas === 1 ? "a turma" : `as ${turmas} turmas`} do ${d.periodo}º período.`}</p>
       {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
       <button className="botao botao-forte">Salvar</button></form>
       {existe && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir disciplina</button></div>}

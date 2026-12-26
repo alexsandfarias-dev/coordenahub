@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { csvAulas } from "../arquivos";
 import { useLoja } from "../loja";
 import { useMeus } from "../meus";
-import { analisar, chave, horas, nomeSala, type AulaCheia, type Analise } from "../regras";
+import { analisar, chave, horas, limiteDe, nomeSala, type AulaCheia, type Analise } from "../regras";
 import { SEM_FILTRO, SEM_SALA, SITUACOES, agrupar, disciplinasDasAulas, filtrarAulas, horasNaCarga, resumir, type FiltroRelatorio, type Grupo, type Visao } from "../relatorio";
 import { DIAS, MODALIDADES, TURNOS } from "../tipos";
 import { PREVIA, entregar } from "../ui/entregar";
@@ -62,7 +62,7 @@ export function Relatorios() {
 
       <dl aria-live="polite" className="mb-7 flex flex-wrap gap-x-9 gap-y-3 rounded-xl bg-plano px-5 py-4 print:bg-transparent print:px-0">{fatos.map(([n, t]) => <div key={t} className="flex flex-col-reverse"><dt className="text-suave">{t}</dt><dd className={`text-2xl leading-tight font-bold ${t === "em conflito" && n ? "text-erro" : ""}`}>{n}</dd></div>)}</dl>
 
-      {professor && <p className="mb-6 max-w-[90ch]"><strong>{professor.nome}</strong> {professor.disciplinas.length ? `já lecionou ${professor.disciplinas.join(", ")}.` : "ainda não tem disciplinas no cadastro."}{professor.limite ? ` Limite de ${horas(professor.limite)} por semana.` : ""}</p>}
+      {professor && <p className="mb-6 max-w-[90ch]"><strong>{professor.nome}</strong> {professor.disciplinas.length ? `já lecionou ${professor.disciplinas.join(", ")}.` : "ainda não tem disciplinas no cadastro."} Limite de {horas(limiteDe(professor))} por semana.</p>}
       {!aulas.length ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{professor && !an.cargas.get(professor.id)?.aulas.length ? `${professor.nome} ainda não tem aulas em ${dados.semestre}` : "Nenhuma aula com esses filtros"}</h2><p className="mt-1 text-suave">{professor ? "Atribua as aulas em Distribuição ou retire o filtro de professor." : "Retire um dos filtros para ver mais aulas."}</p></div>
         : visao === "resumo" ? <Resumo aulas={aulas} parcial={aulas.length < an.aulas.length} /> : visao === "semana" ? <Semana aulas={aulas} abrir={setAula} />
         : <div className="grid gap-9 print:gap-5">{agrupar(aulas, visao).map((g) => <Bloco key={g.id || "sem"} g={g} visao={visao} cargas={an.cargas} abrir={setAula} />)}</div>}
@@ -82,7 +82,7 @@ function Bloco({ g, visao, cargas, abrir }: { cargas: Analise["cargas"]; g: Grup
   const sem = g.aulas.filter((a) => !a.prof).length;
   const turma = visao === "turma" ? g.aulas[0].turma : undefined;
   const sabem = visao === "disciplina" ? dados.professores.filter((p) => p.disciplinas.some((x) => chave(x) === g.id)).map((p) => p.nome) : [];
-  const nota = visao === "professor" ? (g.pendente ? "" : `${h < cargas.get(g.id)!.horas ? `${horas(h)} nestas aulas e ${horas(cargas.get(g.id)!.horas)} no total` : `${horas(h)} por semana`}${prof?.limite ? `, limite de ${horas(prof.limite)}` : ""}`) : `${sem ? `${sem} sem professor` : "todas com professor"}${turma ? `, ${turma.periodo}º período` : ""}`;
+  const nota = visao === "professor" ? (g.pendente ? "" : `${h < cargas.get(g.id)!.horas ? `${horas(h)} nestas aulas e ${horas(cargas.get(g.id)!.horas)} no total` : `${horas(h)} por semana`}${prof ? `, limite de ${horas(limiteDe(prof))}` : ""}`) : `${sem ? `${sem} sem professor` : "todas com professor"}${turma ? `, ${turma.periodo}º período` : ""}`;
   const mostra = todas || g.aulas.length <= 12 ? g.aulas : g.aulas.slice(0, 10);
   const colunas = [visao !== "disciplina" && "Disciplina", visao !== "turma" && "Turma", visao !== "turma" && "Turno", "Dia", dados.salas.length > 0 && "Sala", "Horas", visao !== "professor" && "Professor"].filter(Boolean) as string[];
   const celula = (c: string, a: AulaCheia): ReactNode => c === "Disciplina" ? a.disc.nome : c === "Turma" ? `${a.codigo}${a.junto ? `, junto de ${a.junto}` : ""}` : c === "Turno" ? <Turno a={a} /> : c === "Dia" ? dia(a) : c === "Sala" ? a.sala?.nome ?? <span className="text-suave">sem sala</span> : c === "Horas" ? <>{horas(a.horas)}{!dados.contam.includes(a.disc.modalidade) && <span className="text-suave"> fora da carga</span>}</> : a.prof?.nome ?? <span className="text-suave">Sem professor</span>;

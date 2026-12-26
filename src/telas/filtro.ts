@@ -31,7 +31,7 @@ export const mudarRelatorio = relatorio.mudar, useRelatorio = relatorio.usar;
 export function abrirRelatorio(visao: Visao, f: Partial<FiltroRelatorio> = {}) { mudarRelatorio({ visao, f: { ...SEM_FILTRO, ...f } }); location.hash = "relatorios"; }
 
 export interface Rascunho { limite: string; disponibilidade: Casa[] }
-export type Pendencia = "" | "disciplina" | "disponibilidade" | "limite" | "acima";
+export type Pendencia = "" | "disciplina" | "disponibilidade" | "acima";
 const professores = memoria<{ mostrar: Pendencia; tabela: boolean; envios: boolean; /** Edições da tabela ainda não salvas. */ rascunho: Record<string, Rascunho> }>({ mostrar: "", tabela: false, envios: false, rascunho: {} });
 export const mostrarProfessores = (mostrar: Pendencia) => professores.mudar({ mostrar }), useProfessores = professores.usar;
 export const verEnvios = (envios: boolean) => professores.mudar({ envios });

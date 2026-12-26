@@ -60,7 +60,7 @@ test("versões: guardar, mudar, comparar e voltar", () => {
   expect(v.nome).toBe("Versão A");
   expect(lerBackup(JSON.stringify(g))).toEqual(g);
   const limpo = { ...g, aulas: g.aulas.map((x) => ({ ...x, professorId: null, dia: null })) };
-  expect([medir(limpo).com, medir(usarVersao(limpo, v)).com]).toEqual([0, 248]);
+  expect([medir(limpo).com, medir(usarVersao(limpo, v)).com]).toEqual([0, 250]);
   expect(usarVersao(limpo, v).aulas).toEqual(a.aulas);
   // Professor que saiu do cadastro não volta, e aula criada depois não é tocada.
   const p = a.aulas.find((x) => x.professorId)!.professorId!, sem = excluirProfessor(g, p), nova = { ...g.aulas[0], id: "nova", professorId: g.professores[1].id };

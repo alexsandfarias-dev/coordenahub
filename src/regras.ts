@@ -1,9 +1,17 @@
 /** Regras da distribuição. Funções puras: não conhecem tela nem armazenamento. */
-import { DIAS, nomeDia, type Aula, type Casa, type Dados, type Disciplina, type Professor, type Sala, type Turma } from "./tipos";
+import { DIAS, nomeDia, type Aula, type Casa, type Dados, type Disciplina, type Modalidade, type Professor, type Sala, type Turma, type Turno } from "./tipos";
 
 export const SEMANAS = 22;
 /** 66 h em 22 semanas = 3 h. Arredonda para meia hora. */
 export const horasSemana = (ch: number) => Math.max(0.5, Math.round((ch / SEMANAS) * 2) / 2);
+/** Quanto cada uma vale na carga do professor, por semana, qualquer que seja a carga da disciplina. EAD não soma e segue a carga dela. */
+const HORAS: Partial<Record<Modalidade, number>> = { PRE: 3, EXT: 4, EST: 3, TCC: 3 };
+export const horasDe = (d: Pick<Disciplina, "modalidade" | "ch">) => HORAS[d.modalidade] ?? horasSemana(d.ch);
+/** Não há aula à tarde: cinco aulas de manhã e cinco à noite. */
+export const LIMITE_TURNO = 15, LIMITE = 30;
+/** O limite geral vale para todos; a ficha só pode reduzi-lo. */
+export const limiteDe = (p: Pick<Professor, "limite">) => Math.min(p.limite ?? LIMITE, LIMITE);
+const NO_TURNO = { M: "de manhã", N: "à noite" };
 export const horas = (n: number) => `${n.toLocaleString("pt-BR")} h`;
 
 export const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -44,7 +52,7 @@ export interface AulaCheia { aula: Aula; turma: Turma; disc: Disciplina; prof: P
   junto: string | null;
   /** A da aula ou, sem ela, a da turma; EAD não ocupa a da turma. Quem assiste junto vai para a sala da principal. */
   sala: Sala | null }
-export interface Carga { horas: number; aulas: AulaCheia[]; alerta: string | null }
+export interface Carga { horas: number; porTurno: Record<Turno, number>; aulas: AulaCheia[]; alerta: string | null }
 export interface Analise { aulas: AulaCheia[]; porId: Map<string, AulaCheia>; cargas: Map<string, Carga>; conflitos: { texto: string; aula: AulaCheia | null; profId: string | null; /** Cursos envolvidos. */ cursos: string[] }[] }
 
 const agrupar = <T,>(itens: T[], por: (i: T) => string | null) => {
@@ -65,7 +73,7 @@ export function analisar(d: Dados): Analise {
     const aula = guia ? { ...crua, professorId: guia.professorId, dia: guia.dia } : crua;
     const turma = turmas.get(aula.turmaId), disc = discs.get(aula.disciplinaId);
     if (!turma || !disc) return [];
-    return [{ aula, turma, disc, prof: profs.get(aula.professorId ?? "") ?? null, codigo: codigos.get(turma.id)!, horas: horasSemana(disc.ch), alertas: [], junto: guia ? codigos.get(guia.turmaId) ?? null : null, sala: salas.get((guia ?? crua).salaId ?? (disc.modalidade === "EAD" ? null : turmas.get((guia ?? crua).turmaId)?.salaId) ?? "") ?? null }];
+    return [{ aula, turma, disc, prof: profs.get(aula.professorId ?? "") ?? null, codigo: codigos.get(turma.id)!, horas: horasDe(disc), alertas: [], junto: guia ? codigos.get(guia.turmaId) ?? null : null, sala: salas.get((guia ?? crua).salaId ?? (disc.modalidade === "EAD" ? null : turmas.get((guia ?? crua).turmaId)?.salaId) ?? "") ?? null }];
   });
   const conflitos: Analise["conflitos"] = [], cursosDe = (l: AulaCheia[]) => [...new Set(l.map((a) => a.turma.cursoId))];
 
@@ -84,11 +92,11 @@ export function analisar(d: Dados): Analise {
     for (const a of grupo) a.alertas.push(`${nomeSala(a.sala!)} também está com ${grupo.find((x) => x.turma.id !== a.turma.id)!.codigo} na ${nomeDia(a.aula.dia!)}.`);
     conflitos.push({ texto: `${nomeSala(grupo[0].sala!)} tem ${new Set(grupo.map((a) => a.turma.id)).size} turmas na ${nomeDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
-  const cargas = new Map<string, Carga>(d.professores.map((p) => [p.id, { horas: 0, aulas: [], alerta: null }]));
+  const cargas = new Map<string, Carga>(d.professores.map((p) => [p.id, { horas: 0, porTurno: { M: 0, N: 0 }, aulas: [], alerta: null }]));
   for (const a of aulas) {
     if (!a.prof || a.junto) continue;
     const c = cargas.get(a.prof.id)!;
-    if (d.contam.includes(a.disc.modalidade)) c.horas += a.horas;
+    if (d.contam.includes(a.disc.modalidade)) { c.horas += a.horas; c.porTurno[a.turma.turno] += a.horas; }
     c.aulas.push(a);
     if (a.aula.dia && a.prof.disponibilidade.length && !a.prof.disponibilidade.includes(`${a.turma.turno}${a.aula.dia}`)) {
       const texto = `${a.prof.nome} não pode na ${nomeDia(a.aula.dia)} ${a.turma.turno === "M" ? "de manhã" : "à noite"}.`;
@@ -107,8 +115,9 @@ export function analisar(d: Dados): Analise {
       c.alerta = `${p.nome} está em ${dias.size} dias e o máximo é ${p.maxDias}.`;
       conflitos.push({ texto: c.alerta, aula: null, profId: p.id, cursos: cursosDe(c.aulas) });
     }
-    if (p.limite !== null && c.horas > p.limite) {
-      const texto = `${p.nome} está com ${horas(c.horas)} e o limite é ${horas(p.limite)}.`;
+    const cheios = (["M", "N"] as const).filter((t) => c.porTurno[t] > LIMITE_TURNO).map((t) => `${p.nome} está com ${horas(c.porTurno[t])} ${NO_TURNO[t]} e o máximo por turno é ${horas(LIMITE_TURNO)}.`);
+    if (c.horas > limiteDe(p) && limiteDe(p) < LIMITE) cheios.unshift(`${p.nome} está com ${horas(c.horas)} e o limite é ${horas(limiteDe(p))}.`);
+    for (const texto of cheios.reverse()) {
       c.alerta = c.alerta ? `${texto} ${c.alerta}` : texto;
       conflitos.push({ texto, aula: null, profId: p.id, cursos: cursosDe(c.aulas) });
     }
@@ -117,7 +126,7 @@ export function analisar(d: Dados): Analise {
 }
 
 export type EstadoDia = "livre" | "ocupado" | "indisponivel" | "turma";
-export interface Candidato { prof: Professor; leciona: boolean; parecida: string | null; atual: boolean; horas: number; horasDepois: number; estoura: boolean; dias: { n: number; estado: EstadoDia; motivo: string }[] }
+export interface Candidato { prof: Professor; leciona: boolean; parecida: string | null; atual: boolean; horas: number; horasDepois: number; /** Por que não cabe na carga dele. Vazio: cabe. */ excesso: string; dias: { n: number; estado: EstadoDia; motivo: string }[] }
 
 export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] {
   const k = chave(alvo.disc.nome);
@@ -131,11 +140,12 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
       const atual = alvo.prof?.id === prof.id;
       const diasDele = new Set(carga.aulas.filter((a) => a !== alvo && a.aula.dia).map((a) => a.aula.dia!));
       const horasDepois = carga.horas + (atual ? 0 : soma);
+      const noTurno = carga.porTurno[alvo.turma.turno] + (atual ? 0 : soma);
       const leciona = prof.disciplinas.some((x) => chave(x) === k);
       return {
         prof, atual, horas: carga.horas, horasDepois,
         leciona, parecida: leciona ? null : prof.disciplinas.map((x) => [semelhanca(x, alvo.disc.nome), x] as const).filter(([s]) => s >= 0.5).sort((x, y) => y[0] - x[0])[0]?.[1] ?? null,
-        estoura: prof.limite !== null && horasDepois > prof.limite,
+        excesso: horasDepois > limiteDe(prof) && limiteDe(prof) < LIMITE ? `${horas(horasDepois)}, acima do limite de ${horas(limiteDe(prof))}` : noTurno > LIMITE_TURNO ? `${horas(noTurno)} ${NO_TURNO[alvo.turma.turno]}, acima do máximo de ${horas(LIMITE_TURNO)} por turno` : "",
         dias: DIAS.map(({ n, nome }) => {
           const outra = carga.aulas.find((a) => a !== alvo && a.aula.dia === n && a.turma.turno === alvo.turma.turno);
           if (outra) return { n, estado: "ocupado", motivo: `${nome}: já está com ${outra.codigo}` };
@@ -149,7 +159,7 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
       };
     })
     .sort((a, b) =>
-      Number(b.atual) - Number(a.atual) || Number(b.leciona) - Number(a.leciona) || Number(!!b.parecida) - Number(!!a.parecida) || Number(a.estoura) - Number(b.estoura) ||
+      Number(b.atual) - Number(a.atual) || Number(b.leciona) - Number(a.leciona) || Number(!!b.parecida) - Number(!!a.parecida) || Number(!!a.excesso) - Number(!!b.excesso) ||
       Number(b.dias.some((x) => x.estado === "livre")) - Number(a.dias.some((x) => x.estado === "livre")) || a.horas - b.horas || a.prof.nome.localeCompare(b.prof.nome));
 }
 
@@ -158,14 +168,14 @@ export interface Plano { dados: Dados; feitas: number; propostas: Proposta[]; se
 
 /**
  * Completa só o que está vazio, sem criar conflito e sem mexer no que já foi decidido.
- * `teto` é o máximo de horas para quem está sem limite no cadastro.
+ * Respeita o máximo por turno e por semana de cada professor.
  * Quem leciona disciplina de nome parecido não entra direto: vira proposta para a pessoa aprovar.
  */
-export function planejar(d: Dados, escopo: (a: AulaCheia) => boolean, teto = 20): Plano {
+export function planejar(d: Dados, escopo: (a: AulaCheia) => boolean): Plano {
   let atual = d;
   const inicio = analisar(d);
   const incompleta = (a: AulaCheia) => !a.junto && (!a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia));
-  const cabe = (c: Candidato) => !c.estoura && c.horasDepois <= (c.prof.limite ?? teto);
+  const cabe = (c: Candidato) => !c.excesso;
   /** Dia em que o candidato pode assumir a aula; undefined se não há. */
   const diaPara = (a: AulaCheia, c: Candidato, fixo: number | null): number | null | undefined => {
     if (fixo) return c.dias[fixo - 1].estado === "livre" ? fixo : undefined;
@@ -228,11 +238,11 @@ export function semQuemLecione(d: Dados, an: Analise, escopo: (a: AulaCheia) => 
 }
 /**
  * Põe cada disciplina no cadastro do professor escolhido (chave → professor) e distribui as aulas dela.
- * A escolha é da pessoa: só o limite cadastrado segura a carga, não o teto do preenchimento.
+ * As que passam do máximo do professor continuam sem ninguém.
  */
 export function escolherPorDisciplina(d: Dados, grupos: SemDono[], escolhas: Record<string, string>): Dados {
   const feitos = grupos.filter((g) => d.professores.some((p) => p.id === escolhas[g.chave])), ids = new Set(feitos.flatMap((g) => g.aulas.map((a) => a.aula.id)));
   if (!feitos.length) return d;
   const professores = d.professores.map((p) => { const novas = feitos.filter((g) => escolhas[g.chave] === p.id).map((g) => g.nome); return novas.length ? { ...p, disciplinas: [...p.disciplinas, ...novas] } : p; });
-  return planejar({ ...d, professores }, (a) => ids.has(a.aula.id), Infinity).dados;
+  return planejar({ ...d, professores }, (a) => ids.has(a.aula.id)).dados;
 }

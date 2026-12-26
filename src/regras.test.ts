@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { criarSalas, criarTurma, excluirProfessor, excluirSala, mudarSala, salasDasTurmas, excluirTurma, juntar, moverAula, separar, mudarAula, salvarDisciplina } from "./acoes";
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup, lerCsv } from "./arquivos";
 import { acrescentar, ehExemplo, exemplo, foraDosDados, inicial, vazio } from "./exemplo";
-import { analisar, candidatos, chave, aprovar, codigoTurma, horasSemana, nomeSala, planejar } from "./regras";
+import { LIMITE_TURNO, analisar, candidatos, limiteDe, chave, aprovar, codigoTurma, horasSemana, nomeSala, planejar } from "./regras";
 import { SEM_FILTRO, agrupar, filtrarAulas, horasNaCarga, resumir } from "./relatorio";
 import { aplicar, diferenca, intacta, vazia } from "./diferenca";
 import type { Dados } from "./tipos";
@@ -217,12 +217,32 @@ describe("proteção dos dados", () => {
   });
 });
 
+describe("carga máxima", () => {
+  const d = inicial(), presenciais = (t: "M" | "N", n: number) => analisar(d).aulas.filter((a) => a.disc.modalidade === "PRE" && a.turma.turno === t).slice(0, n).map((a) => a.aula.id), prof = d.professores[0].id;
+  const com = (ids: string[], limite: number | null = null) => ({ ...d, professores: d.professores.map((p) => (p.id === prof ? { ...p, limite } : p)), aulas: d.aulas.map((a) => (ids.includes(a.id) ? { ...a, professorId: prof } : a)) });
+  const textos = (x: Dados) => analisar(x).conflitos.map((c) => c.texto.replace(/^.* está/, "está"));
+  it("presencial, estágio e TCC valem 3 h; extensão, 4 h, qualquer que seja a carga da disciplina", () => {
+    for (const [m, h] of [["PRE", 3], ["EST", 3], ["TCC", 3], ["EXT", 4]] as const) expect([...new Set(analisar(d).aulas.filter((a) => a.disc.modalidade === m).map((a) => a.horas))]).toEqual([h]);
+  });
+  it("cinco aulas de manhã e cinco à noite cabem; a sexta de um turno não", () => {
+    const cheio = com([...presenciais("M", 5), ...presenciais("N", 5)]);
+    expect([textos(cheio), analisar(cheio).cargas.get(prof)!.porTurno]).toEqual([[], { M: 15, N: 15 }]);
+    expect(textos(com(presenciais("N", 6)))).toEqual(["está com 18 h à noite e o máximo por turno é 15 h."]);
+    const c = com(presenciais("N", 5)), an = analisar(c), cand = (id: string) => candidatos(c, an, an.porId.get(id)!).find((x) => x.prof.id === prof)!.excesso;
+    expect([cand(presenciais("N", 6)[5]), cand(presenciais("M", 1)[0])]).toEqual(["18 h à noite, acima do máximo de 15 h por turno", ""]);
+  });
+  it("a ficha só reduz o limite geral", () => {
+    expect(textos(com(presenciais("M", 5), 12))).toEqual(["está com 15 h e o limite é 12 h."]);
+    expect([limiteDe({ limite: null }), limiteDe({ limite: 45 }), limiteDe({ limite: 12 })]).toEqual([30, 30, 12]);
+  });
+});
+
 describe("preenchimento com os dados reais", () => {
-  const d = inicial(), r = planejar(d, () => true, 20), an = analisar(r.dados);
-  it("respeita o teto e não cria conflito, nem com todas as propostas", () => {
+  const d = inicial(), r = planejar(d, () => true), an = analisar(r.dados);
+  it("respeita 15 h por turno e 30 h por semana e não cria conflito, nem com todas as propostas", () => {
     const tudo = analisar(aprovar(r.dados, r.propostas));
     expect([an.conflitos.length, tudo.conflitos.length]).toEqual([0, 0]);
-    expect(Math.max(...[...tudo.cargas.values()].map((c) => c.horas))).toBeLessThanOrEqual(20);
+    for (const c of tudo.cargas.values()) { expect(Math.max(c.porTurno.M, c.porTurno.N)).toBeLessThanOrEqual(LIMITE_TURNO); expect(c.porTurno.M + c.porTurno.N).toBe(c.horas); }
     expect(r.feitas + r.propostas.length + r.semNinguem).toBe(319);
     expect(r.propostas.length).toBeGreaterThan(0);
   });

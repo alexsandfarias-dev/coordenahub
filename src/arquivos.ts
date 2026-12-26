@@ -1,7 +1,7 @@
 /** Importação e exportação. Tudo acontece no navegador; nenhum arquivo é enviado a servidor. */
 import { z } from "zod";
 import { salvarDisciplina, salvarProfessor } from "./acoes";
-import { analisar, chave, semAcento, type AulaCheia } from "./regras";
+import { LIMITE, analisar, chave, semAcento, type AulaCheia } from "./regras";
 import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Dados, type Modalidade } from "./tipos";
 
 const id = z.string().min(1), matriz = z.string().max(20).default("");
@@ -92,7 +92,7 @@ export function importarProfessores(d: Dados, texto: string): { dados: Dados; n:
     const maxDias = v("max dias") ? Number(v("max dias")) : null, um = semAcento(v("um turno por dia"));
     const ruim = casas.find((c) => !CASAS.has(c));
     if (!nome) erros.push(`Linha ${linha}: falta o nome.`);
-    else if (limite !== null && !(limite >= 1 && limite <= 60)) erros.push(`Linha ${linha}: limite inválido.`);
+    else if (limite !== null && !(limite >= 1 && limite <= LIMITE)) erros.push(`Linha ${linha}: o limite precisa ficar entre 1 e ${LIMITE}.`);
     else if (ruim) erros.push(`Linha ${linha}: “${ruim}” não é um horário. Use, por exemplo, “seg noite”.`);
     else if (maxDias !== null && !(Number.isInteger(maxDias) && maxDias >= 1 && maxDias <= 6)) erros.push(`Linha ${linha}: o máximo de dias vai de 1 a 6.`);
     else if (um && !["sim", "s", "x", "nao", "n"].includes(um)) erros.push(`Linha ${linha}: em “um turno por dia”, use sim ou não.`);

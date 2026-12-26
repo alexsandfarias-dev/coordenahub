@@ -9,7 +9,8 @@ const DUVIDAS: [string, string][] = [
   ["Posso testar outra distribuição sem perder a atual?", "Sim. No Painel, em Versões, guarde a atual e mude o que quiser. A tabela compara as duas, e você volta à anterior quando quiser."],
   ["Onde ficam os dados?", SERVIDOR ? `${NUVEM ? "Na nuvem" : "No servidor"}, e são os mesmos para todos os coordenadores. O que um muda aparece para os outros em segundos.` : "Só neste navegador. Se ele for limpo, tudo se perde. Baixe o backup em Arquivos sempre que avançar no trabalho."],
   SERVIDOR ? ["Quem mudou uma aula?", "Clique no seu nome, no menu. O histórico mostra quem mudou o quê e quando."] : ["Como envio meu trabalho a outro coordenador?", "Em Arquivos, baixe o Backup completo e envie o arquivo. Quem recebe importa no mesmo lugar, e os dados dele são substituídos pelos seus."],
-  ["Como informo os horários e as regras de um professor?", "Clique no nome dele em Professores. Marque os dias em que pode, o limite de horas e o máximo de dias. Para vários de uma vez, use Editar todos ou importe do Excel em Arquivos."],
+  ["Quantas horas cada professor pode ter?", "Até 15 horas de manhã e 15 à noite, 30 por semana. Aula presencial, estágio e TCC valem 3 horas cada, e extensão, 4. O sistema não passa disso ao distribuir e avisa se alguém passar."],
+  ["Como informo os horários e as regras de um professor?", "Clique no nome dele em Professores. Marque os dias em que pode, o máximo de dias e, se for menor que o geral, o limite de horas. Para vários de uma vez, use Editar todos ou importe do Excel em Arquivos."],
   ["O que conta na carga do professor?", "Presencial, extensão, estágio e TCC, conforme a escolha no fim da tela Professores. EAD nunca conta. Turmas que assistem juntas contam uma vez."],
   ["Por que turmas do mesmo curso têm disciplinas diferentes?", "Cada turma segue a matriz com que entrou. Em Distribuição, use Trocar matriz se alguma for exceção."],
 ];
