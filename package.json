@@ -1,6 +1,6 @@
 {
   "name": "coordenahub",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Distribuição da carga horária dos cursos de computação",
   "scripts": {
     "dev": "vite",

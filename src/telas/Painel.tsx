@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { acrescentar, ehExemplo, foraDosDados, inicial } from "../exemplo";
+import { acrescentar, ehExemplo, foraDosDados, inicial, temGradePronta, usarGrade } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
 import { analisar, codigoTurma, horas, planejar, type AulaCheia } from "../regras";
-import { TURNOS, type Turma } from "../tipos";
+import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra } from "../ui/pecas";
 import { Completar } from "./Completar";
@@ -38,13 +38,13 @@ export function Painel() {
   const semLimite = dados.professores.filter((p) => p.limite === null).length;
   const semGrade = meus.cursos.filter((c) => !dados.disciplinas.some((d) => d.cursoId === c.id));
   const demo = ehExemplo(dados), novos = demo || !dados.professores.length ? [] : foraDosDados(dados).filter((x) => !x.dispensado);
-  const cadastrarGrade = (id: string) => () => { filtrar({ curso: id }); location.hash = "cursos"; };
+  const cadastrarGrade = (c: Curso) => () => { if (temGradePronta(dados, c)) return mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c)); filtrar({ curso: c.id }); location.hash = "cursos"; };
   const restam = minhas.filter(incompleta).length, semProf = minhas.some((a) => !a.junto && !a.prof), edita = !pessoa || pessoa.edita;
   const quanto: Record<Passo, number> = { cadastro: semDisciplina + semGrade.length, preencher: plano?.feitas ?? 0, conflitos: conflitos.length, escolher: restam };
   const atual = passoAtual(quanto, feitas > 0);
   const aulas = (n: number) => conta(n, "aula", "aulas");
   const passos: { id: Passo; nome: string; texto: string; acao: string; ir: () => void }[] = [
-    { id: "cadastro", nome: "Completar o cadastro", texto: [semDisciplina && `${conta(semDisciplina, "professor", "professores")} sem disciplina`, semGrade.length && `${conta(semGrade.length, "curso", "cursos")} sem grade`].filter(Boolean).join(" e "), acao: "Completar cadastro", ir: semDisciplina ? verProfessores("disciplina") : cadastrarGrade(semGrade[0]?.id ?? "") },
+    { id: "cadastro", nome: "Completar o cadastro", texto: [semDisciplina && `${conta(semDisciplina, "professor", "professores")} sem disciplina`, semGrade.length && `${conta(semGrade.length, "curso", "cursos")} sem grade`].filter(Boolean).join(" e "), acao: "Completar cadastro", ir: semDisciplina ? verProfessores("disciplina") : () => cadastrarGrade(semGrade[0])() },
     { id: "preencher", nome: "Preencher automaticamente", texto: plano ? `${aulas(plano.feitas)} com quem já leciona a disciplina` : "Calculando", acao: "Preencher automaticamente", ir: () => setCompletando(true) },
     { id: "conflitos", nome: "Resolver conflitos", texto: conta(conflitos.length, "conflito", "conflitos"), acao: "Ver conflitos", ir: () => document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) },
     { id: "escolher", nome: "Escolher os que faltam", texto: `${aulas(restam)} ${semProf ? "sem professor" : "sem dia"}`, acao: "Escolher professores", ir: () => abrirRelatorio("disciplina", { situacao: semProf ? "sem" : "semdia" }) },
@@ -79,7 +79,7 @@ export function Painel() {
           const turmas = dados.turmas.filter((t) => t.cursoId === c.id).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
           const l = minhas.filter((a) => a.turma.cursoId === c.id), vazio = semGrade.includes(c);
           return <section key={c.id} aria-label={c.nome}><div className="mb-2 flex min-h-7 items-center justify-between gap-4"><h2 className="font-semibold">{c.nome}</h2>{l.length > 0 && <span className="shrink-0">{l.filter((a) => a.prof).length} de {l.length}</span>}</div>
-            {vazio ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-white/40 px-4 py-2.5"><span>{turmas.length ? `${conta(turmas.length, "turma espera", "turmas esperam")} a grade deste curso.` : "Falta cadastrar a grade deste curso."}</span>{edita && <button type="button" className="min-h-10 rounded-lg border border-white/40 px-4 font-semibold hover:bg-white/10" onClick={cadastrarGrade(c.id)}>Cadastrar grade</button>}</div>
+            {vazio ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-white/40 px-4 py-2.5"><span>{turmas.length ? `${conta(turmas.length, "turma espera", "turmas esperam")} a grade deste curso.` : "Falta cadastrar a grade deste curso."}</span>{edita && <button type="button" className="min-h-10 rounded-lg border border-white/40 px-4 font-semibold hover:bg-white/10" onClick={cadastrarGrade(c)}>{temGradePronta(dados, c) ? "Usar a grade pronta" : "Cadastrar grade"}</button>}</div>
               : !turmas.length ? <p className="opacity-85">Sem turmas abertas.</p>
               : <div className="grid gap-1.5">{TURNOS.map((t) => { const doTurno = turmas.filter((x) => x.turno === t.id); return doTurno.length > 0 && (
                 <div key={t.id} className="grid grid-cols-[60px_minmax(0,1fr)] gap-x-2"><span className="pt-1.5 text-[15px] opacity-85">{t.nome}</span>

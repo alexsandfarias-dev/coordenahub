@@ -1,5 +1,10 @@
 # Versões
 
+## 0.7.1 (26/12/2026)
+
+- Matriz de 2025 de Ciência da Computação: 44 disciplinas em 8 períodos.
+- Curso sem disciplinas cuja grade já vem no sistema ganha o botão "Usar a grade pronta", no Painel e em Cursos. As turmas abertas recebem as aulas.
+
 ## 0.7.0 (26/12/2026)
 
 - "Meus cursos": cada pessoa escolhe os cursos que coordena, e o Painel, a Distribuição e os Relatórios abrem neles. A escolha fica no navegador e não muda os dados.

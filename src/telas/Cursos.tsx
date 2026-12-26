@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { excluirCurso, excluirDisciplina, salvarCurso, salvarDisciplina } from "../acoes";
 import { igual } from "../diferenca";
+import { temGradePronta, usarGrade } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { chave, horas, horasSemana, semAcento } from "../regras";
 import { MODALIDADES, novoId, type Curso, type Disciplina, type Modalidade } from "../tipos";
@@ -24,7 +25,7 @@ export function Cursos() {
         {lista.length ? <div className="gap-12 md:columns-2 xl:columns-3">{Array.from({ length: c.periodos }, (_, i) => i + 1).map((n) => { const l = lista.filter((d) => d.periodo === n); return l.length > 0 && (
           <section key={n} className="mb-8 break-inside-avoid"><h2 className="mb-1 text-lg font-bold">{n}º período</h2><ul className="divide-y divide-linha border-y border-linha">{l.map((d) => (
             <li key={d.id}><button type="button" onClick={() => setDisc(d)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-left hover:bg-plano"><span>{d.nome}{d.modalidade !== "PRE" && <span className="text-suave"> ({MODALIDADES[d.modalidade]})</span>}</span><span className="text-suave">{d.ch} h</span></button></li>))}</ul></section>); })}</div>
-          : <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{c.nome} ainda não tem disciplinas</h2><p className="mt-1 max-w-prose text-suave">Cadastre uma a uma ou importe a grade inteira em Arquivos, com uma planilha CSV.</p></div>}
+          : <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{c.nome} ainda não tem disciplinas</h2><p className="mt-1 max-w-prose text-suave">Cadastre uma a uma ou importe a grade inteira em Arquivos, com uma planilha CSV.</p>{temGradePronta(dados, c) && <button type="button" className="botao botao-forte mt-4" onClick={() => mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c))}>Usar a grade pronta</button>}</div>}
       </> : <p className="border-t border-linha py-8 text-suave">Cadastre o primeiro curso para montar a grade.</p>}
       {curso && <FichaCurso inicial={curso} fechar={() => setCurso(null)} />}
       {disc && <FichaDisciplina inicial={disc} periodos={c.periodos} fechar={() => setDisc(null)} />}

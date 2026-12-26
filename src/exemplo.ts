@@ -1,5 +1,5 @@
 /** Dados com que o sistema abre (`inicial`) e demonstração com professores inventados (`exemplo`). */
-import { criarTurma, moverAula, mudarAula } from "./acoes";
+import { criarTurma, moverAula, mudarAula, salvarDisciplina } from "./acoes";
 import * as fametro from "./fametro";
 import { GRADES } from "./grades";
 import { analisar, chave, planejar, semAcento } from "./regras";
@@ -42,6 +42,15 @@ export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONT
 
 const daGrade = (): Disciplina[] => CURSOS.flatMap((c) =>
   (GRADES[c.sigla] ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade })));
+
+/** O curso está vazio e o sistema já traz a grade dele. */
+export const temGradePronta = (d: Dados, c: Curso) => !!GRADES[c.sigla] && !d.disciplinas.some((x) => x.cursoId === c.id);
+/** Põe a grade no curso. As turmas já abertas recebem as aulas do período delas. */
+export function usarGrade(d: Dados, c: Curso): Dados {
+  const grade = GRADES[c.sigla], periodos = Math.max(c.periodos, ...grade.map(([p]) => p));
+  return grade.reduce((x, [periodo, nome, ch, modalidade], i) => salvarDisciplina(x, { id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade }),
+    periodos === c.periodos ? d : { ...d, cursos: d.cursos.map((x) => (x.id === c.id ? { ...x, periodos } : x)) });
+}
 
 /** Professores e turmas reais, com tudo por distribuir. */
 export function inicial(): Dados {

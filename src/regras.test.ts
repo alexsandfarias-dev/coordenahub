@@ -223,7 +223,7 @@ describe("preenchimento com os dados reais", () => {
     const tudo = analisar(aprovar(r.dados, r.propostas));
     expect([an.conflitos.length, tudo.conflitos.length]).toEqual([0, 0]);
     expect(Math.max(...[...tudo.cargas.values()].map((c) => c.horas))).toBeLessThanOrEqual(20);
-    expect(r.feitas + r.propostas.length + r.semNinguem).toBe(293);
+    expect(r.feitas + r.propostas.length + r.semNinguem).toBe(328);
     expect(r.propostas.length).toBeGreaterThan(0);
   });
   it("aprovar só uma parte das propostas também não cria conflito", () => expect(analisar(aprovar(r.dados, r.propostas.filter((_, i) => i % 3 === 0))).conflitos).toEqual([]));

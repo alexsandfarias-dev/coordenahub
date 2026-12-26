@@ -6,7 +6,7 @@ Há duas formas de usar, com as mesmas telas:
 
 - **No navegador**, pelo GitHub Pages: sem login, cada pessoa vê os próprios dados.
 - **Com servidor**: login, PostgreSQL e os mesmos dados para todos. Veja [Servidor](#servidor).
- Abre com os professores e as turmas de 2027.1; as grades são as publicadas no site da faculdade.
+ Abre com os professores e as turmas de 2027.1; as grades são as publicadas no site da faculdade, e a de Ciência da Computação é a matriz de 2025.
 
 **O repositório é público.** Os nomes e as disciplinas dos professores em `src/fametro.ts` foram incluídos com autorização. Não acrescente horários, limites, contatos ou outros dados pessoais. Guarde backups e planilhas em `dados-locais/`, que o Git ignora, e importe pela tela Arquivos: os dados ficam só no navegador de quem importou.
 
