@@ -53,11 +53,11 @@ export function Painel() {
   const aulas = (n: number) => conta(n, "aula", "aulas");
   const passos: { id: Passo; nome: string; texto: string; acao: string; ir: () => void }[] = [
     erradas.length ? { id: "cadastro", nome: "Corrigir a matriz das turmas", texto: `${conta(erradas.length, "turma entrou", "turmas entraram")} na matriz antiga e ${erradas.length === 1 ? "está" : "estão"} com disciplinas da nova`, acao: "Corrigir", ir: () => setCorrigindo(true) } :
-    { id: "cadastro", nome: "Completar o cadastro", texto: [semDisciplina && `${conta(semDisciplina, "professor", "professores")} sem disciplina`, semGrade.length && `${conta(semGrade.length, "curso", "cursos")} sem grade`].filter(Boolean).join(" e "), acao: "Completar cadastro", ir: semDisciplina ? verProfessores("disciplina") : () => cadastrarGrade(semGrade[0])() },
-    { id: "preencher", nome: "Preencher automaticamente", texto: plano ? `${aulas(plano.feitas)} com quem já leciona a disciplina` : "Calculando", acao: "Ver como fica", ir: () => setCompletando(true) },
-    { id: "conflitos", nome: "Resolver conflitos", texto: conta(conflitos.length, "conflito", "conflitos"), acao: "Ver conflitos", ir: () => document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) },
-    semDono.length ? { id: "escolher", nome: "Escolher os que faltam", texto: `${aulas(quantas)} de ${conta(semDono.length, "disciplina", "disciplinas")} que ninguém leciona no cadastro`, acao: "Escolher por disciplina", ir: () => setPorDisciplina(true) } :
-    { id: "escolher", nome: "Escolher os que faltam", texto: `${aulas(restam)} ${semProf ? "sem professor" : "sem dia"}`, acao: "Escolher professores", ir: () => abrirRelatorio("disciplina", { situacao: semProf ? "sem" : "semdia" }) },
+    { id: "cadastro", nome: "Completar o cadastro docente", texto: [semDisciplina && `${conta(semDisciplina, "professor", "professores")} sem disciplina`, semGrade.length && `${conta(semGrade.length, "curso", "cursos")} sem grade`].filter(Boolean).join(" e "), acao: "Completar cadastro", ir: semDisciplina ? verProfessores("disciplina") : () => cadastrarGrade(semGrade[0])() },
+    { id: "preencher", nome: "Gerar a distribuição inicial", texto: plano ? `${aulas(plano.feitas)} ${plano.feitas === 1 ? "pode ser atribuída" : "podem ser atribuídas"} a professores que já lecionam a disciplina.` : "Calculando.", acao: "Visualizar prévia", ir: () => setCompletando(true) },
+    { id: "conflitos", nome: "Resolver conflitos de horário", texto: `${conta(conflitos.length, "conflito precisa", "conflitos precisam")} de revisão.`, acao: "Ver conflitos", ir: () => document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) },
+    semDono.length ? { id: "escolher", nome: "Concluir as atribuições pendentes", texto: `${aulas(quantas)} de ${conta(semDono.length, "disciplina", "disciplinas")} que ninguém leciona no cadastro.`, acao: "Escolher por disciplina", ir: () => setPorDisciplina(true) } :
+    { id: "escolher", nome: "Concluir as atribuições pendentes", texto: `${aulas(restam)} ${semProf ? "sem professor" : "sem dia"}.`, acao: "Escolher professores", ir: () => abrirRelatorio("disciplina", { situacao: semProf ? "sem" : "semdia" }) },
   ];
   const nTurmas = new Set(minhas.map((a) => a.turma.id)).size, nDisc = new Set(minhas.map((a) => chave(a.disc.nome))).size, rota = (h: string) => () => { location.hash = h; };
   const numeros = [
@@ -70,7 +70,7 @@ export function Painel() {
   const pendencias = [
     ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
     ...(semBackup >= 10 ? [{ titulo: `${semBackup} alterações sem backup`, porque: "Se os dados do navegador forem limpos, elas se perdem.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
-    ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem no preenchimento automático.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
+    ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem na distribuição automática.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
     ...(semDias ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
     ...(semLimite ? [{ titulo: `${conta(semLimite, "professor", "professores")} sem limite de horas`, porque: "Não há aviso quando a carga passa do combinado.", acao: "Completar", ir: verProfessores("limite") }] : []),
   ];
@@ -81,21 +81,21 @@ export function Painel() {
   );
   return (
     <>
-      <section className="bg-noite text-na-noite"><div className="mx-auto grid max-w-[1360px] items-center gap-x-16 gap-y-9 px-4 py-9 md:px-8 md:py-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
-        <div><h1 className="text-4xl leading-[1.08] font-bold md:text-5xl">Distribuição de aulas {dados.semestre}</h1>
-          <p className="mt-4 max-w-[52ch] text-lg">Defina quem dá cada aula dos cursos de computação. O sistema sugere professores e avisa quando há conflito.</p>
-          {total > 0 && <div className="mt-8 max-w-[560px]"><p className="mb-2 text-lg"><strong className="text-2xl">{feitas}</strong> de {total} aulas com professor</p>
-            <div className="h-3 overflow-hidden rounded-full bg-white/20" aria-hidden><div className="h-full rounded-full bg-manha" style={{ width: `${(feitas / total) * 100}%` }} /></div></div>}
-          {demo && <p className="mt-5">Demonstração com professores fictícios. <button type="button" className={LINK} onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
-        <div data-guia="passos">{!edita ? <button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button>
-            : atual ? <ol className="grid gap-1">{passos.map((p, i) => { const agora = p.id === atual, falta = quanto[p.id] > 0, pronto = !falta && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))); return (
-              <li key={p.id} aria-current={agora ? "step" : undefined} className={`flex gap-3 rounded-xl px-3 ${agora ? "bg-white/10 py-4" : "py-2"}`}>
-                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[15px] font-bold ${agora ? "bg-manha text-na-manha" : "border border-white/40"}`}>{pronto ? "✓" : i + 1}</span>
-                <div className="min-w-0 pt-0.5">{agora ? <><h2 className="font-bold">{p.nome}</h2><p className="mt-0.5">{p.texto}</p><button type="button" className={`${FORTE} mt-3`} onClick={p.ir}>{p.acao}</button>
-                    {p.id === "cadastro" && !erradas.length && !!plano?.feitas && <button type="button" className={`${LINK} mt-2 block text-left`} onClick={() => setCompletando(true)}>Preencher {aulas(plano.feitas)} mesmo assim</button>}
-                    {p.id === "escolher" && !!plano?.propostas && <button type="button" className={`${LINK} mt-2 block text-left`} onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button>}</>
-                  : falta && (p.id === "cadastro" || feitas > 0) ? <button type="button" className="text-left underline decoration-white/40 underline-offset-4 hover:decoration-current" onClick={p.ir}>{p.nome}</button> : <span className="opacity-85">{p.nome}{pronto && <span className="sr-only">, sem pendência</span>}</span>}</div></li>); })}</ol>
-            : total > 0 ? <><h2 className="text-xl font-bold">Tudo pronto</h2><p className="mt-1">Todas as aulas têm professor e não há conflito.</p><button type="button" className={`${FORTE} mt-4`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
+      <section className="bg-noite text-na-noite"><div className="mx-auto grid max-w-[1360px] items-center gap-x-16 gap-y-9 px-4 py-9 md:px-8 md:py-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+        <div><h1 className="max-w-[17ch] text-4xl leading-[1.08] font-bold md:text-5xl">Distribuição da carga horária docente</h1>
+          <p className="mt-4 max-w-[58ch] text-lg">Planejamento do semestre letivo {dados.semestre} dos cursos de computação. As disciplinas são atribuídas ao corpo docente conforme a experiência, a disponibilidade e o limite de horas de cada professor.</p>
+          {total > 0 && <div className="mt-8"><Mapa aulas={minhas} ordem={meus.cursos.map((c) => c.id)} /><p className="mt-4 text-lg"><strong className="text-2xl">{feitas}</strong> de {total} aulas atribuídas</p><p className="opacity-85">Cada quadrado representa uma aula.</p></div>}
+          {demo && <p className="mt-5">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
+        <div data-guia="passos" className="rounded-2xl bg-fundo p-5 text-tinta md:p-6">{!edita ? <><h2 className="text-xl font-bold">Consulta</h2><p className="mt-1 mb-4 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></>
+            : atual ? <><h2 className="mb-4 text-xl font-bold">Etapas do planejamento</h2><ol>{passos.map((p, i) => { const agora = p.id === atual, falta = quanto[p.id] > 0, pronto = !falta && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))); return (
+              <li key={p.id} aria-current={agora ? "step" : undefined} className="group/etapa relative flex gap-4 pb-5 last:pb-0">
+                <span aria-hidden className="absolute top-9 bottom-1 left-[15px] w-0.5 rounded bg-linha group-last/etapa:hidden" />
+                <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full text-[15px] font-bold ${agora ? "bg-manha text-na-manha" : pronto ? "bg-noite text-na-noite" : "border-2 border-linha text-suave"}`}>{pronto ? "✓" : i + 1}</span>
+                <div className="min-w-0 pt-1">{agora ? <><h3 className="text-lg leading-snug font-bold">{p.nome}</h3><p className="mt-1 text-suave">{p.texto}</p><button type="button" className={`${FORTE} mt-3`} onClick={p.ir}>{p.acao}</button>
+                    {p.id === "cadastro" && !erradas.length && !!plano?.feitas && <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button>}
+                    {p.id === "escolher" && !!plano?.propostas && <button type="button" className={LINK} onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button>}</>
+                  : falta && (p.id === "cadastro" || feitas > 0) ? <button type="button" className="elo text-left" onClick={p.ir}>{p.nome}</button> : <span className="text-suave">{p.nome}{pronto && <span className="sr-only">, concluída</span>}</span>}</div></li>); })}</ol></>
+            : total > 0 ? <><h2 className="text-xl font-bold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor e não há conflito de horário.</p><button type="button" className={`${FORTE} mt-4`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
       </div></section>
       <nav aria-label="Números" className="border-b border-linha"><ul className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-6 px-4 py-2 sm:flex sm:flex-wrap sm:justify-between md:px-8">{numeros.map((x) => (
         <li key={x.nome}><button type="button" onClick={x.ir} className="group flex min-h-13 items-center gap-2.5 text-left"><svg viewBox="0 0 24 24" className="size-6 shrink-0 text-suave" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={x.icone} /></svg><span className="group-hover:underline"><strong className="text-xl">{x.n}</strong> {x.nome}</span></button></li>))}</ul></nav>
@@ -140,7 +140,12 @@ export function Painel() {
   );
 }
 const FORTE = "min-h-12 rounded-lg bg-manha px-5 font-bold text-na-manha hover:brightness-105";
-const LINK = "min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current";
+const LINK = "elo mt-2 block min-h-10 text-left font-semibold";
+/** Uma casa por aula, na ordem dos cursos e períodos. Acende quando a aula recebe professor. */
+function Mapa({ aulas, ordem }: { aulas: AulaCheia[]; ordem: string[] }) {
+  const l = [...aulas].sort((a, b) => ordem.indexOf(a.turma.cursoId) - ordem.indexOf(b.turma.cursoId) || a.turma.periodo - b.turma.periodo || a.codigo.localeCompare(b.codigo));
+  return <div aria-hidden className="flex max-w-[660px] flex-wrap gap-[3px] sm:gap-1">{l.map((a) => <span key={a.aula.id} className={`size-2 rounded-[2px] sm:size-2.5 sm:rounded-[3px] transition-colors duration-500 motion-reduce:transition-none ${a.alertas.length ? "bg-[#ff9288]" : a.prof ? "bg-manha" : "bg-white/15"}`} />)}</div>;
+}
 const Medida = ({ boas, ruins, total }: { boas: number; ruins: number; total: number }) => <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-linha"><span className="bg-noite dark:bg-manha" style={{ width: `${(boas / (total || 1)) * 100}%` }} /><span className="bg-erro" style={{ width: `${(ruins / (total || 1)) * 100}%` }} /></span>;
 
 function Bloco({ t, aulas, codigo, varias }: { t: Turma; aulas: AulaCheia[]; codigo: string; /** Há outra turma do mesmo período e turno. */ varias: boolean }) {

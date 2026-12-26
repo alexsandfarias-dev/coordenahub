@@ -1,5 +1,11 @@
 # Versões
 
+## 0.13.0 (26/12/2026)
+
+- Topo do Painel com redação de planejamento acadêmico e as etapas em um quadro próprio.
+- Mapa das aulas: cada casa é uma aula, que acende ao receber professor e fica vermelha em conflito.
+- "Preencher automaticamente" agora se chama "Gerar distribuição", com prévia antes de gravar.
+
 ## 0.12.0 (26/12/2026)
 
 - Versões: guarde a distribuição atual, teste outra e compare aulas com professor, conflitos, dias de trabalho e maior carga. Voltar a uma versão pode ser desfeito.

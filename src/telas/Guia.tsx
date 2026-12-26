@@ -7,7 +7,7 @@ const marcar = () => { try { localStorage.setItem(CHAVE, "visto"); } catch { /* 
 
 /** `onde` é o data-guia do elemento que fica iluminado. */
 const PASSOS = [
-  { onde: "passos", titulo: "Siga o passo em destaque", texto: "Este quadro diz o que fazer agora. Quando você termina um passo, o próximo aparece no lugar." },
+  { onde: "passos", titulo: "Siga a etapa em destaque", texto: "Este quadro diz o que fazer agora. Ao concluir uma etapa, a próxima fica em destaque." },
   { onde: "professores", titulo: "Diga quando cada um pode", texto: "Em Professores ficam as disciplinas, o limite de horas, os dias livres e as regras de cada um." },
   { onde: "cursos", titulo: "Acompanhe cada curso", texto: "A barra mostra quantas aulas já têm professor. Abra o curso para ver as turmas." },
   { onde: "distribuicao", titulo: "Ajuste no quadro", texto: "Em Distribuição, veja por turma, professor ou sala. Clique na aula para trocar o professor." },

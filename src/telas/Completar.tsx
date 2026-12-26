@@ -18,7 +18,7 @@ export function Completar({ lugares, fechar }: { lugares: Lugar[]; fechar: () =>
   const aulas = (n: number) => (n === 1 ? "1 aula" : `${n} aulas`);
   const alternar = (id: string) => { const s = new Set(aceitas); if (!s.delete(id)) s.add(id); setAceitas(s); };
   return (
-    <Gaveta titulo="Preencher automaticamente" sub="Confira antes. Nada do que você já definiu muda." fechar={fechar}>
+    <Gaveta titulo="Prévia da distribuição" sub="Nada é gravado até você confirmar. O que já foi definido não muda." fechar={fechar}>
       <label className="rotulo" htmlFor="cp-o">Onde</label>
       <select id="cp-o" className="campo mb-4" value={onde} onChange={(e) => { setOnde(Number(e.target.value)); setAceitas(new Set()); }}>{lugares.map((l, i) => <option key={l.nome} value={i}>{l.nome}</option>)}</select>
       <label className="rotulo" htmlFor="cp-t">Máximo de horas para quem está sem limite</label>
@@ -33,7 +33,7 @@ export function Completar({ lugares, fechar }: { lugares: Lugar[]; fechar: () =>
         <ul className="divide-y divide-linha">{plano.propostas.map((p) => { const a = an.porId.get(p.aulaId)!; return (
           <li key={p.aulaId}><label className="flex cursor-pointer gap-3 py-2.5"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-noite dark:accent-manha" checked={aceitas.has(p.aulaId)} onChange={() => alternar(p.aulaId)} />
             <span><strong className="font-semibold">{a.disc.nome}</strong> <span className="text-suave">{a.codigo}{p.dia ? `, ${DIAS[p.dia - 1].curto}` : ""}</span><br />{dados.professores.find((x) => x.id === p.professorId)!.nome}, <span className="text-suave">que leciona {p.parecida}</span></span></label></li>); })}</ul></fieldset>}
-      <button type="button" className="botao botao-forte sticky bottom-4 w-full disabled:opacity-100 disabled:bg-plano disabled:text-suave disabled:border-linha" disabled={!total} onClick={() => { mudar(`${aulas(total)} ${total === 1 ? "preenchida" : "preenchidas"}.`, aprovar(plano.dados, escolhidas)); fechar(); }}>{total ? `Preencher ${aulas(total)}` : plano.propostas.length ? "Marque uma proposta para aprovar" : "Nada para preencher"}</button>
+      <button type="button" className="botao botao-forte sticky bottom-4 w-full disabled:opacity-100 disabled:bg-plano disabled:text-suave disabled:border-linha" disabled={!total} onClick={() => { mudar(`${aulas(total)} ${total === 1 ? "atribuída" : "atribuídas"}.`, aprovar(plano.dados, escolhidas)); fechar(); }}>{total ? `Atribuir ${aulas(total)}` : plano.propostas.length ? "Marque uma proposta para aprovar" : "Nada para atribuir"}</button>
     </Gaveta>
   );
 }
