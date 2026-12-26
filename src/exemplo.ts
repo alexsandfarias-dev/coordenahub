@@ -38,7 +38,7 @@ const TURMAS: [string, number, Turno][] = [
   ["engco", 2, "N"], ["engco", 4, "M"], ["sis", 2, "N"], ["sis", 4, "N"], ["sis", 6, "M"],
 ];
 
-export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, dispensados: [], cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
+export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, dispensados: [], cursos: [], disciplinas: [], professores: [], salas: [], turmas: [], aulas: [] });
 
 const daAntiga = (c: Curso): Disciplina[] => (ANTIGAS[c.sigla]?.grade ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-a${i}`, cursoId: c.id, periodo, nome, ch, modalidade, matriz: ANTIGAS[c.sigla].nome }));
 const daGrade = (): Disciplina[] => CURSOS.flatMap((c) =>
@@ -82,7 +82,7 @@ export function atualizarGrades(d: Dados): Dados {
 
 /** Professores e turmas reais, com tudo por distribuir. */
 export function inicial(): Dados {
-  let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas: daGrade(), professores: fametro.PROFESSORES.map(([nome, disciplinas], i) => ({ id: `r${i}`, nome, limite: null, disponibilidade: [], disciplinas })) };
+  let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas: daGrade(), professores: fametro.PROFESSORES.map(([nome, disciplinas], i) => ({ id: `r${i}`, nome, limite: null, disponibilidade: [], maxDias: null, umTurno: false, disciplinas })) };
   for (const [cursoId, turmas] of Object.entries(fametro.TURMAS)) for (const [periodo, turno, numero] of turmas) {
     const r = criarTurma(d, { cursoId, periodo, turno, matriz: matrizPara(d, cursoId, periodo) });
     d = { ...r.dados, turmas: r.dados.turmas.map((t) => (t.id === r.turma.id ? { ...t, numero } : t)) };
@@ -97,7 +97,7 @@ export function foraDosDados(d: Dados) {
 }
 export const acrescentar = (d: Dados, novos: { nome: string; disciplinas: string[] }[]): Dados => ({
   ...d, dispensados: d.dispensados.filter((n) => !novos.some((x) => x.nome === n)),
-  professores: [...d.professores, ...novos.map(({ nome, disciplinas }) => ({ id: novoId(), nome, limite: null, disponibilidade: [], disciplinas }))],
+  professores: [...d.professores, ...novos.map(({ nome, disciplinas }) => ({ id: novoId(), nome, limite: null, disponibilidade: [], maxDias: null, umTurno: false, disciplinas }))],
 });
 
 /** Todos os professores são da demonstração. */
@@ -106,7 +106,7 @@ export const ehExemplo = (d: Dados) => d.professores.length > 0 && d.professores
 export function exemplo(): Dados {
   const disciplinas = daGrade();
   const unicas = [...new Map(disciplinas.map((d) => [chave(d.nome), d.nome])).values()];
-  const professores: Professor[] = PROFESSORES.map(([nome, limite, disponibilidade, sabe], i) => ({ id: `p${i}`, nome, limite, disponibilidade, disciplinas: unicas.filter((n) => sabe.test(n)).sort() }));
+  const professores: Professor[] = PROFESSORES.map(([nome, limite, disponibilidade, sabe], i) => ({ id: `p${i}`, nome, limite, disponibilidade, maxDias: null, umTurno: false, disciplinas: unicas.filter((n) => sabe.test(n)).sort() }));
   let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas, professores };
   for (const [cursoId, periodo, turno] of TURMAS) d = criarTurma(d, { cursoId, periodo, turno, matriz: matrizPara(d, cursoId, periodo) }).dados;
   // Abre no meio do trabalho: três cursos adiantados, um por começar e dois conflitos para resolver.

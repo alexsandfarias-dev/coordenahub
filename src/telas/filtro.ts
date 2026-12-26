@@ -11,7 +11,7 @@ function memoria<T>(inicio: T) {
     usar: () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, () => atual),
   };
 }
-export interface Filtro { curso: string; turno: Turno; ver: "turmas" | "professores" }
+export interface Filtro { curso: string; turno: Turno; ver: "turmas" | "professores" | "salas" }
 /** Cursos abertos no Painel: continuam abertos ao voltar de outra tela. */
 const painel = memoria<{ abertos: string[] }>({ abertos: [] });
 export const useAbertos = () => painel.usar().abertos;

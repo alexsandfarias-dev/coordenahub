@@ -1,5 +1,15 @@
 # Versões
 
+## 0.11.0 (26/12/2026)
+
+- Menu lateral com ícones no computador. No celular, continua embaixo.
+- Apresentação em 6 passos na primeira visita. Para rever, use Ver como funciona, no rodapé.
+- Busca geral (Ctrl+K): professor, turma ou disciplina.
+- Regras por professor: máximo de dias por semana e não dar aula de manhã e à noite no mesmo dia. O preenchimento automático respeita, e o que fugir da regra vira conflito.
+- Salas: cadastro, sala de cada turma e visão do quadro por sala. O sistema avisa quando duas turmas caem na mesma.
+- Quadro colorido: cada disciplina tem sua cor, e aula sem professor fica em branco.
+- Professores e disciplinas podem ser importados direto do Excel (.xlsx).
+
 ## 0.10.0 (26/12/2026)
 
 - Escolher por disciplina: as disciplinas que ninguém leciona no cadastro aparecem juntas, e uma escolha vale para todas as turmas.

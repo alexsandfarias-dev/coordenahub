@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { criarTurma, excluirProfessor, excluirTurma, juntar, moverAula, separar, mudarAula, salvarDisciplina } from "./acoes";
+import { criarSalas, criarTurma, excluirProfessor, excluirSala, mudarSala, salasDasTurmas, excluirTurma, juntar, moverAula, separar, mudarAula, salvarDisciplina } from "./acoes";
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup, lerCsv } from "./arquivos";
 import { acrescentar, ehExemplo, exemplo, foraDosDados, inicial, vazio } from "./exemplo";
-import { analisar, candidatos, chave, aprovar, codigoTurma, horasSemana, planejar } from "./regras";
+import { analisar, candidatos, chave, aprovar, codigoTurma, horasSemana, nomeSala, planejar } from "./regras";
 import { SEM_FILTRO, agrupar, filtrarAulas, horasNaCarga, resumir } from "./relatorio";
 import { aplicar, diferenca, intacta, vazia } from "./diferenca";
 import type { Dados } from "./tipos";
@@ -13,8 +13,8 @@ function base(): Dados {
     cursos: [{ id: "c", sigla: "ADS", nome: "Análise", periodos: 5 }],
     disciplinas: ["Inglês", "Algoritmos"].map((nome, i) => ({ id: `d${i}`, cursoId: "c", periodo: 1, nome, ch: 66, modalidade: "PRE" as const, matriz: "" })),
     professores: [
-      { id: "p", nome: "Ana", limite: 6, disponibilidade: ["N1", "N2"], disciplinas: ["Inglês"] },
-      { id: "q", nome: "Bia", limite: null, disponibilidade: [], disciplinas: ["Algoritmo"] },
+      { id: "p", nome: "Ana", limite: 6, disponibilidade: ["N1", "N2"], maxDias: null, umTurno: false, disciplinas: ["Inglês"] },
+      { id: "q", nome: "Bia", limite: null, disponibilidade: [], maxDias: null, umTurno: false, disciplinas: ["Algoritmo"] },
     ],
   };
   d = criarTurma(d, { cursoId: "c", periodo: 1, turno: "N", matriz: "" }).dados;
@@ -246,5 +246,49 @@ describe("diferença entre estados", () => {
     expect(intacta(b, m)).toBe(true);
     expect(intacta(mudarAula(b, a.aulas[100].id, { dia: 5 }), m)).toBe(true);
     expect(intacta(mudarAula(b, a.aulas[40].id, { professorId: "r2" }), m)).toBe(false);
+  });
+});
+
+describe("regras do professor", () => {
+  const com = (m: object, dias: (number | null)[]) => { const d = inicial(), p = { ...d.professores[0], ...m };
+    const escolhidas = [d.turmas.find((t) => t.turno === "M")!, ...d.turmas.filter((t) => t.turno === "N").slice(0, 2)].map((t) => d.aulas.find((a) => a.turmaId === t.id)!.id);
+    return { p, ids: escolhidas, d: { ...d, professores: [p, ...d.professores.slice(1)], aulas: d.aulas.map((a) => { const i = escolhidas.indexOf(a.id); return i >= 0 && dias[i] ? { ...a, professorId: p.id, dia: dias[i]! } : a; }) } }; };
+  it("manhã e noite no mesmo dia", () => {
+    expect(analisar(com({}, [2, 2]).d).conflitos).toHaveLength(0);
+    const x = com({ umTurno: true }, [2]), an = analisar(x.d);
+    expect(analisar(com({ umTurno: true }, [2, 2]).d).conflitos).toHaveLength(1);
+    expect(candidatos(x.d, an, an.porId.get(x.ids[1])!).find((c) => c.prof.id === x.p.id)!.dias.map((k) => k.estado === "livre")).toEqual([true, false, true, true, true, true]);
+  });
+  it("máximo de dias", () => {
+    const x = com({ maxDias: 2 }, [1, 3]), an = analisar(x.d);
+    expect(an.conflitos).toHaveLength(0);
+    expect(candidatos(x.d, an, an.porId.get(x.ids[2])!).find((c) => c.prof.id === x.p.id)!.dias.filter((k) => k.estado === "livre").map((k) => k.n)).toEqual([1]);
+    expect(analisar(com({ maxDias: 2 }, [1, 3, 4]).d).conflitos).toHaveLength(1);
+  });
+  it("o preenchimento respeita as duas e a planilha leva e traz", () => {
+    const d = inicial(), r = { ...d, professores: d.professores.map((p) => ({ ...p, maxDias: 2, umTurno: true })) }, p = planejar(r, () => true);
+    expect(p.feitas).toBeGreaterThan(50);
+    expect(analisar(p.dados).conflitos).toHaveLength(0);
+    expect(importarProfessores(d, csvProfessores(r)).dados.professores).toEqual(r.professores);
+  });
+});
+
+describe("salas", () => {
+  const d = salasDasTurmas(criarSalas(base(), "Sala 204\n\n Lab  1\n204"), {});
+  const [t1, t2] = d.turmas, s = d.salas.find((x) => x.nome === "204")!, lab = d.salas.find((x) => x.nome === "Lab 1")!;
+  const aula = (t: string) => d.aulas.find((a) => a.turmaId === t)!.id;
+  const x = salasDasTurmas({ ...d, aulas: d.aulas.map((a) => (a.id === aula(t1.id) ? { ...a, dia: 3 } : a)) }, { [t1.id]: s.id, [t2.id]: s.id });
+  it("cadastra uma por linha, sem repetir", () => expect(d.salas.map(nomeSala).sort()).toEqual(["Lab 1", "Sala 204"]));
+  it("duas turmas na mesma sala e dia é conflito, e o dia ocupado não é oferecido", () => {
+    const an = analisar(x), alvo = an.porId.get(aula(t2.id))!;
+    expect(an.conflitos).toHaveLength(0);
+    expect(candidatos(x, an, alvo).find((c) => c.prof.nome === "Bia")!.dias.filter((k) => k.estado !== "livre").map((k) => k.n)).toEqual([3]);
+    const y = moverAula(x, alvo.aula.id, 3);
+    expect(analisar(y).conflitos.map((c) => c.texto)).toEqual(["Sala 204 tem 2 turmas na quarta à noite."]);
+    expect(analisar(mudarSala(y, alvo.aula.id, lab.id)).conflitos).toHaveLength(0);
+  });
+  it("excluir a sala solta quem a usa e o backup traz tudo de volta", () => {
+    expect(excluirSala(x, s.id).turmas.every((t) => t.salaId === null)).toBe(true);
+    expect(lerBackup(JSON.stringify(x))).toEqual(x);
   });
 });

@@ -14,11 +14,11 @@ def curso(i="c1", sigla="ADS"):
 
 
 def prof(i, nome, **k):
-    return {"id": i, "nome": nome, "limite": None, "disponibilidade": [], "disciplinas": [], **k}
+    return {"id": i, "nome": nome, "limite": None, "disponibilidade": [], "maxDias": None, "umTurno": False, "disciplinas": [], **k}
 
 
 def aula(i, d, **k):
-    return {"id": i, "turmaId": "t1", "disciplinaId": d, "professorId": None, "dia": None, "juntoDe": None, **k}
+    return {"id": i, "turmaId": "t1", "disciplinaId": d, "professorId": None, "dia": None, "juntoDe": None, "salaId": None, **k}
 
 
 class Base(TestCase):
@@ -28,7 +28,7 @@ class Base(TestCase):
         disc = [{"id": f"d{n}", "cursoId": "c1", "periodo": 1, "nome": f"Disciplina {n}", "ch": 66, "modalidade": "PRE", "matriz": ""} for n in (1, 2)]
         r = self.enviar({
             "cursos": {"criar": [curso()]}, "disciplinas": {"criar": disc}, "professores": {"criar": [prof("p1", "Um"), prof("p2", "Dois", limite=12.5)]},
-            "turmas": {"criar": [{"id": "t1", "cursoId": "c1", "periodo": 1, "turno": "N", "numero": 1, "matriz": ""}]}, "aulas": {"criar": [aula("a1", "d1"), aula("a2", "d2")]},
+            "turmas": {"criar": [{"id": "t1", "cursoId": "c1", "periodo": 1, "turno": "N", "numero": 1, "matriz": "", "salaId": None}]}, "aulas": {"criar": [aula("a1", "d1"), aula("a2", "d2")]},
         }, base=1)
         self.assertEqual(r.status_code, 200, r.content)
         self.rev = r.json()["revisao"]
@@ -88,8 +88,8 @@ class Distribuicao(Base):
     def test_recusa_valores_ruins(self):
         ruins = [
             {"aulas": {"mudar": [aula("a1", "d1", dia=9)]}}, {"aulas": {"mudar": [aula("a1", "d1", dia="1")]}}, {"professores": {"criar": [prof("x", "")]}},
-            {"professores": {"criar": [prof("x", "X", limite=99)]}}, {"professores": {"criar": [prof("x", "X", disponibilidade=["Z9"])]}}, {"professores": {"criar": [prof("x", "X" * 200)]}},
-            {"turmas": {"criar": [{"id": "t9", "cursoId": "c1", "periodo": 2, "turno": "N", "numero": 1, "matriz": "x" * 21}]}},
+            {"professores": {"criar": [prof("x", "X", limite=99)]}}, {"professores": {"criar": [prof("x", "X", maxDias=7)]}}, {"professores": {"criar": [prof("x", "X", umTurno="sim")]}}, {"professores": {"criar": [prof("x", "X", disponibilidade=["Z9"])]}}, {"professores": {"criar": [prof("x", "X" * 200)]}},
+            {"turmas": {"criar": [{"id": "t9", "cursoId": "c1", "periodo": 2, "turno": "N", "numero": 1, "matriz": "x" * 21, "salaId": None}]}},
             {"professores": {"criar": [{"id": "x"}]}}, {"usuarios": {"criar": []}}, {"config": {"contam": ["XYZ"], "dispensados": []}}, {"aulas": [1]}, {"aulas": {"mudar": [aula("a1", "d1", juntoDe="a2", dia=1)]}},
         ]
         for m in ruins:

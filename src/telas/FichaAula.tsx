@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { juntar, moverAula, mudarAula, separar } from "../acoes";
+import { juntar, moverAula, mudarAula, mudarSala, separar } from "../acoes";
 import { mudar, useLoja } from "../loja";
-import { analisar, candidatos, horas, semAcento, semelhanca, type AulaCheia, type Candidato } from "../regras";
+import { analisar, candidatos, horas, nomeSala, semAcento, semelhanca, type AulaCheia, type Candidato } from "../regras";
 import { DIAS, MODALIDADES, nomeDia } from "../tipos";
 import { Gaveta } from "../ui/pecas";
 
@@ -32,9 +32,11 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
     <Gaveta titulo={a.disc.nome} sub={`${a.codigo}, ${horas(a.horas)} por semana${a.disc.modalidade === "PRE" ? "" : `, ${MODALIDADES[a.disc.modalidade]}`}${dados.contam.includes(a.disc.modalidade) ? "" : ", não soma na carga"}`} fechar={fechar}>
       {a.alertas.map((t) => <p key={t} className="mb-3 rounded-lg bg-erro-claro px-4 py-3 text-erro">{t}</p>)}
       {seguem.length > 0 && <p className="mb-4">Assistem junto: <strong>{seguem.map((x) => x.codigo).join(", ")}</strong>.</p>}
-      <label className="mb-4 flex items-center gap-3"><span className="font-semibold">Dia</span>
-        <select className="campo w-auto" value={a.aula.dia ?? ""} onChange={(e) => { const dia = Number(e.target.value) || null; mudar(dia ? `${a.disc.nome} foi para ${nomeDia(dia)}.` : `${a.disc.nome} ficou sem dia.`, moverAula(dados, id, dia)); }}>
-          <option value="">Sem dia</option>{DIAS.map((d) => <option key={d.n} value={d.n}>{d.nome}</option>)}</select></label>
+      <div className="mb-4 flex items-center gap-3"><span className="font-semibold">Dia</span>
+        <select aria-label="Dia" className="campo w-auto" value={a.aula.dia ?? ""} onChange={(e) => { const dia = Number(e.target.value) || null; mudar(dia ? `${a.disc.nome} foi para ${nomeDia(dia)}.` : `${a.disc.nome} ficou sem dia.`, moverAula(dados, id, dia)); }}>
+          <option value="">Sem dia</option>{DIAS.map((d) => <option key={d.n} value={d.n}>{d.nome}</option>)}</select>
+        {dados.salas.length > 0 && <><span className="ml-auto font-semibold">Sala</span><select aria-label="Sala" className="campo w-auto min-w-0" value={a.aula.salaId ?? ""} onChange={(e) => { const s = dados.salas.find((x) => x.id === e.target.value); mudar(s ? `${a.disc.nome} vai para ${nomeSala(s)}.` : `${a.disc.nome} fica na sala da turma.`, mudarSala(dados, id, s?.id ?? null)); }}>
+          <option value="">{(() => { const s = dados.salas.find((x) => x.id === a.turma.salaId); return s ? `Da turma (${s.nome})` : "Sem sala"; })()}</option>{dados.salas.map((s) => <option key={s.id} value={s.id}>{nomeSala(s)}</option>)}</select></>}</div>
       <input className="campo" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar professor" aria-label="Buscar professor" />
       <p className="mt-3 mb-1 text-suave">Toque em um dia livre para atribuir professor e dia de uma vez.</p>
       {indicados.length ? <ul>{indicados.map(linha)}</ul> : !busca && <p className="py-3">Nenhum professor tem esta disciplina no cadastro.</p>}

@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
-import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup } from "../arquivos";
+import { comColunas, csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup } from "../arquivos";
 import { acrescentar, ehExemplo, exemplo, foraDosDados, inicial, vazio } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 declare const __VERSAO__: string;
 import { SERVIDOR } from "../servidor";
+import { abasDoExcel } from "../excel";
 import type { Dados } from "../tipos";
 import { PREVIA, baixarBackup, entregar } from "../ui/entregar";
 import { Gaveta, Pergunta } from "../ui/pecas";
@@ -16,20 +17,20 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
   const [trocar, setTrocar] = useState<{ titulo: string; aviso: string; novo: () => Dados } | null>(null);
   const fora = ehExemplo(dados) || !dados.professores.length ? [] : foraDosDados(dados);
   const [erro, setErro] = useState("");
-  const importar = (ler: (t: string) => { dados: Dados; texto: string }) => async (f: File) => {
+  const importar = (ler: (t: string) => { dados: Dados; texto: string }, colunas: string[] = []) => async (f: File) => {
     setErro("");
     try {
       if (f.size > 5 * 1024 * 1024) throw new Error("O arquivo passa de 5 MB.");
-      if (/\.xlsx?$/i.test(f.name)) throw new Error("No Excel, use Salvar como e escolha CSV. Depois importe o arquivo .csv.");
-      const r = ler(await decodificar(f)); mudar(r.texto, r.dados); fechar();
+      if (/\.xls$/i.test(f.name)) throw new Error("Este é o formato antigo do Excel. Salve como .xlsx e importe de novo.");
+      const r = ler(/\.xlsx$/i.test(f.name) && colunas.length ? comColunas(await abasDoExcel(await f.arrayBuffer()), colunas) : await decodificar(f)); mudar(r.texto, r.dados); fechar();
     } catch (e) { setErro((e as Error).message); }
   };
   const itens = [
     { nome: "Quadro de aulas", texto: "Planilha com turma, disciplina, dia e professor.", baixar: () => entregar(`quadro-${dados.semestre}.csv`, csvQuadro(dados), "text/csv") },
-    { nome: "Professores", texto: "Nome, limite, disponibilidade e disciplinas. Quem já existe é atualizado; o que estiver em branco não muda.", baixar: () => entregar("professores.csv", csvProfessores(dados), "text/csv"), aceita: ".csv",
-      importar: importar((t) => { const r = importarProfessores(dados, t); return { dados: r.dados, texto: `${r.n} professores importados.` }; }) },
-    { nome: "Disciplinas", texto: "Curso, período, disciplina, carga horária e modalidade.", baixar: () => entregar("disciplinas.csv", csvDisciplinas(dados), "text/csv"), aceita: ".csv",
-      importar: importar((t) => { const r = importarDisciplinas(dados, t); return { dados: r.dados, texto: `${r.n} disciplinas importadas.` }; }) },
+    { nome: "Professores", texto: "Nome, limite, disponibilidade, regras e disciplinas. Aceita Excel (.xlsx) e CSV. Quem já existe é atualizado; o que estiver em branco não muda.", baixar: () => entregar("professores.csv", csvProfessores(dados), "text/csv"), aceita: ".xlsx,.csv",
+      importar: importar((t) => { const r = importarProfessores(dados, t); return { dados: r.dados, texto: `${r.n} professores importados.` }; }, ["nome"]) },
+    { nome: "Disciplinas", texto: "Curso, período, disciplina, carga horária e modalidade. Aceita Excel (.xlsx) e CSV.", baixar: () => entregar("disciplinas.csv", csvDisciplinas(dados), "text/csv"), aceita: ".xlsx,.csv",
+      importar: importar((t) => { const r = importarDisciplinas(dados, t); return { dados: r.dados, texto: `${r.n} disciplinas importadas.` }; }, ["curso", "periodo", "disciplina", "ch"]) },
     { nome: "Backup completo", texto: `Tudo em um arquivo.${substitui ? ` Importar substitui o que está na tela${SERVIDOR ? " para todos" : ""}.` : ""}${semBackup ? ` ${semBackup === 1 ? "1 alteração" : `${semBackup} alterações`} desde o último.` : ""}`, baixar: () => baixarBackup(dados), aceita: ".json",
       importar: substitui ? importar((t) => ({ dados: lerBackup(t), texto: "Backup restaurado." })) : undefined },
   ];

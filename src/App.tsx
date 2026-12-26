@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { desfazer, fecharAviso, useLoja } from "./loja";
 import { SERVIDOR } from "./servidor";
 import { Arquivos } from "./telas/Arquivos";
+import { Busca } from "./telas/Busca";
 import { Conta } from "./telas/Conta";
 import { Cursos } from "./telas/Cursos";
 import { Distribuicao } from "./telas/Distribuicao";
+import { Guia, guiaVisto } from "./telas/Guia";
 import { Painel } from "./telas/Painel";
-import { Professores } from "./telas/Professores";
+import { FichaProfessor, Professores } from "./telas/Professores";
 import { Relatorios } from "./telas/Relatorios";
 import { Duvidas, Rodape } from "./telas/Rodape";
 import { useTema } from "./ui/tema";
@@ -21,45 +23,56 @@ const TELAS = [
 type Tela = (typeof TELAS)[number]["id"];
 const daUrl = (): Tela => TELAS.find((t) => t.id === location.hash.slice(1))?.id ?? "painel";
 
+/** Só o ícone no celular; ícone e nome no menu lateral. */
+const ACAO = "botao px-3 lg:justify-start lg:gap-3 lg:border-transparent lg:bg-transparent lg:text-suave lg:hover:border-transparent lg:hover:bg-plano lg:hover:text-tinta";
+const Icone = ({ d, forte = false }: { d: string; forte?: boolean }) => <svg viewBox="0 0 24 24" className="size-6 shrink-0 lg:size-5" fill="none" stroke="currentColor" strokeWidth={forte ? 2.4 : 1.8} strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={d} /></svg>;
+
 export function App() {
   const { dados, aviso, salva, pessoa, espera } = useLoja();
   const [tela, setTela] = useState<Tela>(daUrl);
   const [arquivos, setArquivos] = useState(false);
   const [conta, setConta] = useState(false);
+  const [guia, setGuia] = useState(false);
+  // Só depois de a tela existir: o guia ilumina partes dela.
+  useEffect(() => { if (daUrl() === "painel" && location.hash !== "#duvidas" && !guiaVisto()) setGuia(true); }, []);
+  const verGuia = () => { location.hash = "painel"; setTimeout(() => setGuia(true), 60); };
+  const [buscando, setBuscando] = useState(false);
+  const [prof, setProf] = useState<string | null>(null);
   const [escuro, trocarTema] = useTema();
   useEffect(() => { const f = () => { setTela(daUrl()); if (location.hash === "#duvidas") setTimeout(() => document.getElementById("duvidas")?.scrollIntoView()); else scrollTo(0, 0); }; if (location.hash === "#duvidas") f(); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   useEffect(() => { document.title = `${TELAS.find((t) => t.id === tela)!.nome} | CoordenaHub`; }, [tela]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!document.querySelector("dialog[open]")) setBuscando(true); return; }
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z" || (e.target as HTMLElement).closest("input,textarea")) return;
       e.preventDefault(); desfazer();
     };
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   }, []);
   return (
-    <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
-      <header className="mx-auto print:hidden flex w-full max-w-[1360px] flex-wrap items-center gap-x-8 px-4 py-3 md:px-8">
-        <a href="#painel" className="text-xl font-extrabold tracking-tight">CoordenaHub</a>
-        <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linha bg-fundo pb-[env(safe-area-inset-bottom)] md:static md:flex md:gap-1 md:border-0 md:pb-0 print:hidden">
+    <div className="flex min-h-dvh flex-col pb-16 lg:pb-0 lg:pl-60 print:p-0">
+      <header className="flex items-center gap-2 px-4 py-3 lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:w-60 lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-y-auto lg:border-r lg:border-linha lg:bg-fundo lg:px-3 lg:py-5 print:hidden">
+        <a href="#painel" className="mr-auto text-xl font-extrabold tracking-tight lg:mr-0 lg:px-3">CoordenaHub</a>
+        <p className="hidden px-3 pb-4 text-suave lg:block">Semestre {dados.semestre}</p>
+        <button type="button" onClick={() => setBuscando(true)} aria-label="Buscar professor, turma ou disciplina" title="Ctrl+K" className="botao px-3 lg:mb-3 lg:justify-start lg:font-normal lg:text-suave"><Icone d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" /><span className="hidden lg:inline">Buscar</span><kbd className="ml-auto hidden font-sans text-[14px] lg:inline">Ctrl K</kbd></button>
+        <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linha bg-fundo pb-[env(safe-area-inset-bottom)] lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:pb-0">
           {TELAS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-suave hover:text-tinta aria-[current]:text-tinta md:min-h-11 md:rounded-lg md:px-4 md:text-base md:aria-[current]:bg-plano">
-              <svg viewBox="0 0 24 24" className="size-6 md:hidden" fill="none" stroke="currentColor" strokeWidth={tela === t.id ? 2.4 : 1.7} strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={t.icone} /></svg>{t.nome}
-            </a>
+            <a key={t.id} data-guia={t.id === "cursos" ? undefined : t.id} href={`#${t.id}`} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-suave hover:text-tinta aria-[current]:text-tinta lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:hover:bg-plano lg:aria-[current]:bg-plano"><Icone d={t.icone} forte={tela === t.id} />{t.nome}</a>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="mr-2 hidden text-suave sm:inline">Semestre {dados.semestre}</span>
-          <button type="button" className="botao" onClick={() => setArquivos(true)}>Arquivos</button>
-          <button type="button" className="botao px-3" onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"} title={escuro ? "Modo claro" : "Modo escuro"}>
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={escuro ? "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4" : "M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"} /></svg>
-          </button>
-          {pessoa && <button type="button" className="botao px-3" onClick={() => setConta(true)} aria-label={`Conta de ${pessoa.nome}`}><span className="sm:hidden">{pessoa.nome[0].toUpperCase()}</span><span className="hidden max-w-32 truncate sm:inline">{pessoa.nome}</span></button>}
+        <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-1 lg:pt-4">
+          <button type="button" className={ACAO} data-guia="arquivos" onClick={() => setArquivos(true)} aria-label="Arquivos"><Icone d="M4 6h6l2 2h8v11H4z" /><span className="hidden lg:inline">Arquivos</span></button>
+          <button type="button" className={ACAO} onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"}><Icone d={escuro ? "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4" : "M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"} /><span className="hidden lg:inline">{escuro ? "Modo claro" : "Modo escuro"}</span></button>
+          {pessoa && <button type="button" className={ACAO} onClick={() => setConta(true)} aria-label={`Conta de ${pessoa.nome}`}><Icone d={TELAS[3].icone} /><span className="hidden truncate lg:inline">{pessoa.nome}</span></button>}
         </div>
       </header>
       {!salva && <p role="alert" className="bg-erro-claro px-4 py-3 text-center text-erro">Este navegador não está guardando os dados. Baixe um backup em Arquivos antes de fechar a página.</p>}
       {!!espera && <p role="alert" className="bg-manha px-4 py-3 text-center font-semibold text-na-manha">Sem conexão com o servidor. {espera === 1 ? "1 alteração será enviada" : `${espera} alterações serão enviadas`} quando ela voltar; não feche a página.</p>}
       <main className="flex-1">{tela === "painel" ? <><Painel /><Duvidas /></> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : <Cursos />}</main>
-      <Rodape abrirArquivos={() => setArquivos(true)} />
+      <Rodape abrirArquivos={() => setArquivos(true)} verGuia={verGuia} />
+      {guia && <Guia fechar={() => setGuia(false)} />}
+      {buscando && <Busca abrirProfessor={setProf} fechar={() => setBuscando(false)} />}
+      {prof && <FichaProfessor key={prof} id={prof} fechar={() => setProf(null)} />}
       {arquivos && <Arquivos fechar={() => setArquivos(false)} />}
       {SERVIDOR && conta && <Conta fechar={() => setConta(false)} />}
       <div aria-live="polite">
@@ -72,7 +85,7 @@ export function App() {
 /** Popover nativo: fica acima da gaveta aberta. */
 function Aviso({ texto, desfaz }: { texto: string; desfaz: boolean }) {
   return (
-    <div popover="manual" ref={(e) => { if (e && !e.matches(":popover-open")) e.showPopover(); }} className="fixed inset-x-4 top-auto bottom-44 mx-auto my-0 w-fit max-w-[calc(100vw-32px)] rounded-xl bg-tinta text-fundo md:bottom-24">
+    <div popover="manual" ref={(e) => { if (e && !e.matches(":popover-open")) e.showPopover(); }} className="fixed inset-x-4 top-auto bottom-44 mx-auto lg:left-64 my-0 w-fit max-w-[calc(100vw-32px)] rounded-xl bg-tinta text-fundo lg:bottom-24">
       <div className="flex items-center gap-4 py-2 pr-2 pl-5"><span className="py-2">{texto}</span>
         {desfaz && <button type="button" className="min-h-11 rounded-lg px-3 font-bold underline underline-offset-4" onClick={desfazer}>Desfazer</button>}
         <button type="button" className="min-h-11 min-w-11 rounded-lg" aria-label="Dispensar aviso" onClick={fecharAviso}>✕</button></div>

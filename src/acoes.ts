@@ -1,9 +1,9 @@
 /** Alterações dos dados. Cada função recebe um estado e devolve outro, sem mudar o original. */
-import { chave } from "./regras";
-import { novoId, type Aula, type Dados, type Disciplina, type Professor, type Turma } from "./tipos";
+import { chave, semAcento } from "./regras";
+import { novoId, type Aula, type Dados, type Disciplina, type Professor, type Sala, type Turma } from "./tipos";
 
 const troca = <T extends { id: string }>(l: T[], item: T) => (l.some((x) => x.id === item.id) ? l.map((x) => (x.id === item.id ? item : x)) : [...l, item]);
-const novaAula = (turmaId: string, disciplinaId: string): Aula => ({ id: novoId(), turmaId, disciplinaId, professorId: null, dia: null, juntoDe: null });
+const novaAula = (turmaId: string, disciplinaId: string): Aula => ({ id: novoId(), turmaId, disciplinaId, professorId: null, dia: null, juntoDe: null, salaId: null });
 
 const principal = (d: Dados, id: string) => d.aulas.find((a) => a.id === id)?.juntoDe ?? id;
 /** Retira aulas. Se uma principal sai, a primeira turma junta assume o professor e o dia. */
@@ -43,11 +43,11 @@ export function moverAula(d: Dados, id: string, dia: number | null): Dados {
 export const disciplinasDe = (d: Dados, t: Pick<Turma, "cursoId" | "periodo" | "matriz">) => d.disciplinas.filter((x) => x.cursoId === t.cursoId && x.periodo === t.periodo && x.matriz === t.matriz);
 export const matrizesDe = (d: Dados, cursoId: string) => [...new Set(["", ...d.disciplinas.filter((x) => x.cursoId === cursoId).map((x) => x.matriz)])].sort();
 
-export function criarTurma(d: Dados, t: Omit<Turma, "id" | "numero">): { dados: Dados; turma: Turma } {
+export function criarTurma(d: Dados, t: Omit<Turma, "id" | "numero" | "salaId">): { dados: Dados; turma: Turma } {
   const irmas = d.turmas.filter((x) => x.cursoId === t.cursoId && x.periodo === t.periodo && x.turno === t.turno).map((x) => x.numero);
   let numero = 1;
   while (irmas.includes(numero)) numero++;
-  const turma = { ...t, id: novoId(), numero };
+  const turma = { ...t, id: novoId(), numero, salaId: null };
   const aulas = disciplinasDe(d, t).map((x) => novaAula(turma.id, x.id));
   return { turma, dados: { ...d, turmas: [...d.turmas, turma], aulas: [...d.aulas, ...aulas] } };
 }
@@ -81,3 +81,13 @@ export function excluirCurso(d: Dados, id: string): Dados {
   const turmas = new Set(d.turmas.filter((t) => t.cursoId === id).map((t) => t.id));
   return { ...d, cursos: d.cursos.filter((c) => c.id !== id), disciplinas: d.disciplinas.filter((x) => x.cursoId !== id), turmas: d.turmas.filter((t) => !turmas.has(t.id)), aulas: semAulas(d.aulas, (a) => turmas.has(a.turmaId)) };
 }
+
+/** Uma sala por linha. Linha vazia ou nome que já existe não entra. */
+export function criarSalas(d: Dados, texto: string): Dados {
+  const tem = new Set(d.salas.map((s) => semAcento(s.nome))), novas: Sala[] = [];
+  for (const l of texto.split("\n")) { const nome = l.trim().replace(/\s+/g, " ").replace(/^sala (?=\d)/i, "").slice(0, 60), k = semAcento(nome); if (nome && !tem.has(k)) { tem.add(k); novas.push({ id: novoId(), nome }); } }
+  return novas.length ? { ...d, salas: [...d.salas, ...novas].sort((a, b) => a.nome.localeCompare(b.nome, "pt", { numeric: true })) } : d;
+}
+export const excluirSala = (d: Dados, id: string): Dados => ({ ...d, salas: d.salas.filter((s) => s.id !== id), turmas: d.turmas.map((t) => (t.salaId === id ? { ...t, salaId: null } : t)), aulas: d.aulas.map((a) => (a.salaId === id ? { ...a, salaId: null } : a)) });
+export const salasDasTurmas = (d: Dados, m: Record<string, string | null>): Dados => ({ ...d, turmas: d.turmas.map((t) => (t.id in m ? { ...t, salaId: m[t.id] } : t)) });
+export const mudarSala = (d: Dados, aulaId: string, salaId: string | null): Dados => ({ ...d, aulas: d.aulas.map((a) => (a.id === aulaId ? { ...a, salaId } : a)) });

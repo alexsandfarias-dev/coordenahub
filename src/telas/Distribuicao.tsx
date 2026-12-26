@@ -3,11 +3,12 @@ import { criarTurma, disciplinasDe, excluirTurma, matrizesDe, moverAula, trocarM
 import { matrizPara } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { useMeus } from "../meus";
-import { analisar, codigoTurma, type AulaCheia } from "../regras";
+import { analisar, chave, codigoTurma, nomeSala, type AulaCheia } from "../regras";
 import { DIAS, MODALIDADES, TURNOS, nomeDia, nomeMatriz, type Turma, type Turno } from "../tipos";
 import { Gaveta, Opcoes, Pergunta } from "../ui/pecas";
 import { Completar } from "./Completar";
 import { FichaAula } from "./FichaAula";
+import { CadastrarSalas, SalasDasTurmas } from "./Salas";
 import { filtrar, useFiltro } from "./filtro";
 
 export function Distribuicao() {
@@ -15,6 +16,7 @@ export function Distribuicao() {
   const f = useFiltro();
   const an = useMemo(() => analisar(dados), [dados]);
   const [aula, setAula] = useState<string | null>(null);
+  const [salas, setSalas] = useState<"cadastro" | "turmas" | null>(null);
   const [nova, setNova] = useState(false);
   const [completando, setCompletando] = useState(false);
   const [excluir, setExcluir] = useState<string | null>(null);
@@ -22,19 +24,20 @@ export function Distribuicao() {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const meus = useMeus(dados.cursos), outros = dados.cursos.filter((c) => !meus.tem(c.id));
   const curso = dados.cursos.find((c) => c.id === f.curso) ?? meus.cursos[0];
-  const porTurma = f.ver === "turmas", matrizes = curso ? matrizesDe(dados, curso.id) : [];
+  const porTurma = f.ver === "turmas", porSala = f.ver === "salas", matrizes = curso ? matrizesDe(dados, curso.id) : [];
 
   const mover = (id: string, dia: number | null) => {
     const a = an.porId.get(id);
     if (a && a.aula.dia !== dia) mudar(dia ? `${a.disc.nome} foi para ${nomeDia(dia)}.` : `${a.disc.nome} ficou sem dia.`, moverAula(dados, id, dia));
   };
-  const cartao = (a: AulaCheia) => <Cartao key={a.aula.id} a={a} rotulo={porTurma ? "professor" : "turma"} abrir={() => setAula(a.aula.id)} arrastar={porTurma ? setArrastando : undefined} />;
+  const cartao = (a: AulaCheia) => <Cartao key={a.aula.id} a={a} rotulo={porTurma ? "professor" : porSala ? "ambos" : "turma"} abrir={() => setAula(a.aula.id)} arrastar={porTurma ? setArrastando : undefined} />;
 
   if (!curso) return <div className="mx-auto max-w-[1360px] px-4 py-10 md:px-8"><h1 className="text-3xl font-bold">Cadastre um curso primeiro</h1><p className="mt-2 text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
 
   const turmas = dados.turmas.filter((t) => t.cursoId === curso.id && t.turno === f.turno).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
   const linhas: { id: string; nome: string; sub: string; aulas: AulaCheia[]; turma?: Turma; alerta?: string | null }[] = porTurma
-    ? turmas.map((t) => ({ id: t.id, nome: codigoTurma(dados, t), sub: `${t.periodo}º período${t.matriz ? `, matriz ${t.matriz}` : ""}`, aulas: an.aulas.filter((a) => a.turma.id === t.id), turma: t }))
+    ? turmas.map((t) => ({ id: t.id, nome: codigoTurma(dados, t), sub: `${t.periodo}º período${t.matriz ? `, matriz ${t.matriz}` : ""}${t.salaId ? `, ${nomeSala(dados.salas.find((s) => s.id === t.salaId)!).toLowerCase()}` : ""}`, aulas: an.aulas.filter((a) => a.turma.id === t.id), turma: t }))
+    : porSala ? dados.salas.map((s) => { const l = an.aulas.filter((a) => a.sala?.id === s.id && a.turma.turno === f.turno && a.aula.dia && !a.junto), dias = new Set(l.map((a) => a.aula.dia)).size; return { id: s.id, nome: nomeSala(s), sub: dias ? `${dias} de 6 dias` : "Livre", aulas: l }; })
     : dados.professores.map((p) => ({ id: p.id, nome: p.nome, sub: "", alerta: an.cargas.get(p.id)!.alerta, aulas: an.cargas.get(p.id)!.aulas.filter((a) => a.turma.turno === f.turno) })).filter((l) => l.aulas.some((a) => meus.tem(a.turma.cursoId)));
   const incompletas = porTurma && linhas.some((l) => l.aulas.some((a) => !a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia)));
 
@@ -43,30 +46,33 @@ export function Distribuicao() {
       <div className={`faixa ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}><div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-3 px-4 py-5 md:px-8">
         <h1 className="sr-only">Distribuição</h1>
         {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
-          : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
+          : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
           <Opcoes<Turno> rotulo="Turno" valor={f.turno} opcoes={TURNOS} mudar={(turno) => filtrar({ turno })} />
-          <Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }]} mudar={(ver) => filtrar({ ver })} />
+          <Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }, { id: "salas", nome: "Salas" }]} mudar={(ver) => filtrar({ ver })} />
         </div>
       </div></div>
       <div className="mx-auto max-w-[1360px] px-4 py-5 md:px-8">
         {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
           {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Preencher automaticamente</button>}
           <button type="button" className="botao" onClick={() => setNova(true)}>Nova turma</button>
+          {dados.salas.length > 0 && <button type="button" className="botao" onClick={() => setSalas("turmas")}>Salas das turmas</button>}
           </div>}
+        {porSala && dados.salas.length > 0 && <div className="mb-5 flex flex-wrap items-center gap-3"><button type="button" className="botao botao-forte" onClick={() => setSalas("turmas")}>Salas das turmas</button><button type="button" className="botao" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>}
         {linhas.length ? <div className="grid gap-4 md:gap-0">
-          <div aria-hidden className="sticky top-0 z-10 hidden grid-cols-[150px_repeat(6,minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{DIAS.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
+          <div aria-hidden className="sticky top-0 z-10 hidden grid-cols-[120px_repeat(6,minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{DIAS.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
           {linhas.map((l) => { const soltas = l.aulas.filter((a) => !a.aula.dia); return (
-            <section key={l.id} id={l.turma ? `turma-${l.id}` : undefined} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[150px_repeat(6,minmax(0,1fr))]">
+            <section key={l.id} id={l.turma ? `turma-${l.id}` : undefined} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[120px_repeat(6,minmax(0,1fr))]">
               <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-lg leading-tight font-bold">{l.nome}</h2>{l.sub && <p className="text-suave">{l.sub}</p>}{l.alerta && <p className="text-[15px] text-erro">{l.alerta}</p>}</div>
                 {l.turma && <div className="flex gap-3 md:block">{matrizes.length > 1 && <button type="button" className="elo block min-h-10 text-left text-suave" aria-label={`Trocar a matriz da turma ${l.nome}`} onClick={() => setTrocando(l.id)}>Trocar matriz</button>}<button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => setExcluir(l.id)}>Excluir</button></div>}</div>
               {DIAS.map((d) => { const aqui = l.aulas.filter((a) => a.aula.dia === d.n); const daLinha = !!arrastando && l.aulas.some((a) => a.aula.id === arrastando); return (
                 <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-24 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden md:flex"}`}>
-                  <span className="pt-2.5 font-semibold text-suave md:hidden">{d.curto}</span><div className="grid w-full gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
+                  <span className="pt-2.5 font-semibold text-suave md:hidden">{d.curto}</span><div className="grid w-full grid-cols-1 gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
               {(soltas.length > 0 || (arrastando && porTurma && l.aulas.some((a) => a.aula.id === arrastando))) && <Alvo ativo={porTurma && !!arrastando && l.aulas.some((a) => a.aula.id === arrastando)} soltar={(id) => mover(id, null)} className="mt-1 rounded-xl md:col-span-6 md:col-start-2">
                 <p className="mb-1.5 text-suave">Sem dia definido</p><div className="grid min-h-12 gap-1.5 md:grid-cols-3 xl:grid-cols-4">{soltas.map(cartao)}</div></Alvo>}
             </section>); })}
-        </div> : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
+        </div> : porSala ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma sala cadastrada</h2><p className="mt-1 max-w-prose text-suave">Cadastre as salas e diga qual é a de cada turma. O sistema mostra onde há espaço e avisa quando duas turmas caem na mesma.</p><button type="button" className="botao botao-forte mt-4" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>
+        : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
             <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
             {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
           : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda{meus.filtra && " nos meus cursos"}.</p>}
@@ -77,6 +83,8 @@ export function Distribuicao() {
       {trocando && (() => { const l = linhas.find((x) => x.id === trocando), t = l?.turma; if (!l || !t) return null;
         const para = matrizes[(matrizes.indexOf(t.matriz) + 1) % matrizes.length], depois = trocarMatriz(dados, t.id, para), ficam = new Set(depois.aulas.map((a) => a.id)), perde = l.aulas.filter((a) => a.prof && !ficam.has(a.aula.id)).length;
         return <Pergunta titulo={`Passar ${l.nome} para a ${nomeMatriz(para).toLowerCase()}?`} texto={`A turma fica com as ${disciplinasDe(dados, { ...t, matriz: para }).length} disciplinas do ${t.periodo}º período dessa matriz. ${perde ? `${perde === 1 ? "1 aula já com professor sai" : `${perde} aulas já com professor saem`}, por não existir nela.` : "Nada do que você distribuiu se perde."}`} acao="Trocar matriz" fechar={() => setTrocando(null)} confirmar={() => mudar(`${l.nome} passou para a ${nomeMatriz(para).toLowerCase()}.`, depois)} />; })()}
+      {salas === "cadastro" && <CadastrarSalas fechar={() => setSalas(null)} />}
+      {salas === "turmas" && <SalasDasTurmas turno={f.turno} fechar={() => setSalas(null)} />}
       {nova && <NovaTurma cursoId={curso.id} turno={f.turno} fechar={() => setNova(false)} />}
     </>
   );
@@ -93,14 +101,17 @@ function Alvo({ ativo, soltar, className, children }: { ativo: boolean; soltar: 
   );
 }
 
-function Cartao({ a, rotulo, abrir, arrastar }: { a: AulaCheia; rotulo: "professor" | "turma"; abrir: () => void; arrastar?: (id: string | null) => void }) {
+/** A mesma disciplina tem a mesma cor em todas as turmas. Pula os vermelhos, que são de conflito. */
+const tom = (nome: string) => { let h = 7; for (const l of chave(nome)) h = (h * 31 + l.charCodeAt(0)) % 9973; return 75 + (h % 13) * 21; };
+
+function Cartao({ a, rotulo, abrir, arrastar }: { a: AulaCheia; rotulo: "professor" | "turma" | "ambos"; abrir: () => void; arrastar?: (id: string | null) => void }) {
   const erro = a.alertas.length > 0;
   return (
-    <button type="button" onClick={abrir} draggable={!!arrastar} title={erro ? a.alertas.join(" ") : undefined}
+    <button type="button" onClick={abrir} draggable={!!arrastar} style={{ "--tom": tom(a.disc.nome) } as React.CSSProperties} title={erro ? a.alertas.join(" ") : undefined}
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
-      className={`w-full rounded-lg border px-3 py-2 text-left text-[15px] leading-snug hyphens-auto break-words hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof || rotulo === "turma" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""}`}>
+      className={`w-full rounded-lg border px-2.5 py-2 text-left text-[15px] leading-snug hyphens-auto wrap-anywhere hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""}`}>
       <span className="block font-semibold">{a.disc.nome}</span>
-      <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "turma" ? a.codigo : a.prof?.nome ?? "Escolher professor"}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
+      <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "professor" ? a.prof?.nome ?? "Escolher professor" : rotulo === "turma" ? a.codigo : `${a.codigo}, ${a.prof?.nome ?? "sem professor"}`}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{a.sala && (rotulo === "turma" || (rotulo === "professor" && a.aula.salaId)) && `, ${nomeSala(a.sala).toLowerCase()}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
     </button>
   );
 }

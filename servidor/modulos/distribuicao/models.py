@@ -62,10 +62,16 @@ class Professor(Item):
     nome = models.CharField(max_length=140)
     limite = models.FloatField(null=True)
     disponibilidade = models.JSONField(default=list)
+    max_dias = models.PositiveSmallIntegerField(null=True)
+    um_turno = models.BooleanField(default=False)
     disciplinas = models.JSONField(default=list)
 
     class Meta(Item.Meta):
-        constraints = [CheckConstraint(condition=Q(limite__isnull=True) | Q(limite__range=(1, 60)), name="professor_limite")]
+        constraints = [CheckConstraint(condition=Q(limite__isnull=True) | Q(limite__range=(1, 60)), name="professor_limite"), CheckConstraint(condition=Q(max_dias__isnull=True) | Q(max_dias__range=(1, 6)), name="professor_max_dias")]
+
+
+class Sala(Item):
+    nome = models.CharField(max_length=60)
 
 
 class Turma(Item):
@@ -74,6 +80,7 @@ class Turma(Item):
     turno = models.CharField(max_length=1)
     numero = models.PositiveSmallIntegerField()
     matriz = models.CharField(max_length=20, blank=True, default="")
+    sala = _fk(Sala, null=True)
 
     class Meta(Item.Meta):
         constraints = [
@@ -88,6 +95,7 @@ class Aula(Item):
     professor = _fk(Professor, null=True)
     dia = models.PositiveSmallIntegerField(null=True)
     junto_de = _fk("self", null=True)
+    sala = _fk(Sala, null=True)
 
     class Meta(Item.Meta):
         constraints = [

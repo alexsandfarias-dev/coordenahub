@@ -12,13 +12,21 @@ export interface Professor {
   limite: number | null;
   /** Vazia: disponibilidade ainda não informada, qualquer horário serve. */
   disponibilidade: Casa[];
+  /** Dias diferentes por semana em que aceita dar aula. null: sem máximo. */
+  maxDias: number | null;
+  /** Não dá aula de manhã e à noite no mesmo dia. */
+  umTurno: boolean;
   disciplinas: string[];
 }
-export interface Turma { id: string; cursoId: string; periodo: number; turno: Turno; numero: number; /** Matriz que a turma segue. Vazio: a atual. */ matriz: string }
+export interface Turma { id: string; cursoId: string; periodo: number; turno: Turno; numero: number; /** Matriz que a turma segue. Vazio: a atual. */ matriz: string;
+  /** Sala de todas as aulas da turma, salvo as que têm sala própria. */ salaId: string | null }
+export interface Sala { id: string; nome: string }
 /** Uma disciplina de uma turma: é o que recebe professor e dia. */
 export interface Aula { id: string; turmaId: string; disciplinaId: string; professorId: string | null; dia: number | null;
   /** Turmas que assistem juntas: esta segue o professor e o dia da aula indicada, e as horas contam uma vez. */
-  juntoDe: string | null }
+  juntoDe: string | null;
+  /** Sala só desta aula. null: a da turma. */
+  salaId: string | null }
 
 export interface Dados {
   versao: 2; semestre: string;
@@ -26,7 +34,7 @@ export interface Dados {
   contam: Modalidade[];
   /** Nomes da lista de partida que a pessoa excluiu: o Painel não os oferece de novo. */
   dispensados: string[];
-  cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; turmas: Turma[]; aulas: Aula[];
+  cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; salas: Sala[]; turmas: Turma[]; aulas: Aula[];
 }
 
 export const DIAS = [

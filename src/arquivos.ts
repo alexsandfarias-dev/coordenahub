@@ -11,9 +11,10 @@ const esquema = z.object({
   dispensados: z.array(z.string().max(140)).default([]),
   cursos: z.array(z.object({ id, sigla: z.string().min(1).max(8), nome: z.string().min(1).max(120), periodos: z.number().int().min(1).max(20) })),
   disciplinas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), nome: z.string().min(1).max(160), ch: z.number().int().min(1).max(1000), modalidade: z.enum(["PRE", "EAD", "EXT", "EST", "TCC"]), matriz })),
-  professores: z.array(z.object({ id, nome: z.string().min(1).max(140), limite: z.number().min(1).max(60).nullable(), disponibilidade: z.array(z.string().regex(/^[MN][1-6]$/).transform((x) => x as Casa)), disciplinas: z.array(z.string().max(160)) })),
-  turmas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), turno: z.enum(["M", "N"]), numero: z.number().int().min(1).max(99), matriz })),
-  aulas: z.array(z.object({ id, turmaId: id, disciplinaId: id, professorId: id.nullable(), dia: z.number().int().min(1).max(6).nullable(), juntoDe: id.nullable().default(null) })),
+  professores: z.array(z.object({ id, nome: z.string().min(1).max(140), limite: z.number().min(1).max(60).nullable(), disponibilidade: z.array(z.string().regex(/^[MN][1-6]$/).transform((x) => x as Casa)), maxDias: z.number().int().min(1).max(6).nullable().default(null), umTurno: z.boolean().default(false), disciplinas: z.array(z.string().max(160)) })),
+  turmas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), turno: z.enum(["M", "N"]), numero: z.number().int().min(1).max(99), matriz, salaId: id.nullable().default(null) })),
+  salas: z.array(z.object({ id, nome: z.string().min(1).max(60) })).default([]),
+  aulas: z.array(z.object({ id, turmaId: id, disciplinaId: id, professorId: id.nullable(), dia: z.number().int().min(1).max(6).nullable(), juntoDe: id.nullable().default(null), salaId: id.nullable().default(null) })),
 });
 
 /** Dados da versão 1 (até a 0.2.0): TCC ainda não era modalidade e EAD podia somar na carga. */
@@ -33,11 +34,11 @@ export function lerBackup(texto: string): Dados {
   const d = atualizar(r.data);
   const tem = (l: { id: string }[]) => new Set(l.map((x) => x.id));
   const cursos = tem(d.cursos), profs = tem(d.professores);
-  const disciplinas = d.disciplinas.filter((x) => cursos.has(x.cursoId)), turmas = d.turmas.filter((t) => cursos.has(t.cursoId));
+  const disciplinas = d.disciplinas.filter((x) => cursos.has(x.cursoId)), salas = tem(d.salas), daSala = (s: string | null) => (s && salas.has(s) ? s : null), turmas = d.turmas.filter((t) => cursos.has(t.cursoId)).map((t) => ({ ...t, salaId: daSala(t.salaId) }));
   const discs = tem(disciplinas), ts = tem(turmas);
   const aulas = d.aulas.filter((a) => ts.has(a.turmaId) && discs.has(a.disciplinaId));
   const guias = tem(aulas.filter((a) => !a.juntoDe));
-  return { ...d, disciplinas, turmas, aulas: aulas.map((a) => ({ ...a, professorId: a.professorId && profs.has(a.professorId) ? a.professorId : null, juntoDe: a.juntoDe && guias.has(a.juntoDe) ? a.juntoDe : null })) };
+  return { ...d, disciplinas, turmas, aulas: aulas.map((a) => ({ ...a, professorId: a.professorId && profs.has(a.professorId) ? a.professorId : null, juntoDe: a.juntoDe && guias.has(a.juntoDe) ? a.juntoDe : null, salaId: daSala(a.salaId) })) };
 }
 
 /** Texto começando com = + - @ seria lido como fórmula pelo Excel. */
@@ -78,7 +79,7 @@ const falhar = (erros: string[]) => { if (erros.length) throw new Error(erros.sl
 const nomeCasa = (c: Casa) => `${DIAS[Number(c[1]) - 1].curto} ${TURNOS.find((t) => t.id === c[0])!.nome}`.toLowerCase();
 const CASAS = new Map(TURNOS.flatMap((t) => DIAS.map((d) => [semAcento(`${d.curto} ${t.nome}`), `${t.id}${d.n}` as Casa] as const)));
 
-export const csvProfessores = (d: Dados) => csv([["nome", "limite", "disponibilidade", "disciplinas"], ...d.professores.map((p) => [p.nome, p.limite, p.disponibilidade.map(nomeCasa).join(" | "), p.disciplinas.join(" | ")])]);
+export const csvProfessores = (d: Dados) => csv([["nome", "limite", "disponibilidade", "max dias", "um turno por dia", "disciplinas"], ...d.professores.map((p) => [p.nome, p.limite, p.disponibilidade.map(nomeCasa).join(" | "), p.maxDias, p.umTurno ? "sim" : "", p.disciplinas.join(" | ")])]);
 /** Coluna ausente ou célula vazia mantém o que o professor já tinha. */
 export function importarProfessores(d: Dados, texto: string): { dados: Dados; n: number } {
   const erros: string[] = [];
@@ -87,16 +88,20 @@ export function importarProfessores(d: Dados, texto: string): { dados: Dados; n:
     const nome = v("nome").replace(/\s+/g, " ").slice(0, 140);
     const limite = v("limite") ? Number(v("limite").replace(",", ".").replace(/\s*h$/i, "")) : null;
     const casas = v("disponibilidade").split("|").map(semAcento).filter(Boolean);
+    const maxDias = v("max dias") ? Number(v("max dias")) : null, um = semAcento(v("um turno por dia"));
     const ruim = casas.find((c) => !CASAS.has(c));
     if (!nome) erros.push(`Linha ${linha}: falta o nome.`);
     else if (limite !== null && !(limite >= 1 && limite <= 60)) erros.push(`Linha ${linha}: limite inválido.`);
     else if (ruim) erros.push(`Linha ${linha}: “${ruim}” não é um horário. Use, por exemplo, “seg noite”.`);
+    else if (maxDias !== null && !(Number.isInteger(maxDias) && maxDias >= 1 && maxDias <= 6)) erros.push(`Linha ${linha}: o máximo de dias vai de 1 a 6.`);
+    else if (um && !["sim", "s", "x", "nao", "n"].includes(um)) erros.push(`Linha ${linha}: em “um turno por dia”, use sim ou não.`);
     else {
       const ja = dados.professores.find((p) => semAcento(p.nome) === semAcento(nome));
       dados = salvarProfessor(dados, {
         id: ja?.id ?? novoId(), nome,
         limite: veio("limite") ? limite : ja?.limite ?? null,
         disponibilidade: veio("disponibilidade") ? casas.map((c) => CASAS.get(c)!) : ja?.disponibilidade ?? [],
+        maxDias: maxDias ?? ja?.maxDias ?? null, umTurno: um ? !um.startsWith("n") : ja?.umTurno ?? false,
         disciplinas: veio("disciplinas") ? v("disciplinas").split("|").map((x) => x.trim().slice(0, 160)).filter(Boolean) : ja?.disciplinas ?? [],
       });
       n++;
@@ -132,7 +137,14 @@ export function importarDisciplinas(d: Dados, texto: string): { dados: Dados; n:
 export const csvQuadro = (d: Dados) => csvAulas(d, analisar(d).aulas);
 export function csvAulas(d: Dados, aulas: AulaCheia[]) {
   const cursos = new Map(d.cursos.map((c) => [c.id, c.nome]));
-  return csv([["curso", "turma", "período", "turno", "disciplina", "ch", "h/semana", "modalidade", "dia", "professor", "junto de", "conflitos"], ...aulas.map((a) => [
+  return csv([["curso", "turma", "período", "turno", "disciplina", "ch", "h/semana", "modalidade", "dia", "sala", "professor", "junto de", "conflitos"], ...aulas.map((a) => [
     cursos.get(a.turma.cursoId) ?? "", a.codigo, a.turma.periodo, a.turma.turno === "M" ? "Manhã" : "Noite", a.disc.nome, a.disc.ch, String(a.horas).replace(".", ","), MODALIDADES[a.disc.modalidade],
-    a.aula.dia ? DIAS[a.aula.dia - 1].curto : "", a.prof?.nome ?? "", a.junto ?? "", a.alertas.join(" ")])]);
+    a.aula.dia ? DIAS[a.aula.dia - 1].curto : "", a.sala?.nome ?? "", a.prof?.nome ?? "", a.junto ?? "", a.alertas.join(" ")])]);
+}
+
+/** Das abas de um arquivo do Excel, a primeira que tem as colunas pedidas. */
+export function comColunas(abas: string[][][], exigidas: string[]) {
+  const aba = abas.find((l) => { const c = (l[0] ?? []).map(semAcento); return exigidas.every((e) => c.includes(semAcento(e))); });
+  if (!aba) throw new Error(`Nenhuma aba do arquivo tem na primeira linha ${exigidas.length === 1 ? "a coluna" : "as colunas"} ${exigidas.join(", ")}.`);
+  return csv(aba);
 }

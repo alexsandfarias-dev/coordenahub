@@ -2,18 +2,19 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DataError, IntegrityError, connection, transaction
 
-from .models import MODALIDADES, Aula, Curso, Disciplina, Professor, Quadro, Registro, Turma
+from .models import MODALIDADES, Aula, Curso, Disciplina, Professor, Quadro, Registro, Sala, Turma
 
 # coleção -> (modelo, {campo nas telas: campo no banco})
 COLECOES = {
     "cursos": (Curso, {"sigla": "sigla", "nome": "nome", "periodos": "periodos"}),
     "disciplinas": (Disciplina, {"cursoId": "curso_id", "periodo": "periodo", "nome": "nome", "ch": "ch", "modalidade": "modalidade", "matriz": "matriz"}),
-    "professores": (Professor, {"nome": "nome", "limite": "limite", "disponibilidade": "disponibilidade", "disciplinas": "disciplinas"}),
-    "turmas": (Turma, {"cursoId": "curso_id", "periodo": "periodo", "turno": "turno", "numero": "numero", "matriz": "matriz"}),
-    "aulas": (Aula, {"turmaId": "turma_id", "disciplinaId": "disciplina_id", "professorId": "professor_id", "dia": "dia", "juntoDe": "junto_de_id"}),
+    "professores": (Professor, {"nome": "nome", "limite": "limite", "disponibilidade": "disponibilidade", "maxDias": "max_dias", "umTurno": "um_turno", "disciplinas": "disciplinas"}),
+    "salas": (Sala, {"nome": "nome"}),
+    "turmas": (Turma, {"cursoId": "curso_id", "periodo": "periodo", "turno": "turno", "numero": "numero", "matriz": "matriz", "salaId": "sala_id"}),
+    "aulas": (Aula, {"turmaId": "turma_id", "disciplinaId": "disciplina_id", "professorId": "professor_id", "dia": "dia", "juntoDe": "junto_de_id", "salaId": "sala_id"}),
 }
 CASAS = {f"{t}{d}" for t in "MN" for d in range(1, 7)}
-ANULAVEIS = {"limite", "professorId", "dia", "juntoDe"}
+ANULAVEIS = {"limite", "maxDias", "professorId", "dia", "juntoDe", "salaId"}
 INTEIROS = {"periodos", "periodo", "ch", "numero", "dia"}
 
 
@@ -50,6 +51,10 @@ def _validar(nome, item, campos):
         v = item[campo]
         if v is None:
             certo = campo in ANULAVEIS
+        elif campo == "maxDias":
+            certo = type(v) is int and 1 <= v <= 6
+        elif campo == "umTurno":
+            certo = type(v) is bool
         elif campo in INTEIROS:
             certo = type(v) is int and v > 0
         elif campo == "limite":
