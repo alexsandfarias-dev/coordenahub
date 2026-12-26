@@ -3,7 +3,7 @@ import { comColunas, csvDisciplinas, csvProfessores, csvQuadro, importarDiscipli
 import { acrescentar, ehExemplo, exemplo, foraDosDados, inicial, vazio } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 declare const __VERSAO__: string;
-import { SERVIDOR } from "../servidor";
+import { NUVEM, SERVIDOR } from "../servidor";
 import { abasDoExcel } from "../excel";
 import type { Dados } from "../tipos";
 import { PREVIA, baixarBackup, entregar } from "../ui/entregar";
@@ -36,7 +36,7 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
   ];
   return (
     <Gaveta titulo="Arquivos" fechar={fechar}>
-      <p className="mb-4">{SERVIDOR ? "Os dados ficam no servidor e são os mesmos para todos os coordenadores." : "Os dados ficam só neste navegador. Para levar a outro computador ou enviar a um colega, use o backup."}</p>
+      <p className="mb-4">{SERVIDOR ? `Os dados ficam ${NUVEM ? "na nuvem" : "no servidor"} e são os mesmos para todos os coordenadores. Baixe um backup de vez em quando.` : "Os dados ficam só neste navegador. Para levar a outro computador ou enviar a um colega, use o backup."}</p>
       {erro && <p role="alert" className="mb-4 rounded-lg bg-erro-claro px-4 py-3 whitespace-pre-line text-erro">{erro}</p>}
       <ul className="divide-y divide-linha border-y border-linha">{itens.map((i) => (
         <li key={i.nome} className="py-4"><h3 className="font-bold">{i.nome}</h3><p className="mb-3 text-suave">{i.texto}</p><div className="flex flex-wrap gap-2"><button type="button" className="botao" onClick={i.baixar}>{PREVIA ? "Copiar" : "Baixar"}</button>{i.importar && <Escolher nome={i.nome} aceita={i.aceita!} ao={i.importar} />}</div></li>))}</ul>

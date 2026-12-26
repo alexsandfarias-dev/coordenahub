@@ -1,8 +1,8 @@
 /** O que mudou entre dois estados, item por item. É o que viaja para o servidor e o que permite desfazer. */
 import type { Dados } from "./tipos";
 
-const COLECOES = ["cursos", "disciplinas", "professores", "salas", "turmas", "aulas", "versoes"] as const;
-type Colecao = (typeof COLECOES)[number];
+export const COLECOES = ["cursos", "disciplinas", "professores", "salas", "turmas", "aulas", "versoes"] as const;
+export type Colecao = (typeof COLECOES)[number];
 interface Parte<T> { criar: T[]; mudar: T[]; excluir: string[] }
 export type Mudancas = { [C in Colecao]?: Parte<Dados[C][number]> } & { config?: Pick<Dados, "contam" | "dispensados"> };
 

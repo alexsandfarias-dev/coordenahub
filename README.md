@@ -4,8 +4,8 @@ Distribuição da carga horária dos cursos de computação. React, TypeScript, 
 
 Há duas formas de usar, com as mesmas telas:
 
-- **No navegador**, pelo GitHub Pages: sem login, cada pessoa vê os próprios dados.
-- **Com servidor**: login, PostgreSQL e os mesmos dados para todos. Veja [Servidor](#servidor).
+- **Na nuvem**, pelo GitHub Pages com Firebase: login com a conta Google da Fametro e os mesmos dados para todos. Veja [Firebase](#firebase). Com `CONFIG = null` em `src/firebase.ts`, volta a guardar só no navegador, sem login.
+- **Com servidor próprio**: Django e PostgreSQL. Não está em uso. Veja [Servidor](#servidor).
  Abre com os professores e as turmas de 2027.1; as grades são as publicadas no site da faculdade, e a de Ciência da Computação é a matriz de 2025. Turmas que entraram até 2024.2 usam as matrizes antigas da coordenação.
 
 **O repositório é público.** Os nomes e as disciplinas dos professores em `src/fametro.ts` foram incluídos com autorização. Não acrescente horários, limites, contatos ou outros dados pessoais. Guarde backups e planilhas em `dados-locais/`, que o Git ignora, e importe pela tela Arquivos: os dados ficam só no navegador de quem importou.
@@ -25,6 +25,16 @@ npm run dev
 2. Envie para a branch `main`. O fluxo `.github/workflows/publicar.yml` testa, monta e publica.
 
 O endereço será `https://<conta>.github.io/<repositório>/`. O projeto usa caminhos relativos e funciona em qualquer conta.
+
+## Firebase
+
+- `src/firebase.ts`: identificação do projeto. É pública; a proteção está nas regras. Nunca inclua chave de conta de serviço.
+- `firestore.rules`: quem lê e grava o quê. Ao mudar, publique no console, em Firestore Database, Regras.
+- `src/banco.ts`: conflitos, fila e formato dos dados, sem depender do Firebase. `src/googleFirebase.ts` é a única parte que o conhece.
+
+Pessoas autorizadas ficam na coleção `pessoas`: o ID é o e-mail, com `nome` e `papel` (`ADMIN`, `COORD` ou `LEITURA`). O primeiro administrador é criado no console; os outros, dentro do sistema. O plano gratuito não faz backup: baixe um em Arquivos de vez em quando.
+
+Para ver as telas com um banco simulado: `VITE_BANCO=memoria npm run dev`.
 
 ## Servidor
 

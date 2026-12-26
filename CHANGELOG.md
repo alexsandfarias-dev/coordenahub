@@ -1,5 +1,13 @@
 # Versões
 
+## 0.14.0 (26/12/2026)
+
+- Login com a conta institucional do Google. Só entra quem está na lista de pessoas autorizadas.
+- Dados compartilhados no Firebase: o que um altera aparece na hora para os outros. Se dois mudarem o mesmo item, o segundo é avisado.
+- O administrador dá e retira acessos pelo próprio sistema, ao clicar no seu nome.
+- Histórico de quem alterou o quê.
+- No primeiro acesso, o administrador pode enviar os dados que estavam no navegador.
+
 ## 0.13.0 (26/12/2026)
 
 - Topo do Painel com redação de planejamento acadêmico e as etapas em um quadro próprio.

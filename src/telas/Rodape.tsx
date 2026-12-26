@@ -1,5 +1,5 @@
 import { useLoja } from "../loja";
-import { SERVIDOR } from "../servidor";
+import { NUVEM, SERVIDOR } from "../servidor";
 declare const __VERSAO__: string;
 
 const REPOSITORIO = "https://github.com/alexsandfarias-dev/coordenahub";
@@ -7,8 +7,8 @@ const DUVIDAS: [string, string][] = [
   ["Por onde eu começo?", "Pela etapa em destaque no topo desta página. Ao concluir uma, a próxima fica em destaque."],
   ["Gerar a distribuição muda o que eu já fiz?", "Não. O sistema só completa aulas vazias e mostra uma prévia antes de gravar. Se não gostar, use Desfazer ou Ctrl+Z."],
   ["Posso testar outra distribuição sem perder a atual?", "Sim. No Painel, em Versões, guarde a atual e mude o que quiser. A tabela compara as duas, e você volta à anterior quando quiser."],
-  ["Onde ficam os dados?", SERVIDOR ? "No servidor, e são os mesmos para todos os coordenadores. O que um muda aparece para os outros em segundos." : "Só neste navegador. Se ele for limpo, tudo se perde. Baixe o backup em Arquivos sempre que avançar no trabalho."],
-  SERVIDOR ? ["Quem mudou uma aula?", "Clique no seu nome, no alto da página. O histórico mostra quem mudou o quê e quando."] : ["Como envio meu trabalho a outro coordenador?", "Em Arquivos, baixe o Backup completo e envie o arquivo. Quem recebe importa no mesmo lugar, e os dados dele são substituídos pelos seus."],
+  ["Onde ficam os dados?", SERVIDOR ? `${NUVEM ? "Na nuvem" : "No servidor"}, e são os mesmos para todos os coordenadores. O que um muda aparece para os outros em segundos.` : "Só neste navegador. Se ele for limpo, tudo se perde. Baixe o backup em Arquivos sempre que avançar no trabalho."],
+  SERVIDOR ? ["Quem mudou uma aula?", "Clique no seu nome, no menu. O histórico mostra quem mudou o quê e quando."] : ["Como envio meu trabalho a outro coordenador?", "Em Arquivos, baixe o Backup completo e envie o arquivo. Quem recebe importa no mesmo lugar, e os dados dele são substituídos pelos seus."],
   ["Como informo os horários e as regras de um professor?", "Clique no nome dele em Professores. Marque os dias em que pode, o limite de horas e o máximo de dias. Para vários de uma vez, use Editar todos ou importe do Excel em Arquivos."],
   ["O que conta na carga do professor?", "Presencial, extensão, estágio e TCC, conforme a escolha no fim da tela Professores. EAD nunca conta. Turmas que assistem juntas contam uma vez."],
   ["Por que turmas do mesmo curso têm disciplinas diferentes?", "Cada turma segue a matriz com que entrou. Em Distribuição, use Trocar matriz se alguma for exceção."],
@@ -30,7 +30,7 @@ export function Rodape({ abrirArquivos, verGuia }: { abrirArquivos: () => void; 
   const { dados } = useLoja();
   return (
     <footer className="mt-12 border-t border-linha print:hidden"><div className="mx-auto flex max-w-[1360px] flex-wrap items-start justify-between gap-x-14 gap-y-5 px-4 py-8 md:px-8">
-      <div><p className="font-bold">CoordenaHub</p><p className="mt-1 max-w-[46ch] text-suave">Distribuição de aulas dos cursos de computação da Fametro, semestre {dados.semestre}. {SERVIDOR ? "Dados no servidor, com acesso por login." : "Seus dados ficam só neste navegador."}</p></div>
+      <div><p className="font-bold">CoordenaHub</p><p className="mt-1 max-w-[46ch] text-suave">Distribuição de aulas dos cursos de computação da Fametro, semestre {dados.semestre}. {SERVIDOR ? `Dados ${NUVEM ? "na nuvem" : "no servidor"}, com acesso por login.` : "Seus dados ficam só neste navegador."}</p></div>
       <nav aria-label="Rodapé" className="flex flex-wrap gap-x-7"><button type="button" className="elo min-h-11" onClick={verGuia}>Ver como funciona</button><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button>
         <a className="elo flex min-h-11 items-center" href={`${REPOSITORIO}/blob/main/CHANGELOG.md`} target="_blank" rel="noreferrer">Novidades da versão {__VERSAO__}</a></nav>
     </div></footer>

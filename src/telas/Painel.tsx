@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { acrescentar, ehExemplo, foraDosDados, atualizarGrades, inicial, temGradePronta, turmasParaCorrigir, usarGrade } from "../exemplo";
-import { mudar, useLoja } from "../loja";
+import { dadosDoNavegador, mudar, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
 import { analisar, chave, codigoTurma, horas, planejar, semQuemLecione, type AulaCheia } from "../regras";
 import { TURNOS, type Curso, type Turma } from "../tipos";
@@ -75,9 +75,10 @@ export function Painel() {
     ...(semLimite ? [{ titulo: `${conta(semLimite, "professor", "professores")} sem limite de horas`, porque: "Não há aviso quando a carga passa do combinado.", acao: "Completar", ir: verProfessores("limite") }] : []),
   ];
 
+  const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
   if (!an.aulas.length) return (
     <div className="mx-auto max-w-[1360px] px-4 py-10 md:px-8"><h1 className="text-3xl font-bold">Nada para distribuir ainda</h1>
-      <p className="mt-2 max-w-prose text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className="botao botao-forte" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Carregar professores e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
+      <p className="mt-2 max-w-prose text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{antigos && <button type="button" className="botao botao-forte" onClick={() => mudar("Dados deste navegador enviados.", antigos)}>Enviar os dados deste navegador</button>}{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className={`botao ${antigos ? "" : "botao-forte"}`} onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Carregar professores e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
   );
   return (
     <>

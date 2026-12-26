@@ -1,0 +1,34 @@
+rules_version = '2';
+// Quem pode o quê. Publicar no console do Firebase: Firestore Database, Regras.
+service cloud.firestore {
+  match /databases/{banco}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function entrou() { return request.auth != null && request.auth.token.email_verified == true && email().matches('.+@fametro[.]edu[.]br'); }
+    function papel() { return get(/databases/$(banco)/documents/pessoas/$(email())).data.papel; }
+    function consulta() { return entrou() && papel() in ['ADMIN', 'COORD', 'LEITURA']; }
+    function edita() { return entrou() && papel() in ['ADMIN', 'COORD']; }
+    function administra() { return entrou() && papel() == 'ADMIN'; }
+
+    // Pessoas autorizadas. O primeiro administrador é criado no console. Ninguém muda o próprio acesso.
+    match /pessoas/{id} {
+      allow get: if entrou() && id == email();
+      allow list: if administra();
+      allow create, update: if administra() && id != email() && id == id.lower() && id.matches('.+@fametro[.]edu[.]br')
+        && request.resource.data.keys().hasOnly(['nome', 'papel'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 80
+        && request.resource.data.papel in ['ADMIN', 'COORD', 'LEITURA'];
+      allow delete: if administra() && id != email();
+    }
+    match /dados/{nome} {
+      allow read: if consulta();
+      allow create, update: if edita() && nome in ['config', 'cursos', 'disciplinas', 'professores', 'salas', 'turmas', 'aulas', 'versoes'];
+    }
+    // O histórico só cresce.
+    match /historico/{id} {
+      allow read: if consulta();
+      allow create: if edita() && request.resource.data.keys().hasOnly(['quem', 'nome', 'texto', 'quando'])
+        && request.resource.data.quem == email() && request.resource.data.quando == request.time
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 300;
+    }
+  }
+}

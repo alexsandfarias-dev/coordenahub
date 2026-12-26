@@ -27,6 +27,11 @@ function carregar(): Estado {
   } catch { return { dados: inicial(), aviso: null, salva: false, semBackup: 0 }; }
 }
 
+/** O que ficou neste navegador antes de haver login. */
+export function dadosDoNavegador(): Dados | null {
+  try { const t = localStorage.getItem(CHAVE), d = t ? lerBackup(t) : null; return d?.aulas.length ? d : null; } catch { return null; }
+}
+
 let estado = carregar();
 let passado: Dados[] = [];
 /** Com servidor, desfaz-se só o que foi seu: guardar o estado inteiro apagaria o trabalho dos colegas. */
