@@ -9,8 +9,9 @@ import { Barra, Pergunta } from "../ui/pecas";
 import { Completar } from "./Completar";
 import { FichaAula } from "./FichaAula";
 import { MeusCursos } from "./MeusCursos";
+import { Seta } from "./Rodape";
 import { FichaProfessor } from "./Professores";
-import { abrirRelatorio, filtrar, irPara, mostrarProfessores, verTabela, type Pendencia } from "./filtro";
+import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verTabela, type Pendencia } from "./filtro";
 
 export function Painel() {
   const { dados, semBackup, pessoa } = useLoja();
@@ -22,9 +23,10 @@ export function Painel() {
   const [escolhendo, setEscolhendo] = useState(false);
   const [corrigindo, setCorrigindo] = useState(false);
   const erradas = useMemo(() => turmasParaCorrigir(dados), [dados]);
+  const abertos = useAbertos();
   const meus = useMeus(dados.cursos), ids = meus.cursos.map((c) => c.id).join();
   const minhas = an.aulas.filter((a) => meus.tem(a.turma.cursoId));
-  const feitas = minhas.filter((a) => a.prof).length, total = minhas.length, faltam = total - feitas;
+  const feitas = minhas.filter((a) => a.prof).length, total = minhas.length;
   // Professor é compartilhado: aparece aqui quem tem aula nos meus cursos, com as horas de todos.
   const meuProf = (id: string) => !!an.cargas.get(id)?.aulas.some((a) => meus.tem(a.turma.cursoId));
   const conflitos = an.conflitos.filter((c) => c.cursos.some(meus.tem));
@@ -66,45 +68,51 @@ export function Painel() {
   );
   return (
     <>
-      <section className="bg-noite text-na-noite"><div className="mx-auto grid max-w-[1360px] gap-x-14 gap-y-8 px-4 py-8 md:px-8 md:py-10 lg:grid-cols-[350px_minmax(0,1fr)]">
-        <div><h1 className="text-4xl leading-[1.05] font-bold">{!total ? "Nada para distribuir nestes cursos" : faltam ? `${faltam} ${faltam === 1 ? "aula precisa" : "aulas precisam"} de professor` : "Todas as aulas têm professor"}</h1>
-          <p className="mt-3">{meus.filtra ? "Mostrando os seus cursos." : "Mostrando todos os cursos."} <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => setEscolhendo(true)}>{meus.filtra ? "Mudar" : "Escolher os meus"}</button></p>
-          {!edita ? <button type="button" className={`${FORTE} mt-5`} onClick={() => irPara({})}>Ver o quadro</button>
-            : atual ? <ol className="mt-5 grid gap-1">{passos.map((p, i) => { const agora = p.id === atual, falta = quanto[p.id] > 0, pronto = !falta && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))); return (
+      <section className="bg-noite text-na-noite"><div className="mx-auto grid max-w-[1360px] items-center gap-x-16 gap-y-9 px-4 py-9 md:px-8 md:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
+        <div><h1 className="text-4xl leading-[1.08] font-bold md:text-5xl">Distribuição de aulas {dados.semestre}</h1>
+          <p className="mt-4 max-w-[52ch] text-lg">Defina quem dá cada aula dos cursos de computação. O sistema sugere professores e avisa quando há conflito.</p>
+          {total > 0 && <div className="mt-8 max-w-[560px]"><p className="mb-2 text-lg"><strong className="text-2xl">{feitas}</strong> de {total} aulas com professor</p>
+            <div className="h-3 overflow-hidden rounded-full bg-white/20" aria-hidden><div className="h-full rounded-full bg-manha" style={{ width: `${(feitas / total) * 100}%` }} /></div></div>}
+          {demo && <p className="mt-5">Demonstração com professores fictícios. <button type="button" className={LINK} onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
+        <div>{!edita ? <button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button>
+            : atual ? <ol className="grid gap-1">{passos.map((p, i) => { const agora = p.id === atual, falta = quanto[p.id] > 0, pronto = !falta && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))); return (
               <li key={p.id} aria-current={agora ? "step" : undefined} className={`flex gap-3 rounded-xl px-3 ${agora ? "bg-white/10 py-4" : "py-2"}`}>
                 <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full text-[15px] font-bold ${agora ? "bg-manha text-na-manha" : "border border-white/40"}`}>{pronto ? "✓" : i + 1}</span>
                 <div className="min-w-0 pt-0.5">{agora ? <><h2 className="font-bold">{p.nome}</h2><p className="mt-0.5">{p.texto}</p><button type="button" className={`${FORTE} mt-3`} onClick={p.ir}>{p.acao}</button>
-                    {p.id === "cadastro" && !erradas.length && !!plano?.feitas && <button type="button" className="mt-2 block min-h-10 text-left font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => setCompletando(true)}>Preencher {aulas(plano.feitas)} mesmo assim</button>}
-                    {p.id === "escolher" && !!plano?.propostas && <button type="button" className="mt-2 block min-h-10 text-left font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button>}</>
+                    {p.id === "cadastro" && !erradas.length && !!plano?.feitas && <button type="button" className={`${LINK} mt-2 block text-left`} onClick={() => setCompletando(true)}>Preencher {aulas(plano.feitas)} mesmo assim</button>}
+                    {p.id === "escolher" && !!plano?.propostas && <button type="button" className={`${LINK} mt-2 block text-left`} onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button>}</>
                   : falta && (p.id === "cadastro" || feitas > 0) ? <button type="button" className="text-left underline decoration-white/40 underline-offset-4 hover:decoration-current" onClick={p.ir}>{p.nome}</button> : <span className="opacity-85">{p.nome}{pronto && <span className="sr-only">, sem pendência</span>}</span>}</div></li>); })}</ol>
-            : total > 0 && <button type="button" className={`${FORTE} mt-5`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button>}</div>
-        <div className="grid content-start gap-6">{meus.cursos.map((c) => {
-          const turmas = dados.turmas.filter((t) => t.cursoId === c.id).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
-          const l = minhas.filter((a) => a.turma.cursoId === c.id), vazio = semGrade.includes(c);
-          return <section key={c.id} aria-label={c.nome}><div className="mb-2 flex min-h-7 items-center justify-between gap-4"><h2 className="font-semibold">{c.nome}</h2>{l.length > 0 && <span className="shrink-0">{l.filter((a) => a.prof).length} de {l.length}</span>}</div>
-            {vazio ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-white/40 px-4 py-2.5"><span>{turmas.length ? `${conta(turmas.length, "turma espera", "turmas esperam")} a grade deste curso.` : "Falta cadastrar a grade deste curso."}</span>{edita && <button type="button" className="min-h-10 rounded-lg border border-white/40 px-4 font-semibold hover:bg-white/10" onClick={cadastrarGrade(c)}>{temGradePronta(dados, c) ? "Usar a grade pronta" : "Cadastrar grade"}</button>}</div>
-              : !turmas.length ? <p className="opacity-85">Sem turmas abertas.</p>
-              : <div className="grid gap-1.5">{TURNOS.map((t) => { const doTurno = turmas.filter((x) => x.turno === t.id); return doTurno.length > 0 && (
-                <div key={t.id} className="grid grid-cols-[60px_minmax(0,1fr)] gap-x-2"><span className="pt-1.5 text-[15px] opacity-85">{t.nome}</span>
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(98px,1fr))] gap-1.5">{doTurno.map((x) => <Bloco key={x.id} t={x} aulas={porTurma.get(x.id) ?? []} codigo={codigoTurma(dados, x)} varias={doTurno.filter((y) => y.periodo === x.periodo).length > 1} />)}</div></div>); })}</div>}
-          </section>; })}
-          <p className="text-[15px] opacity-85">Cada bloco é uma turma e a barra mostra as aulas <span className="whitespace-nowrap"><Traco cor="bg-manha" /> com professor</span> ou <span className="whitespace-nowrap"><Traco cor="bg-[#ff7d72]" /> em conflito</span>.</p></div>
+            : total > 0 ? <><h2 className="text-xl font-bold">Tudo pronto</h2><p className="mt-1">Todas as aulas têm professor e não há conflito.</p><button type="button" className={`${FORTE} mt-4`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
       </div></section>
-      <div className="mx-auto grid max-w-[1360px] gap-x-14 gap-y-10 px-4 py-9 md:grid-cols-2 md:px-8">
-        {conflitos.length > 0 && <section id="conflitos"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>
+      <div className="mx-auto max-w-[1360px] px-4 pt-10 md:px-8">
+        {conflitos.length > 0 && <section id="conflitos" className="mb-11 scroll-mt-6"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
-        {pendencias.length > 0 && <section><h2 className="text-2xl font-bold">Para cuidar</h2>
+        <section><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"><h2 className="text-2xl font-bold">{meus.filtra ? "Meus cursos" : "Cursos"}</h2><button type="button" className="elo min-h-11" onClick={() => setEscolhendo(true)}>{meus.filtra ? "Mudar meus cursos" : "Ver só os meus cursos"}</button></div>
+          <div className="mt-2 divide-y divide-linha border-y border-linha">{meus.cursos.map((c) => {
+            const turmas = dados.turmas.filter((t) => t.cursoId === c.id).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
+            const l = minhas.filter((a) => a.turma.cursoId === c.id), com = l.filter((a) => a.prof).length, ruins = l.filter((a) => a.alertas.length).length;
+            if (!l.length) return <div key={c.id} className="flex min-h-16 flex-wrap items-center gap-x-5 gap-y-2 py-3 md:px-2"><h3 className="text-lg font-semibold">{c.nome}</h3><p className="mr-auto text-suave">{!semGrade.includes(c) ? "Sem turmas abertas" : turmas.length ? `${conta(turmas.length, "turma espera", "turmas esperam")} a grade` : "Sem grade cadastrada"}</p>{edita && semGrade.includes(c) && <button type="button" className="botao" onClick={cadastrarGrade(c)}>{temGradePronta(dados, c) ? "Usar a grade pronta" : "Cadastrar grade"}</button>}</div>;
+            return <details key={c.id} className="group" open={abertos.includes(c.id)} onToggle={(e) => abrirCurso(c.id, e.currentTarget.open)}>
+              <summary className="grid min-h-16 list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-3 hover:bg-plano md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_170px_auto] md:px-2 [&::-webkit-details-marker]:hidden">
+                <h3 className="text-lg leading-snug font-semibold">{c.nome}</h3><span className="justify-self-end md:order-last"><Seta /></span>
+                <span className="self-center"><Medida boas={com - l.filter((a) => a.prof && a.alertas.length).length} ruins={ruins} total={l.length} /></span>
+                <span className="text-right whitespace-nowrap text-suave">{com} de {l.length}{ruins > 0 && <span className="text-erro">, {ruins} em conflito</span>}</span></summary>
+              <div className="grid gap-2 pt-1 pb-5 md:px-2">{TURNOS.map((t) => { const doTurno = turmas.filter((x) => x.turno === t.id); return doTurno.length > 0 && (
+                <div key={t.id} className="grid grid-cols-[60px_minmax(0,1fr)] gap-x-2"><span className="pt-2 text-suave">{t.nome}</span>
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2">{doTurno.map((x) => <Bloco key={x.id} t={x} aulas={porTurma.get(x.id) ?? []} codigo={codigoTurma(dados, x)} varias={doTurno.filter((y) => y.periodo === x.periodo).length > 1} />)}</div></div>); })}</div></details>; })}</div>
+          <p className="mt-2 text-suave">Abra um curso para ver as turmas. Clique em uma turma para montar o quadro dela.</p></section>
+      </div>
+      <div className="mx-auto grid max-w-[1360px] gap-x-14 gap-y-10 px-4 py-11 md:grid-cols-2 md:px-8">
+        {pendencias.length > 0 && <section className={cargas.length ? "" : "md:col-span-2"}><h2 className="text-2xl font-bold">Para melhorar o resultado</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{pendencias.map((p) => (
             <li key={p.titulo} className="flex items-center justify-between gap-4 py-3"><div><strong className="font-semibold">{p.titulo}</strong><p className="text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
-        <section><h2 className="text-2xl font-bold">Horas por professor</h2>
-          {cargas.length ? <><ul className="mt-3 grid gap-0.5">{cargas.slice(0, 10).map(({ p, c }) => (
+        {cargas.length > 0 && <section><h2 className="text-2xl font-bold">Horas por professor</h2>
+          <ul className="mt-3 grid gap-0.5">{cargas.slice(0, 10).map(({ p, c }) => (
             <li key={p.id}><button type="button" onClick={() => setProf(p.id)} className="-mx-2 grid min-h-10 w-[calc(100%+16px)] grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left hover:bg-plano">
               <span className="truncate">{p.nome}</span><Barra valor={c.horas} total={maior} alem={!!c.alerta} /><span className={`min-w-24 text-right ${c.alerta ? "font-semibold text-erro" : "text-suave"}`}>{horas(c.horas)}{p.limite ? ` de ${p.limite}` : ""}</span></button></li>))}</ul>
-            <button type="button" className="elo mt-3 min-h-10" onClick={() => abrirRelatorio("professor", { situacao: "com" })}>Ver relatório por professor</button></>
-            : <p className="mt-2 max-w-prose text-suave">As cargas aparecem aqui assim que as primeiras aulas receberem professor.</p>}</section>
+            <button type="button" className="elo mt-3 min-h-10" onClick={() => abrirRelatorio("professor", { situacao: "com" })}>Ver relatório por professor</button></section>}
       </div>
-      {demo && <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-4 px-4 md:px-8"><p className="text-suave">Demonstração com professores fictícios.</p><button type="button" className="botao" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></div>}
       {completando && <Completar lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
       {corrigindo && (() => { const depois = atualizarGrades(dados), ficam = new Set(depois.aulas.map((a) => a.id)), perde = an.aulas.filter((a) => a.prof && !ficam.has(a.aula.id)).length;
         return <Pergunta titulo={`Corrigir ${conta(erradas.length, "turma", "turmas")}?`} texto={`Quem entrou até 2024.2 volta para a matriz com que entrou. Os professores também recebem as disciplinas dos planos de 2026.2. ${perde ? `${conta(perde, "aula já com professor sai", "aulas já com professor saem")}, por não existir na matriz da turma.` : "Nada do que você distribuiu se perde."}`} acao="Corrigir" fechar={() => setCorrigindo(false)} confirmar={() => mudar("Matrizes corrigidas.", depois)} />; })()}
@@ -115,14 +123,14 @@ export function Painel() {
   );
 }
 const FORTE = "min-h-12 rounded-lg bg-manha px-5 font-bold text-na-manha hover:brightness-105";
-const Traco = ({ cor }: { cor: string }) => <span aria-hidden className={`mr-0.5 inline-block h-1.5 w-4 rounded-full align-[2px] ${cor}`} />;
+const LINK = "min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current";
+const Medida = ({ boas, ruins, total }: { boas: number; ruins: number; total: number }) => <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-linha"><span className="bg-noite dark:bg-manha" style={{ width: `${(boas / (total || 1)) * 100}%` }} /><span className="bg-erro" style={{ width: `${(ruins / (total || 1)) * 100}%` }} /></span>;
 
 function Bloco({ t, aulas, codigo, varias }: { t: Turma; aulas: AulaCheia[]; codigo: string; /** Há outra turma do mesmo período e turno. */ varias: boolean }) {
-  const com = aulas.filter((a) => a.prof).length, ruins = aulas.filter((a) => a.alertas.length).length, boas = aulas.filter((a) => a.prof && !a.alertas.length).length;
+  const com = aulas.filter((a) => a.prof).length, ruins = aulas.filter((a) => a.alertas.length).length;
   const texto = `${codigo}, ${t.periodo}º período: ${com} de ${aulas.length} aulas com professor${ruins ? `, ${ruins} em conflito` : ""}`;
   return (
-    <button type="button" title={texto} aria-label={texto} onClick={() => irPara({ curso: t.cursoId, turno: t.turno }, t.id)} className="min-h-11 rounded-lg bg-white/10 px-2.5 pt-1.5 pb-2 text-left text-[14px] leading-tight font-semibold hover:bg-white/25">
-      {t.periodo}º {varias ? `turma ${t.numero}` : "período"}
-      <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-white/20"><span className="bg-manha" style={{ width: `${(boas / (aulas.length || 1)) * 100}%` }} /><span className="bg-[#ff7d72]" style={{ width: `${(ruins / (aulas.length || 1)) * 100}%` }} /></span></button>
+    <button type="button" title={texto} aria-label={texto} onClick={() => irPara({ curso: t.cursoId, turno: t.turno }, t.id)} className="grid min-h-13 gap-2 rounded-lg border border-linha bg-cartao px-3 py-2.5 text-left text-[15px] leading-tight font-semibold hover:border-tinta">
+      {t.periodo}º {varias ? `turma ${t.numero}` : "período"}<Medida boas={aulas.filter((a) => a.prof && !a.alertas.length).length} ruins={ruins} total={aulas.length} /></button>
   );
 }

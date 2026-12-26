@@ -1,5 +1,13 @@
 # Versões
 
+## 0.9.0 (26/12/2026)
+
+- Painel reorganizado: o topo diz para que serve o sistema, quanto já foi feito e qual é o próximo passo.
+- Cursos em linhas com o andamento de cada um. Abrir o curso mostra as turmas; clicar na turma leva ao quadro.
+- Dúvidas comuns no fim do Painel.
+- Rodapé em todas as telas: onde ficam os dados, backup, dúvidas e novidades da versão.
+- O preenchimento automático resolve tudo o que pode em um clique só.
+
 ## 0.8.0 (26/12/2026)
 
 - Cada turma segue a matriz com que entrou. Turmas que entraram até 2024.2 usam as matrizes antigas: ENGCO e SIS de 2020, ENGS e CCO de 2023.

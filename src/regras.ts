@@ -161,17 +161,24 @@ export function planejar(d: Dados, escopo: (a: AulaCheia) => boolean, teto = 20)
     .sort((a, b) => a.opcoes - b.opcoes);
   const feitas = fila.filter((x) => tentar(x.id, (c) => c.leciona));
 
-  // Divide melhor: passa aulas de quem está mais carregado para quem também leciona e tem menos horas.
-  for (let volta = 0; volta < 4; volta++) {
-    let mudou = false;
-    for (const x of feitas) {
-      if (x.tinhaProf) continue;
-      const an = analisar(atual), a = an.porId.get(x.id)!, de = an.cargas.get(a.prof!.id)!.horas;
-      const op = candidatos(atual, an, a).filter((c) => !c.atual && c.leciona && cabe(c) && c.horasDepois < de).sort((p, q) => p.horas - q.horas)
-        .map((c) => ({ c, dia: diaPara(a, c, a.aula.dia) ?? (x.tinhaDia ? undefined : diaPara(a, c, null)) })).find((o) => o.dia !== undefined);
-      if (op) { por(x.id, op.c.prof.id, op.dia ?? null); mudou = true; }
+  const dividir = () => {
+    // Divide melhor: passa aulas de quem está mais carregado para quem também leciona e tem menos horas.
+    for (let volta = 0; volta < 4; volta++) {
+      let mudou = false;
+      for (const x of feitas) {
+        if (x.tinhaProf) continue;
+        const an = analisar(atual), a = an.porId.get(x.id)!, de = an.cargas.get(a.prof!.id)!.horas;
+        const op = candidatos(atual, an, a).filter((c) => !c.atual && c.leciona && cabe(c) && c.horasDepois < de).sort((p, q) => p.horas - q.horas)
+          .map((c) => ({ c, dia: diaPara(a, c, a.aula.dia) ?? (x.tinhaDia ? undefined : diaPara(a, c, null)) })).find((o) => o.dia !== undefined);
+        if (op) { por(x.id, op.c.prof.id, op.dia ?? null); mudou = true; }
+      }
+      if (!mudou) break;
     }
-    if (!mudou) break;
+  };
+  // Dividir abre espaço em quem estava cheio: tenta de novo o que sobrou, até não caber mais nada.
+  for (let novas = feitas; novas.length; feitas.push(...novas)) {
+    dividir();
+    novas = fila.filter((x) => !feitas.includes(x) && tentar(x.id, (c) => c.leciona));
   }
 
   const dados = atual, ids = new Set(feitas.map((x) => x.id)), propostas: Proposta[] = [];

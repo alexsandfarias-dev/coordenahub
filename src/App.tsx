@@ -8,6 +8,7 @@ import { Distribuicao } from "./telas/Distribuicao";
 import { Painel } from "./telas/Painel";
 import { Professores } from "./telas/Professores";
 import { Relatorios } from "./telas/Relatorios";
+import { Duvidas, Rodape } from "./telas/Rodape";
 import { useTema } from "./ui/tema";
 
 const TELAS = [
@@ -26,7 +27,7 @@ export function App() {
   const [arquivos, setArquivos] = useState(false);
   const [conta, setConta] = useState(false);
   const [escuro, trocarTema] = useTema();
-  useEffect(() => { const f = () => { setTela(daUrl()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
+  useEffect(() => { const f = () => { setTela(daUrl()); if (location.hash === "#duvidas") setTimeout(() => document.getElementById("duvidas")?.scrollIntoView()); else scrollTo(0, 0); }; if (location.hash === "#duvidas") f(); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   useEffect(() => { document.title = `${TELAS.find((t) => t.id === tela)!.nome} | CoordenaHub`; }, [tela]);
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -36,8 +37,8 @@ export function App() {
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   }, []);
   return (
-    <div className="min-h-dvh pb-24 md:pb-10">
-      <header className="mx-auto print:hidden flex max-w-[1360px] flex-wrap items-center gap-x-8 px-4 py-3 md:px-8">
+    <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
+      <header className="mx-auto print:hidden flex w-full max-w-[1360px] flex-wrap items-center gap-x-8 px-4 py-3 md:px-8">
         <a href="#painel" className="text-xl font-extrabold tracking-tight">CoordenaHub</a>
         <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linha bg-fundo pb-[env(safe-area-inset-bottom)] md:static md:flex md:gap-1 md:border-0 md:pb-0 print:hidden">
           {TELAS.map((t) => (
@@ -57,7 +58,8 @@ export function App() {
       </header>
       {!salva && <p role="alert" className="bg-erro-claro px-4 py-3 text-center text-erro">Este navegador não está guardando os dados. Baixe um backup em Arquivos antes de fechar a página.</p>}
       {!!espera && <p role="alert" className="bg-manha px-4 py-3 text-center font-semibold text-na-manha">Sem conexão com o servidor. {espera === 1 ? "1 alteração será enviada" : `${espera} alterações serão enviadas`} quando ela voltar; não feche a página.</p>}
-      <main>{tela === "painel" ? <Painel /> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : <Cursos />}</main>
+      <main className="flex-1">{tela === "painel" ? <><Painel /><Duvidas /></> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : <Cursos />}</main>
+      <Rodape abrirArquivos={() => setArquivos(true)} />
       {arquivos && <Arquivos fechar={() => setArquivos(false)} />}
       {SERVIDOR && conta && <Conta fechar={() => setConta(false)} />}
       <div aria-live="polite">

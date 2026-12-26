@@ -33,3 +33,8 @@ test("professor em dois cursos no mesmo horário: o conflito aparece para os doi
   expect(n.conflitos).toHaveLength(1);
   expect(n.conflitos[0].cursos.sort()).toEqual(["ads", "engs"]);
 });
+test("um clique basta: preencher de novo, com todos os cursos, não acha mais nada", () => {
+  const p = planejar(d, () => true);
+  expect(planejar(p.dados, () => true).feitas).toBe(0);
+  expect(analisar(p.dados).conflitos).toHaveLength(0);
+});

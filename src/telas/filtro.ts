@@ -7,11 +7,15 @@ function memoria<T>(inicio: T) {
   let atual = inicio;
   const ouvintes = new Set<() => void>();
   return {
-    mudar: (m: Partial<T>) => { atual = { ...atual, ...m }; ouvintes.forEach((o) => o()); },
+    mudar: (m: Partial<T> | ((a: T) => Partial<T>)) => { const n = typeof m === "function" ? m(atual) : m; if (n === atual) return; atual = { ...atual, ...n }; ouvintes.forEach((o) => o()); },
     usar: () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, () => atual),
   };
 }
 export interface Filtro { curso: string; turno: Turno; ver: "turmas" | "professores" }
+/** Cursos abertos no Painel: continuam abertos ao voltar de outra tela. */
+const painel = memoria<{ abertos: string[] }>({ abertos: [] });
+export const useAbertos = () => painel.usar().abertos;
+export const abrirCurso = (id: string, sim: boolean) => painel.mudar((m) => (m.abertos.includes(id) === sim ? m : { abertos: sim ? [...m.abertos, id] : m.abertos.filter((x) => x !== id) }));
 const quadro = memoria<Filtro>({ curso: "", turno: "N", ver: "turmas" });
 export const filtrar = quadro.mudar, useFiltro = quadro.usar;
 export function irPara(f: Partial<Filtro>, turma?: string) {
