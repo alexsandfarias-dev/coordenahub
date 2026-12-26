@@ -6,6 +6,8 @@ const REPOSITORIO = "https://github.com/alexsandfarias-dev/coordenahub";
 const DUVIDAS: [string, string][] = [
   ["Por onde eu começo?", "Pela etapa em destaque no Painel. Ao concluir uma, a próxima fica em destaque."],
   ["Gerar a distribuição muda o que eu já fiz?", "Não. O sistema só completa aulas vazias e mostra uma prévia antes de gravar. Se não gostar, use Desfazer ou Ctrl+Z."],
+  ["Como envio o horário a cada professor?", "Em Professores, use Enviar horários. O sistema monta a imagem e a mensagem de cada um para o WhatsApp, e avisa se o horário mudar depois do envio."],
+  ["Onde encontro o mapa de turmas?", "Em Relatórios, na aba Mapa de turmas. Sai uma folha por curso e turno, para imprimir ou abrir no Excel."],
   ["Posso testar outra distribuição sem perder a atual?", "Sim. Em Distribuição, na parte Versões, guarde a atual e mude o que quiser. A tabela compara as duas, e você volta à anterior quando quiser."],
   ["Onde ficam os dados?", SERVIDOR ? `${NUVEM ? "Na nuvem" : "No servidor"}, e são os mesmos para todos os coordenadores. O que um muda aparece para os outros em segundos.` : "Só neste navegador. Se ele for limpo, tudo se perde. Baixe o backup em Arquivos sempre que avançar no trabalho."],
   SERVIDOR ? ["Quem mudou uma aula?", "O Painel mostra as últimas alterações. Em Ver todas, o histórico traz quem mudou o quê e quando."] : ["Como envio meu trabalho a outro coordenador?", "Em Arquivos, baixe o Backup completo e envie o arquivo. Quem recebe importa no mesmo lugar, e os dados dele são substituídos pelos seus."],

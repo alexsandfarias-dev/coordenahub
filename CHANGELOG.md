@@ -1,5 +1,17 @@
 # Versões
 
+## 0.21.0 (26/12/2026)
+
+- Mapa de turmas automático, em Relatórios: uma folha por curso e turno, com disciplina, professor e sala em cada dia. Sai em PDF deitado e em Excel, com uma aba por folha.
+- Horários dos professores para imprimir, um por um ou todos de uma vez, também em Excel.
+- Quadro de horários de cada professor, em imagem e mensagem prontas para o WhatsApp. O sistema mostra quem já recebeu e avisa quando o horário mudou depois do envio.
+
+## 0.20.0 (26/12/2026)
+
+- O menu lateral pode ser recolhido no computador: ficam só os ícones, e o quadro ganha espaço. A escolha fica guardada no navegador.
+- O link do sistema mostra capa, nome e descrição ao ser enviado no WhatsApp.
+- Repositório com apresentação nova, imagens das telas e documentação técnica separada em `docs/`.
+
 ## 0.19.0 (26/12/2026)
 
 - Painel reorganizado: topo menor, etapas lado a lado e, logo abaixo, o que pede decisão (aulas sem professor, conflitos, carga acima do limite e professores sem dias informados).

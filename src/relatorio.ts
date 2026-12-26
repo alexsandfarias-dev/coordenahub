@@ -19,7 +19,7 @@ export const filtrarAulas = (aulas: AulaCheia[], f: FiltroRelatorio) => aulas.fi
 /** Horas que entram na carga: turma que assiste junto não repete, e só contam as modalidades marcadas. */
 export const horasNaCarga = (d: Dados, aulas: AulaCheia[]) => aulas.reduce((s, a) => s + (a.junto || !d.contam.includes(a.disc.modalidade) ? 0 : a.horas), 0);
 
-export type Visao = "professor" | "disciplina" | "turma" | "semana" | "resumo";
+export type Visao = "professor" | "disciplina" | "turma" | "mapa" | "horarios" | "semana" | "resumo";
 export interface Grupo { id: string; nome: string; aulas: AulaCheia[]; pendente?: boolean }
 
 export function agrupar(aulas: AulaCheia[], por: "professor" | "disciplina" | "turma"): Grupo[] {

@@ -10,8 +10,9 @@ import { NUVEM } from "../servidor";
 import { Horarios } from "../ui/Horarios";
 import { Barra, Cabecalho, Gaveta, Pergunta } from "../ui/pecas";
 import { Envios } from "./Envios";
+import { Quadros } from "./Quadros";
 import { TabelaProfessores } from "./TabelaProfessores";
-import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verEnvios, verTabela, type Pendencia } from "./filtro";
+import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verEnvios, verQuadros, verTabela, type Pendencia } from "./filtro";
 
 export function Professores() {
   const { dados, pessoa } = useLoja();
@@ -19,7 +20,7 @@ export function Professores() {
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<"nome" | "mais" | "menos">("nome");
   const [aberto, setAberto] = useState<string | null>(null);
-  const { mostrar, tabela, envios } = useProfessores();
+  const { mostrar, tabela, envios, quadros } = useProfessores();
   const falta: Record<Exclude<Pendencia, "">, (p: Professor) => boolean> = { disciplina: (p) => !p.disciplinas.length, disponibilidade: (p) => !p.disponibilidade.length, acima: (p) => !!an.cargas.get(p.id)!.alerta };
   const abas: [Pendencia, string][] = [["", "Todos"], ["disciplina", "Sem disciplina"], ["disponibilidade", "Sem disponibilidade"], ["acima", "Acima do limite"]];
   const b = semAcento(busca);
@@ -28,6 +29,7 @@ export function Professores() {
     <div className="pagina">
       <Cabecalho titulo="Professores" sub="Disciplinas, limite de horas, dias livres e regras de cada um. Clique no nome para editar.">
         {NUVEM && pessoa?.edita && dados.professores.length > 0 && <button type="button" className="botao" onClick={() => verEnvios(true)}>Enviar formulário</button>}
+        {dados.aulas.some((a) => a.professorId) && <button type="button" className="botao" onClick={() => verQuadros("")}>Enviar horários</button>}
         <button type="button" className="botao" aria-pressed={tabela} onClick={() => verTabela(!tabela)}>{tabela ? "Voltar à lista" : "Editar todos"}</button>
         {!tabela && <select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select>}
         <input type="search" className="campo sm:w-60" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -43,6 +45,7 @@ export function Professores() {
       {dados.professores.length > 0 && <fieldset className="mt-8"><legend className="font-semibold">O que conta na carga do professor</legend><div className="mt-2 flex flex-wrap gap-x-6">{CONTAVEIS.map((m) => (
         <label key={m} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={dados.contam.includes(m)} onChange={() => { const sim = dados.contam.includes(m); mudar(`${MODALIDADES[m]} ${sim ? "não conta mais" : "passou a contar"} na carga.`, { ...dados, contam: sim ? dados.contam.filter((x) => x !== m) : [...dados.contam, m] }); }} />{MODALIDADES[m]}</label>))}</div></fieldset>}
       </div>
+      {quadros !== null && !aberto && <Quadros id={quadros} fechar={() => verQuadros(null)} />}
       {envios && !aberto && <Envios abrirProfessor={setAberto} fechar={() => verEnvios(false)} />}
       {aberto && <FichaProfessor id={aberto} fechar={() => setAberto(null)} />}
     </div>
@@ -94,6 +97,7 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
         {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
         <button className="botao botao-forte">Salvar</button>
       </form>
+      {!!carga?.aulas.length && <button type="button" className="botao mt-5 mr-5" onClick={() => { fechar(); verQuadros(id); location.hash = "professores"; }}>Enviar quadro de horários</button>}
       {original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id, curso: TODOS }); }}>Ver a semana no relatório</button>}
       {!!carga?.aulas.length && <section className="mt-8"><h3 className="mb-1 text-lg font-bold">Aulas em {dados.semestre}</h3><ul className="divide-y divide-linha">{carga.aulas.map((a) => <li key={a.aula.id} className="py-2"><span className="font-semibold">{a.disc.nome}</span><br /><span className="text-suave">{a.codigo}, {a.aula.dia ? DIAS[a.aula.dia - 1].nome : "sem dia"}, {horas(a.horas)}</span></li>)}</ul></section>}
       {original && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir professor</button></div>}

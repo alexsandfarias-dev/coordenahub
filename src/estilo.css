@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.escuro, .escuro *));
+/* Menu lateral recolhido: só os ícones, e só no computador. */
+@custom-variant curto { @media (width >= 64rem) { &:where([data-menu="curto"] *) { @slot; } } }
 
 :root {
   color-scheme: light;
@@ -52,6 +54,9 @@
 }
 @media print {
   @page { margin: 14mm; }
+  @page deitada { size: A4 landscape; margin: 9mm; }
+  .deitada { page: deitada; }
+  .folha-mapa + .folha-mapa { break-before: page; }
   :root, .escuro { --pagina: #fff; --fundo: #fff; --plano: #fff; --cartao: #fff; --tinta: #000; --suave: #444; --linha: #bbb; --erro-claro: #fff; --erro: #a00; }
   .pagina { padding: 0; max-width: none; } .folha { border: 0; padding: 0; }
   body { font-size: 12px; print-color-adjust: exact; }

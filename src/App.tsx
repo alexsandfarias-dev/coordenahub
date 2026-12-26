@@ -27,7 +27,9 @@ type Tela = (typeof TELAS)[number]["id"] | "como-usar";
 const daUrl = (): Tela => location.hash === "#como-usar" || location.hash === "#duvidas" ? "como-usar" : TELAS.find((t) => t.id === location.hash.slice(1))?.id ?? "painel";
 
 /** Só o ícone no celular; ícone e nome no menu lateral. */
-const ACAO = "botao px-3 lg:justify-start lg:gap-3 lg:border-transparent lg:bg-transparent lg:text-suave lg:hover:border-transparent lg:hover:bg-plano lg:hover:text-tinta";
+const ACAO = "botao px-3 lg:justify-start lg:gap-3 lg:border-transparent lg:bg-transparent lg:text-suave lg:hover:border-transparent lg:hover:bg-plano lg:hover:text-tinta curto:justify-center";
+const MENU = "coordenahub:menu";
+const menuCurto = () => { try { return localStorage.getItem(MENU) === "curto"; } catch { return false; } };
 const Icone = ({ d, forte = false }: { d: string; forte?: boolean }) => <svg viewBox="0 0 24 24" className="size-6 shrink-0 lg:size-5" fill="none" stroke="currentColor" strokeWidth={forte ? 2.4 : 1.8} strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={d} /></svg>;
 
 export function App() {
@@ -42,6 +44,10 @@ export function App() {
   const [buscando, setBuscando] = useState(false);
   const [prof, setProf] = useState<string | null>(null);
   const [escuro, trocarTema] = useTema();
+  const [curto, setCurto] = useState(menuCurto);
+  const recolher = () => { setCurto(!curto); try { localStorage.setItem(MENU, curto ? "largo" : "curto"); } catch { /* vale só até fechar a página */ } };
+  /** Sem o texto ao lado, o nome aparece ao passar o mouse. */
+  const dica = (nome: string) => (curto ? nome : undefined);
   useEffect(() => { const f = () => { setTela(daUrl()); if (location.hash === "#duvidas") setTimeout(() => document.getElementById("duvidas")?.scrollIntoView()); else scrollTo(0, 0); }; if (location.hash === "#duvidas") f(); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   useEffect(() => { document.title = `${TELAS.find((t) => t.id === tela)?.nome ?? "Como usar"} | CoordenaHub`; }, [tela]);
   useEffect(() => {
@@ -53,21 +59,22 @@ export function App() {
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   }, []);
   return (
-    <div className="flex min-h-dvh flex-col pb-16 lg:pb-0 lg:pl-60 print:p-0">
-      <header className="flex items-center gap-2 bg-fundo px-4 py-3 lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:w-60 lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-y-auto lg:border-r lg:border-linha lg:bg-fundo lg:px-3 lg:py-5 print:hidden">
-        <a href="#painel" className="mr-auto flex items-center gap-2.5 text-xl font-extrabold tracking-tight lg:mr-0 lg:px-2 lg:pb-4"><span className="hidden sm:block"><Marca /></span><span className="leading-tight">CoordenaHub<span className="hidden text-[15px] font-normal tracking-normal text-suave lg:block">Semestre {dados.semestre}</span></span></a>
-        <button type="button" onClick={() => setBuscando(true)} aria-label="Buscar professor, turma ou disciplina" title="Ctrl+K" className="botao px-3 lg:mb-3 lg:justify-start lg:font-normal lg:text-suave"><Icone d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" /><span className="hidden lg:inline">Buscar</span><kbd className="ml-auto hidden font-sans text-[14px] lg:inline">Ctrl K</kbd></button>
+    <div data-menu={curto ? "curto" : "largo"} className={`flex min-h-dvh flex-col pb-16 motion-safe:transition-[padding] motion-safe:duration-200 lg:pb-0 print:min-h-0 print:p-0 ${curto ? "lg:pl-19" : "lg:pl-60"}`}>
+      <header className={`flex items-center gap-2 bg-fundo px-4 py-3 lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 motion-safe:transition-[width] motion-safe:duration-200 lg:overflow-x-hidden ${curto ? "lg:w-19" : "lg:w-60"} lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-y-auto lg:border-r lg:border-linha lg:bg-fundo lg:px-3 lg:py-5 print:hidden`}>
+        <a href="#painel" aria-label="CoordenaHub" className="mr-auto flex items-center gap-2.5 text-xl font-extrabold tracking-tight lg:mr-0 lg:px-2 lg:pb-4 curto:justify-center curto:px-0"><span className="hidden sm:block"><Marca /></span><span className="leading-tight curto:hidden">CoordenaHub<span className="hidden text-[15px] font-normal tracking-normal text-suave lg:block">Semestre {dados.semestre}</span></span></a>
+        <button type="button" onClick={() => setBuscando(true)} aria-label="Buscar professor, turma ou disciplina" title={curto ? "Buscar (Ctrl+K)" : "Ctrl+K"} className="botao px-3 lg:mb-3 lg:justify-start lg:font-normal lg:text-suave curto:justify-center"><Icone d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" /><span className="hidden lg:inline curto:hidden">Buscar</span><kbd className="ml-auto hidden font-sans text-[14px] lg:inline curto:hidden">Ctrl K</kbd></button>
         <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linha bg-fundo pb-[env(safe-area-inset-bottom)] print:hidden lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:pb-0">
           {TELAS.map((t) => (
-            <a key={t.id} data-guia={t.id === "cursos" ? undefined : t.id} href={`#${t.id}`} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-suave hover:text-tinta aria-[current]:text-tinta lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:hover:bg-plano lg:aria-[current]:bg-noite lg:aria-[current]:text-na-noite"><Icone d={t.icone} forte={tela === t.id} />{t.nome}</a>
+            <a key={t.id} data-guia={t.id === "cursos" ? undefined : t.id} href={`#${t.id}`} aria-label={t.nome} title={dica(t.nome)} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-suave hover:text-tinta aria-[current]:text-tinta lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:hover:bg-plano lg:aria-[current]:bg-noite lg:aria-[current]:text-na-noite curto:justify-center"><Icone d={t.icone} forte={tela === t.id} /><span className="curto:hidden">{t.nome}</span></a>
           ))}
         </nav>
         <Andamento />
         <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-1 lg:pt-3">
-          <a href="#como-usar" aria-current={tela === "como-usar" ? "page" : undefined} className={`${ACAO} hidden lg:inline-flex lg:aria-[current]:bg-noite lg:aria-[current]:text-na-noite`}><Icone d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" />Como usar</a>
-          <button type="button" className={ACAO} data-guia="arquivos" onClick={() => setArquivos(true)} aria-label="Arquivos"><Icone d="M4 6h6l2 2h8v11H4z" /><span className="hidden lg:inline">Arquivos</span></button>
-          <button type="button" className={ACAO} onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"}><Icone d={escuro ? "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4" : "M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"} /><span className="hidden lg:inline">{escuro ? "Modo claro" : "Modo escuro"}</span></button>
-          {pessoa && <button type="button" className={ACAO} onClick={() => setConta(true)} aria-label={`Conta de ${pessoa.nome}`}><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-manha text-[14px] font-bold text-na-manha">{pessoa.nome[0].toUpperCase()}</span><span className="hidden truncate lg:inline">{pessoa.nome}</span></button>}
+          <a href="#como-usar" aria-label="Como usar" title={dica("Como usar")} aria-current={tela === "como-usar" ? "page" : undefined} className={`${ACAO} hidden lg:inline-flex lg:aria-[current]:bg-noite lg:aria-[current]:text-na-noite`}><Icone d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /><span className="curto:hidden">Como usar</span></a>
+          <button type="button" className={ACAO} data-guia="arquivos" onClick={() => setArquivos(true)} aria-label="Arquivos" title={dica("Arquivos")}><Icone d="M4 6h6l2 2h8v11H4z" /><span className="hidden lg:inline curto:hidden">Arquivos</span></button>
+          <button type="button" className={ACAO} onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"} title={dica(escuro ? "Modo claro" : "Modo escuro")}><Icone d={escuro ? "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4" : "M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"} /><span className="hidden lg:inline curto:hidden">{escuro ? "Modo claro" : "Modo escuro"}</span></button>
+          {pessoa && <button type="button" className={ACAO} onClick={() => setConta(true)} aria-label={`Conta de ${pessoa.nome}`} title={dica(pessoa.nome)}><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-manha text-[14px] font-bold text-na-manha">{pessoa.nome[0].toUpperCase()}</span><span className="hidden truncate lg:inline curto:hidden">{pessoa.nome}</span></button>}
+          <button type="button" className={`${ACAO} hidden lg:inline-flex`} onClick={recolher} aria-expanded={!curto} aria-label={curto ? "Expandir o menu" : "Recolher o menu"} title={dica("Expandir o menu")}><Icone d={curto ? "M6 6l6 6-6 6M13 6l6 6-6 6" : "M18 6l-6 6 6 6M11 6l-6 6 6 6"} /><span className="curto:hidden">Recolher menu</span></button>
         </div>
       </header>
       {!salva && <p role="alert" className="bg-erro-claro px-4 py-3 text-center text-erro">Este navegador não está guardando os dados. Baixe um backup em Arquivos antes de fechar a página.</p>}
@@ -95,13 +102,13 @@ function Andamento() {
     const l = dados.aulas.filter((a) => meus.tem(turmas.get(a.turmaId) ?? ""));
     return { com: l.filter((a) => (a.juntoDe ? prof.get(a.juntoDe) : a.professorId)).length, total: l.length };
   }, [dados, meus.cursos]);
-  return <a href="#painel" className="mt-auto hidden rounded-lg px-3 py-2 hover:bg-plano lg:block" hidden={!total}><span className="text-[15px] text-suave"><strong className="text-tinta">{com}</strong> de {total} com professor</span><span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linha"><span className="block h-full rounded-full bg-noite dark:bg-manha" style={{ width: `${(com / (total || 1)) * 100}%` }} /></span>{SERVIDOR && <span className="mt-1.5 block text-[14px] text-suave">{espera ? "Aguardando conexão" : "Tudo salvo"}</span>}</a>;
+  return <a href="#painel" aria-label={`${com} de ${total} aulas com professor`} title={`${com} de ${total} aulas com professor`} className="mt-auto hidden rounded-lg px-3 py-2 hover:bg-plano lg:block curto:px-1.5" hidden={!total}><span aria-hidden className="hidden text-center text-[14px] font-semibold curto:block">{Math.floor((com / (total || 1)) * 100)}%</span><span className="text-[15px] text-suave curto:hidden"><strong className="text-tinta">{com}</strong> de {total} com professor</span><span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linha"><span className="block h-full rounded-full bg-noite dark:bg-manha" style={{ width: `${(com / (total || 1)) * 100}%` }} /></span>{SERVIDOR && <span className="mt-1.5 block text-[14px] text-suave curto:hidden">{espera ? "Aguardando conexão" : "Tudo salvo"}</span>}</a>;
 }
 
 /** Popover nativo: fica acima da gaveta aberta. */
 function Aviso({ texto, desfaz }: { texto: string; desfaz: boolean }) {
   return (
-    <div popover="manual" ref={(e) => { if (e && !e.matches(":popover-open")) e.showPopover(); }} className="fixed inset-x-4 top-auto bottom-44 mx-auto lg:left-64 my-0 w-fit max-w-[calc(100vw-32px)] rounded-xl bg-tinta text-fundo lg:bottom-24">
+    <div popover="manual" ref={(e) => { if (e && !e.matches(":popover-open")) e.showPopover(); }} className="fixed inset-x-4 top-auto bottom-44 mx-auto my-0 lg:left-64 w-fit max-w-[calc(100vw-32px)] rounded-xl bg-tinta text-fundo lg:bottom-24">
       <div className="flex items-center gap-4 py-2 pr-2 pl-5"><span className="py-2">{texto}</span>
         {desfaz && <button type="button" className="min-h-11 rounded-lg px-3 font-bold underline underline-offset-4" onClick={desfazer}>Desfazer</button>}
         <button type="button" className="min-h-11 min-w-11 rounded-lg" aria-label="Dispensar aviso" onClick={fecharAviso}>✕</button></div>

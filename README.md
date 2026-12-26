@@ -1,89 +1,87 @@
-# CoordenaHub
+<p align="center">
+  <a href="https://alexsandfarias-dev.github.io/coordenahub/"><img src="public/capa.png" alt="CoordenaHub: distribuição da carga horária docente" width="820"></a>
+</p>
 
-Distribuição da carga horária dos cursos de computação. React, TypeScript, Vite e Tailwind CSS.
+<p align="center">
+  <a href="https://github.com/alexsandfarias-dev/coordenahub/actions/workflows/publicar.yml"><img src="https://github.com/alexsandfarias-dev/coordenahub/actions/workflows/publicar.yml/badge.svg" alt="Situação da publicação"></a>
+  <img src="https://img.shields.io/github/package-json/v/alexsandfarias-dev/coordenahub?label=vers%C3%A3o&color=24306b" alt="Versão">
+  <img src="https://img.shields.io/badge/React_19-TypeScript-24306b" alt="React 19 e TypeScript">
+  <img src="https://img.shields.io/badge/Firebase-Firestore-ffcf40" alt="Firebase e Firestore">
+</p>
 
-Há duas formas de usar, com as mesmas telas:
+<p align="center">
+  <a href="https://alexsandfarias-dev.github.io/coordenahub/"><strong>Abrir o sistema</strong></a> &nbsp;|&nbsp;
+  <a href="CHANGELOG.md">Novidades</a> &nbsp;|&nbsp;
+  <a href="docs/DESENVOLVIMENTO.md">Documentação técnica</a>
+</p>
 
-- **Na nuvem**, pelo GitHub Pages com Firebase: login com a conta Google da Fametro e os mesmos dados para todos. Veja [Firebase](#firebase). Com `CONFIG = null` em `src/firebase.ts`, volta a guardar só no navegador, sem login.
-- **Com servidor próprio**: Django e PostgreSQL. Não está em uso. Veja [Servidor](#servidor).
- Abre com os professores e as turmas de 2027.1; as grades são as publicadas no site da faculdade, e a de Ciência da Computação é a matriz de 2025. Turmas que entraram até 2024.2 usam as matrizes antigas da coordenação.
+O **CoordenaHub** ajuda a coordenação dos cursos de computação da Fametro a decidir quem leciona cada disciplina, em que dia e em que turno. Ele substitui planilhas separadas por um único lugar, atualizado em tempo real para todos os coordenadores.
 
-**O repositório é público.** Os nomes e as disciplinas dos professores em `src/fametro.ts` foram incluídos com autorização. Não acrescente horários, limites, contatos ou outros dados pessoais. Guarde backups e planilhas em `dados-locais/`, que o Git ignora, e importe pela tela Arquivos: os dados ficam só no navegador de quem importou.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/painel-escuro.png">
+  <img src="docs/imagens/painel.png" alt="Painel com as etapas do planejamento, as aulas sem professor e os conflitos">
+</picture>
 
-## Rodar
+## O que o sistema faz
 
-```
-npm install
-npm run dev
-```
+- **Distribui as aulas** entre professores que já lecionam a disciplina e mostra uma prévia antes de gravar.
+- **Avisa conflitos** de professor, turma e sala no mesmo horário.
+- **Respeita a carga máxima** de 15 h por turno e 30 h por semana.
+- **Coleta a disponibilidade** por um link individual, que o professor responde pelo celular, sem login.
+- **Compara versões** da distribuição antes da decisão final.
+- **Monta o mapa de turmas** por curso e turno, em PDF e Excel.
+- **Envia o quadro de horários** de cada professor em imagem, pronta para o WhatsApp.
+- **Gera relatórios** por professor, disciplina, turma, sala e semana, em PDF e planilha.
+- **Registra o histórico** de quem alterou o quê, com opção de desfazer.
 
-`npm test` roda os testes e `npm run build` gera a pasta `dist`.
+Atende Análise e Desenvolvimento de Sistemas, Ciência da Computação, Engenharia de Computação, Engenharia de Software e Sistemas de Informação.
 
-## Publicar no GitHub Pages
+## Telas
 
-1. No repositório, abra Settings → Pages e, em Source, escolha **GitHub Actions**.
-2. Envie para a branch `main`. O fluxo `.github/workflows/publicar.yml` testa, monta e publica.
+**Distribuição:** a semana de cada turma, com os conflitos em vermelho. No computador, basta arrastar a aula para mudar o dia.
 
-O endereço será `https://<conta>.github.io/<repositório>/`. O projeto usa caminhos relativos e funciona em qualquer conta.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/distribuicao-escuro.png">
+  <img src="docs/imagens/distribuicao.png" alt="Quadro semanal das turmas, com as aulas em cores e os conflitos em vermelho">
+</picture>
 
-## Firebase
+**Formulário do professor:** dias, turnos e disciplinas. A resposta entra sozinha no cadastro.
 
-- `src/firebase.ts`: identificação do projeto. É pública; a proteção está nas regras. Nunca inclua chave de conta de serviço.
-- `firestore.rules`: quem lê e grava o quê. Ao mudar, publique no console, em Firestore Database, Regras.
-- `src/formulario.ts`, `src/telas/Formulario.tsx`: formulário do professor, aberto por link individual e sem login. Os links ficam em `convites` e as respostas em `respostas`; só a coordenação as lê e as leva ao cadastro.
-- `src/banco.ts`: conflitos, fila e formato dos dados, sem depender do Firebase. `src/googleFirebase.ts` é a única parte que o conhece.
+<p align="center"><img src="docs/imagens/formulario.png" alt="Formulário de disponibilidade no celular" width="300"></p>
 
-Pessoas autorizadas ficam na coleção `pessoas`: o ID é o e-mail, com `nome` e `papel` (`ADMIN`, `COORD` ou `LEITURA`). O primeiro administrador é criado no console; os outros, dentro do sistema. O plano gratuito não faz backup: baixe um em Arquivos de vez em quando.
+<sub>Os professores que aparecem nas imagens são fictícios.</sub>
 
-Para ver as telas com um banco simulado: `VITE_BANCO=memoria npm run dev`.
+## Tecnologias
 
-## Servidor
-
-Django 5.2 e PostgreSQL. Precisa do Docker (no Windows, Docker Desktop).
-
-1. Copie `.env.example` para `.env` e preencha `SECRET_KEY` e `POSTGRES_PASSWORD`.
-2. Suba e crie os acessos. Cada senha provisória aparece uma única vez e é trocada no primeiro acesso.
-
-```
-docker compose up -d --build
-docker compose exec web python manage.py criar_acesso alexsand Alexsand --papel ADMIN
-docker compose exec web python manage.py criar_acesso aline Aline
-docker compose exec web python manage.py criar_acesso matheus Matheus
-docker compose exec web python manage.py criar_acesso messias Messias
-```
-
-3. Abra http://localhost:8000. O administrador escolhe entre carregar os professores e turmas iniciais ou importar, em Arquivos, o backup feito no GitHub Pages.
-
-Repetir `criar_acesso` gera uma senha nova. O papel `LEITURA` só consulta.
-
-Backup do banco (no PowerShell, rode dentro de `cmd /c "..."`):
-
-```
-docker compose exec -T banco pg_dump -U coordenahub -Fc coordenahub > backup.dump
-```
-
-Para desenvolver sem Docker: PostgreSQL local, `DEBUG=1` no `.env`, `pip install -r servidor/requirements.txt`, `npm run build:servidor` e, em `servidor/`, `python manage.py migrate` e `python manage.py runserver`. Testes: `python manage.py test testes`.
-
-Fora do seu computador, use sempre HTTPS.
-
-## Versões
-
-Cada versão tem número em `package.json`, registro em `CHANGELOG.md` e uma tag no Git (`v0.2.0`). O número aparece no fim da tela Arquivos.
-
-## Como está organizado
-
-| Arquivo | O que faz |
+| Parte | Tecnologia |
 |---|---|
-| `src/regras.ts` | Conflitos, carga, sugestões e preenchimento automático (funções puras) |
-| `src/acoes.ts` | Alterações dos dados |
-| `src/arquivos.ts` | Importação, exportação e validação |
-| `src/relatorio.ts` | Filtros e agrupamentos dos relatórios |
-| `src/loja.ts` | Estado, LocalStorage e desfazer |
-| `src/exemplo.ts`, `src/fametro.ts`, `src/grades.ts` | Dados iniciais |
-| `src/telas/` | Painel, Distribuição, Relatórios, Professores, Cursos e Arquivos |
+| Interface | React 19, TypeScript, Tailwind CSS 4 e Vite |
+| Dados e acesso | Firebase Authentication (conta Google institucional) e Cloud Firestore |
+| Validação e testes | Zod e Vitest |
+| Publicação | GitHub Actions e GitHub Pages |
 
-## Limites desta versão
+## Rodar no computador
 
-- No GitHub Pages, os dados não são compartilhados: cada pessoa vê os do próprio navegador. A troca é pelo backup, e importar substitui tudo.
-- No GitHub Pages, não há login nem histórico de quem alterou.
-- Há um semestre só, 2027.1.
+É preciso ter o [Node.js](https://nodejs.org) 22 ou mais recente.
+
+```
+git clone https://github.com/alexsandfarias-dev/coordenahub.git
+cd coordenahub
+npm install
+VITE_BANCO=memoria npm run dev
+```
+
+A última linha usa um banco simulado, que não toca nos dados reais. No PowerShell, escreva `$env:VITE_BANCO="memoria"; npm run dev`.
+
+Mais detalhes em [Desenvolvimento](docs/DESENVOLVIMENTO.md), [Firebase](docs/FIREBASE.md) e [Servidor próprio](docs/SERVIDOR.md).
+
+## Privacidade e segurança
+
+- Só entram pessoas autorizadas, com a conta institucional da Fametro. O sistema não vê nem guarda senhas.
+- Horários, limites e respostas dos professores ficam no banco de dados, protegidos por [regras de acesso](firestore.rules), e nunca neste repositório.
+- Os nomes e as disciplinas em `src/fametro.ts` foram incluídos com autorização. Não acrescente contatos, horários ou outros dados pessoais.
+- Backups e planilhas ficam em `dados-locais/`, que o Git ignora.
+
+---
+
+<p align="center">dev responsável: <strong>Alexsand Farias</strong></p>

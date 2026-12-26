@@ -1,18 +1,22 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { csvAulas } from "../arquivos";
 import { useLoja } from "../loja";
+import { detalhe, montarMapa, planilhaDoMapa, planilhaDosHorarios } from "../mapa";
+import { quadroDe, type ItemQuadro, type Quadro } from "../quadro";
 import { useMeus } from "../meus";
 import { analisar, chave, horas, limiteDe, nomeSala, type AulaCheia, type Analise } from "../regras";
 import { SEM_FILTRO, SEM_SALA, SITUACOES, agrupar, disciplinasDasAulas, filtrarAulas, horasNaCarga, resumir, type FiltroRelatorio, type Grupo, type Visao } from "../relatorio";
 import { DIAS, MODALIDADES, TURNOS } from "../tipos";
 import { PREVIA, entregar } from "../ui/entregar";
+import { gerarXlsx } from "../xlsxSaida";
+import { tom } from "../ui/tom";
 import { Barra, Cabecalho } from "../ui/pecas";
 import { FichaAula } from "./FichaAula";
 import { TODOS, mudarRelatorio, useRelatorio } from "./filtro";
 
 const VISOES: { id: Visao; nome: string; titulo: string }[] = [
   { id: "professor", nome: "Professor", titulo: "Aulas por professor" }, { id: "disciplina", nome: "Disciplina", titulo: "Aulas por disciplina" },
-  { id: "turma", nome: "Turma", titulo: "Aulas por turma" }, { id: "semana", nome: "Semana", titulo: "Aulas na semana" }, { id: "resumo", nome: "Resumo", titulo: "Resumo por curso" },
+  { id: "turma", nome: "Turma", titulo: "Aulas por turma" }, { id: "mapa", nome: "Mapa de turmas", titulo: "Mapa de turmas" }, { id: "horarios", nome: "Horários dos professores", titulo: "Horários dos professores" }, { id: "semana", nome: "Semana", titulo: "Aulas na semana" }, { id: "resumo", nome: "Resumo", titulo: "Resumo por curso" },
 ];
 
 export function Relatorios() {
@@ -42,10 +46,17 @@ export function Relatorios() {
   const professor = f.professor ? dados.professores.find((p) => p.id === f.professor) : undefined;
   const titulo = VISOES.find((v) => v.id === visao)!.titulo;
 
+  const mapa = visao === "mapa", horarios = visao === "horarios", folhas = mapa || horarios;
+  // O papel deitado vale para o documento inteiro: em só uma parte, sobraria uma página em branco.
+  useEffect(() => { document.body.classList.toggle("deitada", folhas); return () => document.body.classList.remove("deitada"); }, [folhas]);
+  // Os filtros escolhem os professores; o quadro de cada um traz sempre todas as aulas dele.
+  const quadros = horarios ? [...new Set(aulas.flatMap((a) => a.prof?.id ?? []))].flatMap((id) => quadroDe(dados, an, id) ?? []).sort((a, b) => a.nome.localeCompare(b.nome)) : [];
+  const excel = () => entregar(`${mapa ? "mapa-de-turmas" : "horarios-dos-professores"}-${dados.semestre}.xlsx`, gerarXlsx(mapa ? planilhaDoMapa(dados, montarMapa(dados, aulas)) : planilhaDosHorarios(dados, quadros)), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
   return (
     <div className="pagina">
-      <Cabecalho titulo={<><span className="print:hidden">Relatórios</span><span className="hidden print:inline">{titulo}, {dados.semestre}</span></>} sub="Confira a distribuição por professor, disciplina, turma ou sala, e leve para o papel ou para uma planilha.">
-        <button type="button" className="botao print:hidden" disabled={!aulas.length} onClick={() => entregar(`relatorio-${dados.semestre}.csv`, csvAulas(dados, aulas), "text/csv")}>{PREVIA ? "Copiar planilha" : "Baixar planilha"}</button>
+      <Cabecalho titulo={<><span className="print:hidden">Relatórios</span>{!folhas && <span className="hidden print:inline">{titulo}, {dados.semestre}</span>}</>} sub="Confira a distribuição por professor, disciplina, turma ou sala, e leve para o papel ou para uma planilha.">
+        <button type="button" className="botao print:hidden" disabled={!aulas.length} onClick={() => folhas && !PREVIA ? excel() : entregar(`relatorio-${dados.semestre}.csv`, csvAulas(dados, aulas), "text/csv")}>{PREVIA ? "Copiar planilha" : folhas ? "Baixar Excel" : "Baixar planilha"}</button>
         {!PREVIA && <button type="button" className="botao botao-forte print:hidden" disabled={!aulas.length} onClick={() => print()}>Imprimir ou PDF</button>}</Cabecalho>
       <div className="folha">
 
@@ -58,13 +69,13 @@ export function Relatorios() {
             <option value="">{x.todos}</option>{x.opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</select></label>))}</div>
       {ativos.length > 0 && <><div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">{ativos.map((a) => <button key={a.campo} type="button" className="min-h-10 rounded-lg bg-plano px-3 font-semibold hover:line-through" aria-label={`Retirar filtro ${a.nome}`} onClick={() => por({ [a.campo]: "" })}>{a.nome} <span aria-hidden className="text-suave">✕</span></button>)}
         <button type="button" className="elo min-h-10 px-2" onClick={() => mudarRelatorio({ f: SEM_FILTRO })}>Limpar filtros</button></div></>}
-      {(ativos.length > 0 || meus.filtra) && <p className="mb-3 hidden print:block">Filtros: {[...ativos.map((a) => a.nome), ...(meus.filtra && !f.curso ? meus.cursos.map((c) => c.nome) : [])].join(", ")}</p>}
+      {(ativos.length > 0 || meus.filtra) && <p className={`mb-3 hidden ${folhas ? "" : "print:block"}`}>Filtros: {[...ativos.map((a) => a.nome), ...(meus.filtra && !f.curso ? meus.cursos.map((c) => c.nome) : [])].join(", ")}</p>}
 
-      <dl aria-live="polite" className="mb-7 flex flex-wrap gap-x-9 gap-y-3 rounded-xl bg-plano px-5 py-4 print:bg-transparent print:px-0">{fatos.map(([n, t]) => <div key={t} className="flex flex-col-reverse"><dt className="text-suave">{t}</dt><dd className={`text-2xl leading-tight font-bold ${t === "em conflito" && n ? "text-erro" : ""}`}>{n}</dd></div>)}</dl>
+      <dl aria-live="polite" className={`mb-7 flex flex-wrap gap-x-9 gap-y-3 rounded-xl bg-plano px-5 py-4 print:bg-transparent print:px-0 ${folhas ? "print:hidden" : ""}`}>{fatos.map(([n, t]) => <div key={t} className="flex flex-col-reverse"><dt className="text-suave">{t}</dt><dd className={`text-2xl leading-tight font-bold ${t === "em conflito" && n ? "text-erro" : ""}`}>{n}</dd></div>)}</dl>
 
-      {professor && <p className="mb-6 max-w-[90ch]"><strong>{professor.nome}</strong> {professor.disciplinas.length ? `já lecionou ${professor.disciplinas.join(", ")}.` : "ainda não tem disciplinas no cadastro."} Limite de {horas(limiteDe(professor))} por semana.</p>}
+      {professor && !folhas && <p className="mb-6 max-w-[90ch]"><strong>{professor.nome}</strong> {professor.disciplinas.length ? `já lecionou ${professor.disciplinas.join(", ")}.` : "ainda não tem disciplinas no cadastro."} Limite de {horas(limiteDe(professor))} por semana.</p>}
       {!aulas.length ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{professor && !an.cargas.get(professor.id)?.aulas.length ? `${professor.nome} ainda não tem aulas em ${dados.semestre}` : "Nenhuma aula com esses filtros"}</h2><p className="mt-1 text-suave">{professor ? "Atribua as aulas em Distribuição ou retire o filtro de professor." : "Retire um dos filtros para ver mais aulas."}</p></div>
-        : visao === "resumo" ? <Resumo aulas={aulas} parcial={aulas.length < an.aulas.length} /> : visao === "semana" ? <Semana aulas={aulas} abrir={setAula} />
+        : visao === "resumo" ? <Resumo aulas={aulas} parcial={aulas.length < an.aulas.length} /> : visao === "mapa" ? <Mapa aulas={aulas} abrir={setAula} /> : horarios ? <Horarios quadros={quadros} /> : visao === "semana" ? <Semana aulas={aulas} abrir={setAula} />
         : <div className="grid gap-9 print:gap-5">{agrupar(aulas, visao).map((g) => <Bloco key={g.id || "sem"} g={g} visao={visao} cargas={an.cargas} abrir={setAula} />)}</div>}
       </div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
@@ -97,6 +108,35 @@ function Bloco({ g, visao, cargas, abrir }: { cargas: Analise["cargas"]; g: Grup
   );
 }
 const LARGURA: Record<string, string> = { Disciplina: "", Turma: "w-[23%]", Turno: "w-[100px]", Dia: "w-[110px]", Sala: "w-[130px]", Horas: "w-[160px]", Professor: "w-[26%]" };
+
+/** Uma folha por curso e turno. Impressa, cada uma começa em página nova, com o papel deitado. */
+function Mapa({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => void }) {
+  const { dados } = useLoja();
+  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} style={tom(a.disc.nome)} className={`w-full rounded-md border px-2 py-1.5 text-left text-[14px] leading-tight hover:border-tinta print:px-1.5 print:py-1 print:text-[11px] ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "cor" : "border-dashed border-suave"}`}><span className="block font-semibold hyphens-auto">{a.disc.nome}</span><span className="block text-suave">{detalhe(a)}</span></button>;
+  return (
+    <div className="grid grid-cols-1 gap-10 print:block">{montarMapa(dados, aulas).map((f) => { const semDia = f.linhas.some((l) => l.semDia.length); return (
+      <section key={f.id} className="folha-mapa"><h2 className="mb-2 text-xl font-bold print:text-base">{f.curso}, {f.turno === "M" ? "manhã" : "noite"}<span className="font-normal text-suave">, {dados.semestre}</span></h2>
+        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0 print:overflow-visible"><table className="w-full min-w-[980px] table-fixed border-collapse print:min-w-0"><thead><tr className={f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}><th scope="col" className="w-[112px] border border-linha p-2 text-left print:w-[100px] print:p-1">Turma</th>{DIAS.map((d) => <th key={d.n} scope="col" className="border border-linha p-2 print:p-1">{d.curto}</th>)}{semDia && <th scope="col" className="w-[17%] border border-linha p-2 print:p-1">Sem dia definido</th>}</tr></thead>
+          <tbody>{f.linhas.map((l) => <tr key={l.turma.id} className="break-inside-avoid align-top"><th scope="row" className="border border-linha p-2 text-left leading-tight print:p-1">{l.codigo}<span className="block font-normal text-suave">{l.turma.periodo}º período</span></th>{[...l.dias, ...(semDia ? [l.semDia] : [])].map((c, i) => <td key={i} className="border border-linha p-1 print:p-0.5"><div className="grid gap-1 print:gap-0.5">{c.map(cartao)}</div></td>)}</tr>)}</tbody></table></div></section>); })}</div>
+  );
+}
+
+/** O quadro de cada professor. Impresso, nenhum é cortado entre duas páginas. */
+function Horarios({ quadros }: { quadros: Quadro[] }) {
+  const [separados, setSeparados] = useState(false);
+  const itens = (l: ItemQuadro[]) => <div className="grid gap-1.5">{l.map((i, k) => <div key={k} style={tom(i.disciplina)} className="cor rounded-md border px-2 py-1.5 text-[14px] leading-tight print:px-1.5 print:py-1 print:text-[11.5px]"><span className="block font-semibold hyphens-auto">{i.disciplina}</span><span className="block text-suave">{[i.turmas.join(" e "), i.sala, i.tipo].filter(Boolean).join(", ")}</span></div>)}</div>;
+  if (!quadros.length) return <p>Nenhum professor nestas aulas ainda. Gere a distribuição ou retire um filtro.</p>;
+  return (
+    <>
+      {quadros.length > 1 && <label className="mb-5 flex min-h-11 cursor-pointer items-center gap-3 print:hidden"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={separados} onChange={(e) => setSeparados(e.target.checked)} />Imprimir um professor por página</label>}
+      <div className="grid grid-cols-1 gap-9 print:block">{quadros.map((q) => (
+        <section key={q.id} className={`break-inside-avoid print:mb-5 ${separados ? "folha-mapa" : ""}`}><div className="mb-2 flex flex-wrap items-baseline gap-x-4 print:mb-1"><h2 className="text-xl font-bold print:text-sm">{q.nome}</h2><p className="text-suave">{horas(q.horas)} por semana<span className="hidden print:inline">, {q.semestre}</span></p></div>
+          {q.turnos.length > 0 && <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0 print:overflow-visible"><table className="w-full min-w-[900px] table-fixed border-collapse print:min-w-0"><thead><tr className="bg-plano"><th scope="col" className="w-[86px] border border-linha p-2 text-left print:w-[56px] print:p-1">Turno</th>{DIAS.map((d) => <th key={d.n} scope="col" className="border border-linha p-2 print:p-1">{d.curto}</th>)}</tr></thead>
+            <tbody>{q.turnos.map((t) => <tr key={t.id} className="align-top"><th scope="row" className={`border border-linha p-2 text-left print:p-1 ${t.id === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>{t.nome}</th>{t.dias.map((l, i) => <td key={i} className="border border-linha p-1 print:p-0.5">{itens(l)}</td>)}</tr>)}</tbody></table></div>}
+          {q.semDia.length > 0 && <p className="mt-2 text-suave print:mt-1"><strong className="font-semibold text-tinta">Sem dia definido:</strong> {q.semDia.map((i) => `${i.disciplina} (${[i.turmas.join(" e "), i.tipo].filter(Boolean).join(", ")})`).join("; ")}</p>}</section>))}</div>
+    </>
+  );
+}
 
 function Semana({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => void }) {
   const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-[15px] leading-snug hover:border-tinta ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "border-linha bg-cartao" : "border-dashed border-suave"}`}>
