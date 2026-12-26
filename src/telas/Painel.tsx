@@ -4,22 +4,23 @@ import { useCorreio } from "../correio";
 import { situacoes } from "../formulario";
 import { dadosDoNavegador, mudar, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
-import { analisar, chave, codigoTurma, horas, limiteDe, planejar, semQuemLecione, type AulaCheia } from "../regras";
-import { NUVEM } from "../servidor";
+import { analisar, chave, codigoTurma, planejar, semQuemLecione, type AulaCheia } from "../regras";
+import { NUVEM, SERVIDOR } from "../servidor";
 import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra, Pergunta } from "../ui/pecas";
 import { Completar } from "./Completar";
 import { Etapas } from "./Etapas";
+import { Atividade } from "./Atividade";
+import { Equilibrio } from "./Equilibrio";
 import { FichaAula } from "./FichaAula";
 import { MeusCursos } from "./MeusCursos";
 import { PorDisciplina } from "./PorDisciplina";
 import { Seta } from "./Rodape";
-import { Versoes } from "./Versoes";
 import { FichaProfessor } from "./Professores";
 import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verEnvios, verTabela, type Pendencia } from "./filtro";
 
-export function Painel() {
+export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const { dados, semBackup, pessoa } = useLoja();
   const an = useMemo(() => analisar(dados), [dados]);
   const porTurma = useMemo(() => { const m = new Map<string, AulaCheia[]>(); for (const a of an.aulas) m.set(a.turma.id, [...(m.get(a.turma.id) ?? []), a]); return m; }, [an]);
@@ -34,13 +35,10 @@ export function Painel() {
   const meus = useMeus(dados.cursos), ids = meus.cursos.map((c) => c.id).join();
   const minhas = an.aulas.filter((a) => meus.tem(a.turma.cursoId));
   const feitas = minhas.filter((a) => a.prof).length, total = minhas.length;
-  // Professor é compartilhado: aparece aqui quem tem aula nos meus cursos, com as horas de todos.
-  const meuProf = (id: string) => !!an.cargas.get(id)?.aulas.some((a) => meus.tem(a.turma.cursoId));
   const conflitos = an.conflitos.filter((c) => c.cursos.some(meus.tem));
   // Calculado depois de desenhar a tela, para o Painel abrir na hora.
   const [plano, setPlano] = useState<{ feitas: number; propostas: number } | null>(null);
   useEffect(() => { const t = setTimeout(() => { const p = planejar(dados, (a) => meus.tem(a.turma.cursoId)); setPlano({ feitas: p.feitas, propostas: p.propostas.length }); }, 30); return () => clearTimeout(t); }, [dados, ids]);
-  const cargas = dados.professores.filter((p) => meuProf(p.id)).map((p) => ({ p, c: an.cargas.get(p.id)! })).sort((a, b) => b.c.horas - a.c.horas);
   const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; verTabela(m === "disponibilidade"); };
   const conta = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
   const semDisciplina = dados.professores.filter((p) => !p.disciplinas.length).length;
@@ -62,21 +60,29 @@ export function Painel() {
     { id: "escolher", nome: "Concluir as atribuições pendentes", texto: `${aulas(restam)} ${semProf ? "sem professor" : "sem dia"}.`, acao: "Escolher professores", ir: () => abrirRelatorio("disciplina", { situacao: semProf ? "sem" : "semdia" }) },
   ];
   const nTurmas = new Set(minhas.map((a) => a.turma.id)).size, nDisc = new Set(minhas.map((a) => chave(a.disc.nome))).size, rota = (h: string) => () => { location.hash = h; };
-  const numeros = [
-    { nome: nTurmas === 1 ? "turma" : "turmas", n: nTurmas, ir: () => irPara({}), icone: "M12 5 2 10l10 5 10-5zM6 12.5V17c2 2 10 2 12 0v-4.5" },
-    { nome: total === 1 ? "aula" : "aulas", n: total, ir: () => abrirRelatorio("turma"), icone: "M4 5h16v15H4zM4 10h16M9 10v10M15 10v10" },
-    { nome: nDisc === 1 ? "disciplina" : "disciplinas", n: nDisc, ir: rota("cursos"), icone: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" },
-    { nome: dados.professores.length === 1 ? "professor" : "professores", n: dados.professores.length, ir: rota("professores"), icone: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" },
-    { nome: dados.salas.length === 1 ? "sala" : "salas", n: dados.salas.length, ir: () => { filtrar({ ver: "salas" }); location.hash = "distribuicao"; }, icone: "M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+  const acima = dados.professores.filter((p) => an.cargas.get(p.id)!.alerta).length, faltam = total - feitas;
+  /** O que pede decisão, na ordem em que atrapalha. */
+  const decisoes = [
+    { n: faltam, um: "aula sem professor", varios: "aulas sem professor", zero: "Todas as aulas têm professor", ir: () => abrirRelatorio("disciplina", { situacao: "sem" }) },
+    { n: conflitos.length, um: "conflito de horário ou carga", varios: "conflitos de horário ou carga", zero: "Nenhum conflito", erro: true, ir: () => document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) },
+    { n: acima, um: "professor acima do limite", varios: "professores acima do limite", zero: "Ninguém acima do limite", erro: true, ir: verProfessores("acima") },
+    { n: semDias, um: "professor sem dias informados", varios: "professores sem dias informados", zero: "Todos informaram os dias", ir: verProfessores("disponibilidade") },
   ];
-  const correio = useCorreio(), envios = situacoes(dados, correio.convites, correio.respostas), enviados = envios.filter((x) => x.convite).length, responderam = envios.filter((x) => x.resposta).length;
+  const numeros = [
+    { nome: nTurmas === 1 ? "turma" : "turmas", n: nTurmas, ir: () => irPara({}) },
+    { nome: total === 1 ? "aula" : "aulas", n: total, ir: () => abrirRelatorio("turma") },
+    { nome: nDisc === 1 ? "disciplina" : "disciplinas", n: nDisc, ir: rota("cursos") },
+    { nome: dados.professores.length === 1 ? "professor" : "professores", n: dados.professores.length, ir: rota("professores") },
+    { nome: dados.salas.length === 1 ? "sala" : "salas", n: dados.salas.length, ir: () => { filtrar({ ver: "salas" }); location.hash = "distribuicao"; } },
+  ];
+  const correio = useCorreio(), envios = situacoes(dados, correio.convites, correio.respostas), enviados = envios.filter((x) => x.convite).length, responderam = envios.filter((x) => x.resposta).length, aEnviar = envios.filter((x) => x.situacao === "enviar").length;
+  const formulario = NUVEM && edita && dados.professores.length > 0;
   const abrirEnvios = () => { verEnvios(true); location.hash = "professores"; };
   const pendencias = [
-    ...(NUVEM && edita && enviados > responderam ? [{ titulo: `${responderam} de ${conta(enviados, "professor respondeu", "professores responderam")} ao formulário`, porque: "As respostas entram no cadastro assim que chegam.", acao: "Acompanhar", ir: abrirEnvios }] : []),
     ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
     ...(semBackup >= 10 ? [{ titulo: `${semBackup} alterações sem backup`, porque: "Se os dados do navegador forem limpos, elas se perdem.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
     ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem na distribuição automática.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
-    ...(semDias ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", ...(NUVEM && edita && !enviados ? { acao: "Enviar formulário", ir: abrirEnvios } : { acao: "Completar", ir: verProfessores("disponibilidade") }) }] : []),
+    ...(semDias && !formulario ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
   ];
 
   const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
@@ -87,46 +93,51 @@ export function Painel() {
   return (
     <>
       <div className="pagina grid gap-4">
-      <section className="rounded-3xl bg-noite text-na-noite"><div className="grid items-center gap-x-14 gap-y-9 p-5 pt-7 md:p-8 lg:p-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
-        <div><h1 className="max-w-[17ch] text-4xl leading-[1.08] font-bold md:text-5xl">Distribuição da carga horária docente</h1>
-          <p className="mt-4 max-w-[58ch] text-lg">Planejamento do semestre letivo {dados.semestre} dos cursos de computação. As disciplinas são atribuídas ao corpo docente conforme a experiência, a disponibilidade e o limite de horas de cada professor.</p>
-          <a href="#como-usar" className="mt-6 inline-flex min-h-12 items-center gap-2.5 rounded-lg border-2 border-white/45 px-5 font-bold hover:border-white hover:bg-white/10"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>
-          {total > 0 && <div className="mt-8"><Mapa aulas={minhas} cursos={meus.cursos} /><p className="mt-4 text-lg"><strong className="text-2xl">{feitas}</strong> de {total} aulas atribuídas</p><p className="opacity-85">Cada quadrado representa uma aula.</p></div>}
-          {demo && <p className="mt-5">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
-        <div data-guia="passos" className="rounded-2xl bg-fundo p-5 text-tinta md:p-6">{!edita ? <><h2 className="text-xl font-bold">Consulta</h2><p className="mt-1 mb-4 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></>
+      <section className="rounded-3xl bg-noite p-4 text-na-noite md:p-6"><div className="grid items-center gap-x-14 gap-y-6 px-1 pt-2 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:px-2">
+        <div><h1 className="max-w-[17ch] text-3xl leading-[1.1] font-bold md:text-4xl">Distribuição da carga horária docente</h1>
+          <p className="mt-2 text-lg">Semestre letivo {dados.semestre}, {meus.filtra ? "meus cursos" : "cursos de computação"}</p>
+          <a href="#como-usar" className="mt-4 inline-flex min-h-11 items-center gap-2.5 rounded-lg border-2 border-white/45 px-4 font-bold hover:border-white hover:bg-white/10"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a></div>
+        {total > 0 && <div><Mapa aulas={minhas} cursos={meus.cursos} /><p className="mt-3"><strong className="text-2xl">{feitas}</strong> <span className="text-lg">de {total} aulas atribuídas.</span> <span className="opacity-85">Cada quadrado representa uma aula.</span></p></div>}
+        {demo && <p className="lg:col-span-2">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
+        <div data-guia="passos" className="rounded-2xl bg-fundo p-5 text-tinta">{!edita ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-bold">Consulta</h2><p className="mt-1 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p></div><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></div>
             : atual ? <Etapas atual={atual} etapas={passos.map((p) => ({ ...p, pronta: !quanto[p.id] && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))), aberta: quanto[p.id] > 0 && (p.id === "cadastro" || feitas > 0) }))}
                 extra={atual === "cadastro" && !erradas.length && plano?.feitas ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button> : atual === "escolher" && plano?.propostas ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button> : null} />
-            : total > 0 ? <><h2 className="text-xl font-bold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor e não há conflito de horário.</p><button type="button" className={`${FORTE} mt-4`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
-      </div></section>
-      <nav aria-label="Números"><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">{numeros.map((x) => (
-        <li key={x.nome} className="last:col-span-2 lg:last:col-span-1"><button type="button" onClick={x.ir} className="folha flex h-full w-full items-center gap-3.5 !p-4 text-left hover:border-tinta"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-plano"><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={x.icone} /></svg></span><span className="min-w-0 leading-tight"><strong className="block text-2xl">{x.n}</strong><span className="text-suave">{x.nome}</span></span></button></li>))}</ul></nav>
+            : total > 0 ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-bold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor e não há conflito de horário.</p></div><button type="button" className={FORTE} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></div> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
+      </section>
+      <section aria-label="O que pede decisão"><ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{decisoes.map((x) => (
+        <li key={x.um}>{x.n ? <button type="button" onClick={x.ir} className={`folha flex h-full w-full flex-col items-start !p-4 text-left hover:border-tinta md:!p-5 ${x.erro ? "border-erro" : ""}`}><strong className={`block text-4xl leading-none font-bold ${x.erro ? "text-erro" : ""}`}>{x.n}</strong><span className="mt-2 block leading-snug">{x.n === 1 ? x.um : x.varios}</span></button>
+          : <div className="folha h-full !p-4 md:!p-5"><strong aria-hidden className="block text-3xl leading-9 text-certo">✓</strong><span className="mt-2 block leading-snug text-suave">{x.zero}</span></div>}</li>))}</ul>
+        <ul aria-label="Totais" className="mt-3 flex flex-wrap gap-x-7 px-1">{numeros.map((x) => <li key={x.nome}><button type="button" onClick={x.ir} className="min-h-11 text-suave hover:underline"><strong className="font-semibold text-tinta">{x.n}</strong> {x.nome}</button></li>)}</ul></section>
         {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6 border-erro"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
+      <div className={`grid items-start gap-4 ${formulario || SERVIDOR ? "xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]" : ""}`}>
         <section data-guia="cursos" className="folha"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"><h2 className="text-2xl font-bold">{meus.filtra ? "Meus cursos" : "Cursos"}</h2><button type="button" className="elo min-h-11" onClick={() => setEscolhendo(true)}>{meus.filtra ? "Mudar meus cursos" : "Ver só os meus cursos"}</button></div>
           <div className="mt-2 divide-y divide-linha border-y border-linha">{meus.cursos.map((c) => {
             const turmas = dados.turmas.filter((t) => t.cursoId === c.id).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
             const l = minhas.filter((a) => a.turma.cursoId === c.id), com = l.filter((a) => a.prof).length, ruins = l.filter((a) => a.alertas.length).length;
             if (!l.length) return <div key={c.id} className="flex min-h-16 flex-wrap items-center gap-x-5 gap-y-2 py-3 md:px-2"><h3 className="text-lg font-semibold">{c.nome}</h3><p className="mr-auto text-suave">{!semGrade.includes(c) ? "Sem turmas abertas" : turmas.length ? `${conta(turmas.length, "turma espera", "turmas esperam")} a grade` : "Sem grade cadastrada"}</p>{edita && semGrade.includes(c) && <button type="button" className="botao" onClick={cadastrarGrade(c)}>{temGradePronta(dados, c) ? "Usar a grade pronta" : "Cadastrar grade"}</button>}</div>;
             return <details key={c.id} className="group" open={abertos.includes(c.id)} onToggle={(e) => abrirCurso(c.id, e.currentTarget.open)}>
-              <summary className="grid min-h-16 list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-3 hover:bg-plano md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_170px_auto] md:px-2 [&::-webkit-details-marker]:hidden">
+              <summary className="grid min-h-16 list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-3 hover:bg-plano md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_160px_auto] md:px-2 [&::-webkit-details-marker]:hidden">
                 <h3 className="text-lg leading-snug font-semibold">{c.nome}</h3><span className="justify-self-end md:order-last"><Seta /></span>
                 <span className="self-center"><Medida boas={com - l.filter((a) => a.prof && a.alertas.length).length} ruins={ruins} total={l.length} /></span>
-                <span className="text-right whitespace-nowrap text-suave">{com} de {l.length}{ruins > 0 && <span className="text-erro">, {ruins} em conflito</span>}</span></summary>
+                <span className="text-right whitespace-nowrap text-suave">{com === l.length ? "Completo" : <><strong className="font-semibold text-tinta">{l.length - com}</strong> {l.length - com === 1 ? "pendente" : "pendentes"} de {l.length}</>}{ruins > 0 && <span className="block text-erro">{ruins} em conflito</span>}</span></summary>
               <div className="grid gap-2 pt-1 pb-5 md:px-2">{TURNOS.map((t) => { const doTurno = turmas.filter((x) => x.turno === t.id); return doTurno.length > 0 && (
                 <div key={t.id} className="grid grid-cols-[60px_minmax(0,1fr)] gap-x-2"><span className="pt-2 text-suave">{t.nome}</span>
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2">{doTurno.map((x) => <Bloco key={x.id} t={x} aulas={porTurma.get(x.id) ?? []} codigo={codigoTurma(dados, x)} varias={doTurno.filter((y) => y.periodo === x.periodo).length > 1} />)}</div></div>); })}</div></details>; })}</div>
           <p className="mt-2 text-suave">Abra um curso para ver as turmas. Clique em uma turma para montar o quadro dela.</p></section>
-        {(feitas > 0 || dados.versoes.length > 0) && <Versoes edita={edita} />}
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        {pendencias.length > 0 && <section className={`folha ${cargas.length ? "" : "md:col-span-2"}`}><h2 className="text-2xl font-bold">Para melhorar o resultado</h2>
+        {(formulario || SERVIDOR) && <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-1">
+          {formulario && <section className="folha"><h2 className="text-2xl font-bold">Disponibilidade docente</h2>
+            {enviados ? <><p className="mt-2"><strong className="text-2xl">{responderam}</strong> de {dados.professores.length} responderam ao formulário</p><div className="mt-2"><Barra valor={responderam} total={dados.professores.length} meta /></div>
+              <p className="mt-2 text-suave">{aEnviar ? `${conta(aEnviar, "link ainda não foi enviado", "links ainda não foram enviados")}.` : responderam < enviados ? "Todos os links foram enviados." : "Todos responderam."}</p></> : <p className="mt-1 text-suave">Envie a cada professor um link para informar os dias em que pode lecionar.</p>}
+            <button type="button" className="botao mt-4" onClick={abrirEnvios}>{enviados ? "Acompanhar respostas" : "Enviar formulário"}</button></section>}
+          {SERVIDOR && <Atividade verTudo={verHistorico} />}</div>}
+      </div>
+      <div className={`grid items-start gap-4 ${pendencias.length && feitas ? "lg:grid-cols-2" : ""}`}>
+        {feitas > 0 && <Equilibrio an={an} abrir={setProf} largo={!pendencias.length} />}
+        {pendencias.length > 0 && <section className="folha"><h2 className="text-2xl font-bold">Para melhorar o resultado</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{pendencias.map((p) => (
             <li key={p.titulo} className="flex items-center justify-between gap-4 py-3"><div><strong className="font-semibold">{p.titulo}</strong><p className="text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
-        {cargas.length > 0 && <section className="folha"><h2 className="text-2xl font-bold">Horas por professor</h2>
-          <ul className="mt-3 grid gap-0.5">{cargas.slice(0, 10).map(({ p, c }) => (
-            <li key={p.id}><button type="button" onClick={() => setProf(p.id)} className="-mx-2 grid min-h-10 w-[calc(100%+16px)] grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left hover:bg-plano">
-              <span className="truncate">{p.nome}</span><Barra valor={c.horas} total={limiteDe(p)} alem={!!c.alerta} /><span className={`min-w-24 text-right ${c.alerta ? "font-semibold text-erro" : "text-suave"}`}>{horas(c.horas)} de {limiteDe(p)}</span></button></li>))}</ul>
-            <button type="button" className="elo mt-3 min-h-10" onClick={() => abrirRelatorio("professor", { situacao: "com" })}>Ver relatório por professor</button></section>}
       </div>
       </div>
       {completando && <Completar lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
@@ -140,7 +151,7 @@ export function Painel() {
   );
 }
 const FORTE = "min-h-12 rounded-lg bg-manha px-5 font-bold text-na-manha hover:brightness-105";
-const LINK = "elo mt-2 block min-h-10 text-left font-semibold";
+const LINK = "elo min-h-11 text-left font-semibold";
 /** Uma casa por aula, uma faixa por curso. Acende quando a aula recebe professor. */
 function Mapa({ aulas, cursos }: { aulas: AulaCheia[]; cursos: Curso[] }) {
   return <div aria-hidden className="grid max-w-[680px] gap-2.5">{cursos.map((c) => {

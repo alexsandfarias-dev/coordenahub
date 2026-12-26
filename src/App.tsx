@@ -24,7 +24,7 @@ const TELAS = [
   { id: "cursos", nome: "Cursos", icone: "M12 5 2 10l10 5 10-5zM6 12.5V17c2 2 10 2 12 0v-4.5" },
 ] as const;
 type Tela = (typeof TELAS)[number]["id"] | "como-usar";
-const daUrl = (): Tela => location.hash === "#como-usar" ? "como-usar" : TELAS.find((t) => t.id === location.hash.slice(1))?.id ?? "painel";
+const daUrl = (): Tela => location.hash === "#como-usar" || location.hash === "#duvidas" ? "como-usar" : TELAS.find((t) => t.id === location.hash.slice(1))?.id ?? "painel";
 
 /** Só o ícone no celular; ícone e nome no menu lateral. */
 const ACAO = "botao px-3 lg:justify-start lg:gap-3 lg:border-transparent lg:bg-transparent lg:text-suave lg:hover:border-transparent lg:hover:bg-plano lg:hover:text-tinta";
@@ -37,7 +37,7 @@ export function App() {
   const [conta, setConta] = useState(false);
   const [guia, setGuia] = useState(false);
   // Só depois de a tela existir: o guia ilumina partes dela.
-  useEffect(() => { if (daUrl() === "painel" && location.hash !== "#duvidas" && !guiaVisto()) setGuia(true); }, []);
+  useEffect(() => { if (daUrl() === "painel" && !guiaVisto()) setGuia(true); }, []);
   const verGuia = () => { location.hash = "painel"; setTimeout(() => setGuia(true), 60); };
   const [buscando, setBuscando] = useState(false);
   const [prof, setProf] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export function App() {
       </header>
       {!salva && <p role="alert" className="bg-erro-claro px-4 py-3 text-center text-erro">Este navegador não está guardando os dados. Baixe um backup em Arquivos antes de fechar a página.</p>}
       {!!espera && <p role="alert" className="bg-manha px-4 py-3 text-center font-semibold text-na-manha">Sem conexão com o servidor. {espera === 1 ? "1 alteração será enviada" : `${espera} alterações serão enviadas`} quando ela voltar; não feche a página.</p>}
-      <main className="flex-1">{tela === "painel" ? <><Painel /><Duvidas /></> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : tela === "como-usar" ? <ComoUsar abrirArquivos={() => setArquivos(true)} verGuia={verGuia} /> : <Cursos />}</main>
+      <main className="flex-1">{tela === "painel" ? <Painel verHistorico={() => setConta(true)} /> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : tela === "como-usar" ? <><ComoUsar abrirArquivos={() => setArquivos(true)} verGuia={verGuia} /><Duvidas /></> : <Cursos />}</main>
       <Rodape abrirArquivos={() => setArquivos(true)} />
       {guia && <Guia fechar={() => setGuia(false)} />}
       {buscando && <Busca abrirProfessor={setProf} fechar={() => setBuscando(false)} />}

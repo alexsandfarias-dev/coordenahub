@@ -66,7 +66,7 @@ async function enviar() {
   } finally { enviando = false; }
 }
 
-export async function historico(antes?: string): Promise<{ itens: Alteracao[]; mais: boolean }> {
+export async function historico(antes?: string, _porVez?: number): Promise<{ itens: Alteracao[]; mais: boolean }> {
   const r = await pedir(`/api/historico${antes ? `?antes=${antes}` : ""}`);
   if (!r.ok) throw new Error();
   return r.json();

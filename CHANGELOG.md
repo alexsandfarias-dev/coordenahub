@@ -1,5 +1,13 @@
 # Versões
 
+## 0.19.0 (26/12/2026)
+
+- Painel reorganizado: topo menor, etapas lado a lado e, logo abaixo, o que pede decisão (aulas sem professor, conflitos, carga acima do limite e professores sem dias informados).
+- Atividade recente: quem alterou o quê, e quando.
+- Andamento das respostas ao formulário de disponibilidade.
+- Equilíbrio da carga: quem tem mais horas, quem tem menos e quem está sem aula.
+- Versões passou para Distribuição, e Dúvidas, para Como usar.
+
 ## 0.18.0 (26/12/2026)
 
 - Carga máxima de cada professor: 15 h de manhã e 15 h à noite, 30 h por semana. Vale para todos, sem precisar preencher; a ficha só serve para reduzir.

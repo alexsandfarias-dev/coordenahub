@@ -7,7 +7,6 @@ import { CONFIG, DOMINIO } from "./firebase";
 import type { Convite, RespostaRecebida } from "./formulario";
 import type { Porta } from "./nuvem";
 
-const POR_VEZ = 30;
 const acesso = (id: string, d: DocumentData): Acesso => ({ email: id, nome: String(d.nome || id), papel: d.papel });
 const convite = (id: string, d: DocumentData): Convite => ({ ...(d as Convite), id, prazo: d.prazo.toMillis(), enviado: d.enviado?.toMillis() ?? null });
 const resposta = (id: string, d: DocumentData): RespostaRecebida => ({ id, disponibilidade: d.disponibilidade, disciplinas: d.disciplinas, horas: d.horas ?? null, obs: d.obs ?? "", quando: d.quando?.toMillis() ?? Date.now(), aplicada: d.aplicada === true });
@@ -28,10 +27,10 @@ export function portaFirebase(): Porta {
         for (const [n, d] of Object.entries(calcular(lidos))) t.set(doc(db, "dados", n), traduzir(d) as DocumentData, { merge: true });
         t.set(doc(collection(db, "historico")), { ...registro, quando: serverTimestamp() });
       }),
-      async historico(antes) {
+      async historico(antes, porVez = 30) {
         const ordem = [collection(db, "historico"), orderBy("quando", "desc")] as const;
-        const s = await getDocs(antes ? query(...ordem, startAfter(await getDoc(doc(db, "historico", antes))), limit(POR_VEZ + 1)) : query(...ordem, limit(POR_VEZ + 1)));
-        return { mais: s.docs.length > POR_VEZ, itens: s.docs.slice(0, POR_VEZ).map((d) => { const x = d.data(); return { id: d.id, texto: x.texto, quem: x.nome, quando: (x.quando?.toDate() ?? new Date()).toISOString() }; }) };
+        const s = await getDocs(antes ? query(...ordem, startAfter(await getDoc(doc(db, "historico", antes))), limit(porVez + 1)) : query(...ordem, limit(porVez + 1)));
+        return { mais: s.docs.length > porVez, itens: s.docs.slice(0, porVez).map((d) => { const x = d.data(); return { id: d.id, texto: x.texto, quem: x.nome, quando: (x.quando?.toDate() ?? new Date()).toISOString() }; }) };
       },
       async acesso(email) { const d = await getDoc(doc(db, "pessoas", email)); return d.exists() ? acesso(d.id, d.data()) : null; },
       async acessos() { return (await getDocs(collection(db, "pessoas"))).docs.map((d) => acesso(d.id, d.data())).sort((a, b) => a.nome.localeCompare(b.nome)); },

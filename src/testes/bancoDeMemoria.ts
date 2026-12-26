@@ -22,7 +22,7 @@ export function bancoDeMemoria(ler: () => Mundo, escrever: (m: Mundo) => void, o
       m.historico.unshift({ id: String(m.historico.length + 1), quando: new Date().toISOString(), quem: r.nome, texto: r.texto });
       escrever(m);
     },
-    async historico(antes) { const l = ler().historico, i = antes ? l.findIndex((x) => x.id === antes) + 1 : 0; return { itens: l.slice(i, i + 30), mais: l.length > i + 30 }; },
+    async historico(antes, porVez = 30) { const l = ler().historico, i = antes ? l.findIndex((x) => x.id === antes) + 1 : 0; return { itens: l.slice(i, i + porVez), mais: l.length > i + porVez }; },
     acesso: async (e) => ler().pessoas[e] ?? null,
     async acessos() { admin(); return Object.values(ler().pessoas); },
     async salvarAcesso(a) { admin(); if (a.email === eu()) throw negado(); const m = copia(ler()); m.pessoas[a.email] = a; escrever(m); },

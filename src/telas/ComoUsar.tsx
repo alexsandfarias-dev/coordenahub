@@ -21,6 +21,7 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
   const semDias = dados.professores.filter((p) => !p.disponibilidade.length).length;
   const semSala = dados.turmas.filter((t) => meus.tem(t.cursoId) && !t.salaId).length;
   const painel = (id?: string) => () => { location.hash = "painel"; if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 120); };
+  const versoes = () => { location.hash = "distribuicao"; setTimeout(() => document.getElementById("versoes")?.scrollIntoView(), 150); };
   const B = ({ children }: { children: ReactNode }) => <strong className="font-semibold text-tinta">{children}</strong>;
   const etapas: Etapa[] = [
     { titulo: "Escolha os cursos que você coordena", porque: "As telas passam a abrir só com o que é seu.", acao: meus.filtra ? "Mudar meus cursos" : "Escolher meus cursos", ir: () => setEscolhendo(true), pronta: meus.filtra,
@@ -41,9 +42,9 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
     { titulo: "Conclua as atribuições pendentes", porque: "São disciplinas que ninguém leciona no cadastro, ou que não couberam nos horários.", acao: "Abrir o Painel", ir: painel(), pronta: feitas > 0 && !restam,
       situacao: feitas ? (restam ? n(restam, "aula pendente", "aulas pendentes") : "Nada pendente") : "Aguarda a distribuição inicial", figura: <Escolha />,
       como: [<>No <B>Painel</B>, use <B>Escolher por disciplina</B>. Uma escolha vale para todas as turmas.</>, <>Para uma aula só, clique nela em <B>Distribuição</B>.</>] },
-    { titulo: "Guarde uma versão e compare", porque: "Você testa outra ideia sem perder a atual.", acao: "Abrir versões", ir: painel("versoes"), pronta: dados.versoes.length > 0,
+    { titulo: "Guarde uma versão e compare", porque: "Você testa outra ideia sem perder a atual.", acao: "Abrir versões", ir: versoes, pronta: dados.versoes.length > 0,
       situacao: dados.versoes.length ? n(dados.versoes.length, "versão guardada", "versões guardadas") : feitas ? "Nenhuma versão guardada" : "Aguarda a distribuição inicial", figura: <Comparar />,
-      como: [<>No <B>Painel</B>, em <B>Versões</B>, clique em <B>Guardar versão atual</B>.</>, <>Mude o que quiser e compare. Clique em <B>Usar</B> para voltar a uma versão.</>] },
+      como: [<>Em <B>Distribuição</B>, na parte <B>Versões</B>, clique em <B>Guardar versão atual</B>.</>, <>Mude o que quiser e compare. Clique em <B>Usar</B> para voltar a uma versão.</>] },
   ];
   const agora = etapas.findIndex((e, i) => i > 0 && !e.pronta), prontas = etapas.filter((e) => e.pronta).length;
   return (

@@ -17,4 +17,4 @@ const via = () => (NUVEM ? import("./nuvem") : import("./django"));
 let fila = Promise.resolve();
 export const conectar = async (tela: Avisar) => (await via()).conectar(tela);
 export const enfileirar = (descricao: string, mudancas: Mudancas) => { fila = fila.then(async () => (await via()).enfileirar(descricao, mudancas)); };
-export const historico = async (antes?: string) => (await via()).historico(antes);
+export const historico = async (antes?: string, porVez?: number) => (await via()).historico(antes, porVez);

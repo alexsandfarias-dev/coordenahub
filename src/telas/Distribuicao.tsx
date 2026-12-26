@@ -10,11 +10,12 @@ import { tom } from "../ui/tom";
 import { Completar } from "./Completar";
 import { FichaAula } from "./FichaAula";
 import { CadastrarSalas, SalasDasTurmas } from "./Salas";
+import { Versoes } from "./Versoes";
 import { filtrar, useFiltro } from "./filtro";
 
 export function Distribuicao() {
-  const { dados } = useLoja();
-  const f = useFiltro();
+  const { dados, pessoa } = useLoja();
+  const f = useFiltro(), comVersoes = dados.versoes.length > 0 || dados.aulas.some((a) => a.professorId);
   const an = useMemo(() => analisar(dados), [dados]);
   const [aula, setAula] = useState<string | null>(null);
   const [salas, setSalas] = useState<"cadastro" | "turmas" | null>(null);
@@ -45,7 +46,7 @@ export function Distribuicao() {
   return (
     <>
       <div className="pagina">
-      <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor. Clique em uma aula para alterar."} />
+      <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor. Clique em uma aula para alterar."}>{comVersoes && <button type="button" className="botao" onClick={() => document.getElementById("versoes")?.scrollIntoView({ behavior: "smooth" })}>Versões{dados.versoes.length > 0 && <span className="font-normal text-suave">{dados.versoes.length}</span>}</button>}</Cabecalho>
       <div className={`faixa mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-4 md:px-6 ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>
         {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
           : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
@@ -78,7 +79,7 @@ export function Distribuicao() {
             <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
             {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
           : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda{meus.filtra && " nos meus cursos"}.</p>}
-      </div></div>
+      </div>{comVersoes && <div className="mt-4"><Versoes edita={!pessoa || pessoa.edita} /></div>}</div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
       {completando && <Completar lugares={[{ nome: `${curso.nome}, ${f.turno === "M" ? "manhã" : "noite"}`, serve: (a) => a.turma.cursoId === curso.id && a.turma.turno === f.turno }, ...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
       {excluir && (() => { const l = linhas.find((x) => x.id === excluir); const com = l?.aulas.filter((a) => a.prof).length ?? 0; return l && <Pergunta titulo={`Excluir a turma ${l.nome}?`} texto={`Saem as ${l.aulas.length} aulas dela${com ? `, ${com} já com professor` : ""}.`} acao="Excluir turma" fechar={() => setExcluir(null)} confirmar={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))} />; })()}

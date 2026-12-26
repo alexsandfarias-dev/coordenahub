@@ -21,7 +21,7 @@ export interface Banco {
   observar(ao: (d: Documentos) => void, erro: (e: unknown) => void): () => void;
   /** Lê, calcula e grava de uma vez, ou nada. Se alguém gravar no meio, calcula de novo. */
   gravar(nomes: string[], calcular: (d: Documentos) => Documentos, registro: Registro): Promise<void>;
-  historico(antes?: string): Promise<{ itens: { id: string; quando: string; quem: string; texto: string }[]; mais: boolean }>;
+  historico(antes?: string, porVez?: number): Promise<{ itens: { id: string; quando: string; quem: string; texto: string }[]; mais: boolean }>;
   acesso(email: string): Promise<Acesso | null>;
   acessos(): Promise<Acesso[]>;
   salvarAcesso(a: Acesso): Promise<void>;

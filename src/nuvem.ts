@@ -63,7 +63,7 @@ export const responder = async (id: string, r: Resposta) => (await abrir()).banc
 export const salvarConvites = async (c: Convite[]) => (await abrir()).banco.salvarConvites(c);
 export const excluirConvites = async (ids: string[]) => (await abrir()).banco.excluirConvites(ids);
 export const enfileirar = (descricao: string, mudancas: Mudancas) => { void atual!.enfileirar(descricao, mudancas); };
-export const historico = async (antes?: string) => (await abrir()).banco.historico(antes);
+export const historico = async (antes?: string, porVez?: number) => (await abrir()).banco.historico(antes, porVez);
 export const acessos = async () => (await abrir()).banco.acessos();
 export const salvarAcesso = async (a: Acesso) => (await abrir()).banco.salvarAcesso(a);
 export const retirarAcesso = async (email: string) => (await abrir()).banco.retirarAcesso(email);
