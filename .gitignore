@@ -8,3 +8,11 @@ coordenahub-*.json
 
 dist-previa/
 .env*
+!.env.example
+
+# Servidor
+__pycache__/
+.venv/
+servidor/web/
+servidor/staticfiles/
+backups/

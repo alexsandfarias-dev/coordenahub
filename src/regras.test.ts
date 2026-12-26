@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { criarTurma, excluirProfessor, excluirTurma, juntar, moverAula, separar, mudarAula, salvarDisciplina } from "./acoes";
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup, lerCsv } from "./arquivos";
-import { ehExemplo, exemplo, inicial, vazio } from "./exemplo";
-import { analisar, candidatos, chave, codigoTurma, horasSemana, preencher } from "./regras";
+import { acrescentar, ehExemplo, exemplo, foraDosDados, inicial, vazio } from "./exemplo";
+import { analisar, candidatos, chave, aprovar, codigoTurma, horasSemana, planejar } from "./regras";
 import { SEM_FILTRO, agrupar, filtrarAulas, horasNaCarga, resumir } from "./relatorio";
+import { aplicar, diferenca, intacta, vazia } from "./diferenca";
 import type { Dados } from "./tipos";
 
 function base(): Dados {
@@ -59,8 +60,8 @@ describe("regras", () => {
   it("completa sem criar conflito e sem mexer no que foi decidido", () => {
     let d = base();
     d = mudarAula(d, id(d, 0, "d0"), { professorId: "p", dia: 2 });
-    const r = preencher(d, () => true);
-    expect(r).toMatchObject({ feitas: 3, restantes: 0 });
+    const r = planejar(d, () => true);
+    expect(r).toMatchObject({ feitas: 3, semNinguem: 0, propostas: [] });
     expect(textos(r.dados)).toEqual([]);
     expect(r.dados.aulas.find((a) => a.id === id(d, 0, "d0"))!.dia).toBe(2);
   });
@@ -190,4 +191,60 @@ describe("relatórios", () => {
     for (const x of g.slice(0, -1)) expect(horasNaCarga(d, x.aulas)).toBe(an.cargas.get(x.id)!.horas);
   });
   it("o resumo soma todas as aulas", () => expect(resumir(d, an.aulas).reduce((s, l) => s + l.aulas, 0)).toBe(an.aulas.length));
+});
+
+describe("proteção dos dados", () => {
+  it("planilha só com o nome não apaga o cadastro", () => {
+    const d = base(), depois = importarProfessores(d, "nome;limite\nAna;\nBia;8\nNovo;").dados;
+    expect(depois.professores[0]).toEqual(d.professores[0]);
+    expect(depois.professores[1]).toEqual({ ...d.professores[1], limite: 8 });
+    expect(depois.professores).toHaveLength(3);
+  });
+  it("disciplina sem a coluna modalidade mantém a que tinha", () => {
+    const d = inicial(), ead = d.disciplinas.find((x) => x.modalidade === "EAD")!;
+    const csv = `curso;periodo;disciplina;ch\nADS;${ead.periodo};${ead.nome};90`;
+    expect(importarDisciplinas(d, csv).dados.disciplinas.find((x) => x.id === ead.id)).toEqual({ ...ead, ch: 90 });
+  });
+  it("devolve um professor que falta sem mexer nas aulas", () => {
+    let d = inicial();
+    const eu = d.professores[3];
+    d = { ...mudarAula(d, d.aulas[0].id, { professorId: "r0", dia: 1 }), professores: d.professores.filter((p) => p !== eu) };
+    expect(foraDosDados(d)).toEqual([{ nome: eu.nome, disciplinas: eu.disciplinas, dispensado: false }]);
+    const r = acrescentar(d, foraDosDados(d));
+    expect(r.professores.at(-1)).toMatchObject({ nome: eu.nome, disciplinas: eu.disciplinas });
+    expect(r.aulas).toEqual(d.aulas);
+    expect(foraDosDados(excluirProfessor(r, r.professores.at(-1)!.id))[0].dispensado).toBe(true);
+  });
+});
+
+describe("preenchimento com os dados reais", () => {
+  const d = inicial(), r = planejar(d, () => true, 20), an = analisar(r.dados);
+  it("respeita o teto e não cria conflito, nem com todas as propostas", () => {
+    const tudo = analisar(aprovar(r.dados, r.propostas));
+    expect([an.conflitos.length, tudo.conflitos.length]).toEqual([0, 0]);
+    expect(Math.max(...[...tudo.cargas.values()].map((c) => c.horas))).toBeLessThanOrEqual(20);
+    expect(r.feitas + r.propostas.length + r.semNinguem).toBe(293);
+    expect(r.propostas.length).toBeGreaterThan(0);
+  });
+  it("aprovar só uma parte das propostas também não cria conflito", () => expect(analisar(aprovar(r.dados, r.propostas.filter((_, i) => i % 3 === 0))).conflitos).toEqual([]));
+  it("direto, só usa quem leciona a disciplina", () => {
+    for (const a of an.aulas) if (a.prof) expect(a.prof.disciplinas.map(chave)).toContain(chave(a.disc.nome));
+  });
+});
+
+describe("diferença entre estados", () => {
+  const a = inicial();
+  const b = moverAula(mudarAula({ ...excluirTurma(a, a.turmas[0].id), contam: ["PRE"] }, a.aulas[40].id, { professorId: "r1" }), a.aulas[41].id, 3);
+  const ordenado = (d: Dados) => JSON.stringify({ ...d, turmas: [...d.turmas].sort((x, y) => x.id.localeCompare(y.id)), aulas: [...d.aulas].sort((x, y) => x.id.localeCompare(y.id)) });
+  it("ida e volta chegam ao mesmo estado", () => {
+    expect(aplicar(a, diferenca(a, b))).toEqual(b);
+    expect(ordenado(aplicar(b, diferenca(b, a)))).toBe(ordenado(a));
+    expect(vazia(diferenca(a, structuredClone(a)))).toBe(true);
+  });
+  it("percebe quando outra pessoa mexeu no mesmo item, e só nele", () => {
+    const m = diferenca(a, b);
+    expect(intacta(b, m)).toBe(true);
+    expect(intacta(mudarAula(b, a.aulas[100].id, { dia: 5 }), m)).toBe(true);
+    expect(intacta(mudarAula(b, a.aulas[40].id, { professorId: "r2" }), m)).toBe(false);
+  });
 });

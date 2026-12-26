@@ -1,9 +1,10 @@
 import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { criarTurma, excluirTurma, moverAula } from "../acoes";
-import { avisar, mudar, useLoja } from "../loja";
-import { analisar, codigoTurma, preencher, type AulaCheia } from "../regras";
+import { mudar, useLoja } from "../loja";
+import { analisar, codigoTurma, type AulaCheia } from "../regras";
 import { DIAS, MODALIDADES, TURNOS, nomeDia, type Turma, type Turno } from "../tipos";
-import { Gaveta, Opcoes } from "../ui/pecas";
+import { Gaveta, Opcoes, Pergunta } from "../ui/pecas";
+import { Completar } from "./Completar";
 import { FichaAula } from "./FichaAula";
 import { filtrar, useFiltro } from "./filtro";
 
@@ -13,6 +14,8 @@ export function Distribuicao() {
   const an = useMemo(() => analisar(dados), [dados]);
   const [aula, setAula] = useState<string | null>(null);
   const [nova, setNova] = useState(false);
+  const [completando, setCompletando] = useState(false);
+  const [excluir, setExcluir] = useState<string | null>(null);
   const [arrastando, setArrastando] = useState<string | null>(null);
   const curso = dados.cursos.find((c) => c.id === f.curso) ?? dados.cursos[0];
   const porTurma = f.ver === "turmas";
@@ -20,12 +23,6 @@ export function Distribuicao() {
   const mover = (id: string, dia: number | null) => {
     const a = an.porId.get(id);
     if (a && a.aula.dia !== dia) mudar(dia ? `${a.disc.nome} foi para ${nomeDia(dia)}.` : `${a.disc.nome} ficou sem dia.`, moverAula(dados, id, dia));
-  };
-  const completar = () => {
-    const r = preencher(dados, (a) => a.turma.cursoId === curso.id && a.turma.turno === f.turno);
-    const plural = (n: number) => (n === 1 ? "1 aula" : `${n} aulas`);
-    if (r.feitas) mudar(`${plural(r.feitas)} ${r.feitas === 1 ? "completada" : "completadas"}.${r.restantes ? ` ${plural(r.restantes)} sem professor disponível.` : ""}`, r.dados);
-    else avisar(r.restantes ? `Nenhum professor disponível para ${r.restantes === 1 ? "a aula que falta" : `as ${r.restantes} aulas que faltam`}.` : "Não há nada para completar aqui.");
   };
   const cartao = (a: AulaCheia) => <Cartao key={a.aula.id} a={a} rotulo={porTurma ? "professor" : "turma"} abrir={() => setAula(a.aula.id)} arrastar={porTurma ? setArrastando : undefined} />;
 
@@ -50,15 +47,15 @@ export function Distribuicao() {
       </div></div>
       <div className="mx-auto max-w-[1360px] px-4 py-5 md:px-8">
         {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
-          {incompletas && <button type="button" className="botao botao-forte" onClick={completar}>Completar automaticamente</button>}
+          {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Completar automaticamente</button>}
           <button type="button" className="botao" onClick={() => setNova(true)}>Nova turma</button>
-          {incompletas && <p className="basis-full text-suave lg:basis-auto">Usa quem já leciona cada disciplina, sem criar conflito e sem mudar o que você definiu.</p>}</div>}
+          </div>}
         {linhas.length ? <div className="grid gap-4 md:gap-0">
           <div aria-hidden className="sticky top-0 z-10 hidden grid-cols-[150px_repeat(6,minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{DIAS.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
           {linhas.map((l) => { const soltas = l.aulas.filter((a) => !a.aula.dia); return (
             <section key={l.id} id={l.turma ? `turma-${l.id}` : undefined} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[150px_repeat(6,minmax(0,1fr))]">
               <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-lg leading-tight font-bold">{l.nome}</h2>{l.sub && <p className="text-suave">{l.sub}</p>}{l.alerta && <p className="text-[15px] text-erro">{l.alerta}</p>}</div>
-                {l.turma && <button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))}>Excluir</button>}</div>
+                {l.turma && <button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => setExcluir(l.id)}>Excluir</button>}</div>
               {DIAS.map((d) => { const aqui = l.aulas.filter((a) => a.aula.dia === d.n); const daLinha = !!arrastando && l.aulas.some((a) => a.aula.id === arrastando); return (
                 <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-24 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden md:flex"}`}>
                   <span className="pt-2.5 font-semibold text-suave md:hidden">{d.curto}</span><div className="grid w-full gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
@@ -71,6 +68,8 @@ export function Distribuicao() {
           : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda.</p>}
       </div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
+      {completando && <Completar curso={curso} turno={f.turno} fechar={() => setCompletando(false)} />}
+      {excluir && (() => { const l = linhas.find((x) => x.id === excluir); const com = l?.aulas.filter((a) => a.prof).length ?? 0; return l && <Pergunta titulo={`Excluir a turma ${l.nome}?`} texto={`Saem as ${l.aulas.length} aulas dela${com ? `, ${com} já com professor` : ""}.`} acao="Excluir turma" fechar={() => setExcluir(null)} confirmar={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))} />; })()}
       {nova && <NovaTurma cursoId={curso.id} turno={f.turno} fechar={() => setNova(false)} />}
     </>
   );

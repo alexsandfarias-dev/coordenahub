@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { excluirCurso, excluirDisciplina, salvarCurso, salvarDisciplina } from "../acoes";
+import { igual } from "../diferenca";
 import { mudar, useLoja } from "../loja";
 import { chave, horas, horasSemana, semAcento } from "../regras";
 import { MODALIDADES, novoId, type Curso, type Disciplina, type Modalidade } from "../tipos";
-import { Gaveta } from "../ui/pecas";
+import { Gaveta, Pergunta } from "../ui/pecas";
 import { filtrar, useFiltro } from "./filtro";
 
 export function Cursos() {
@@ -36,9 +37,11 @@ function FichaCurso({ inicial, fechar }: { inicial: Curso; fechar: () => void })
   const existe = dados.cursos.some((c) => c.id === inicial.id);
   const [c, setC] = useState(inicial);
   const [erro, setErro] = useState("");
+  const [perguntar, setPerguntar] = useState(false);
   const salvar = () => {
     const novo = { ...c, nome: c.nome.trim(), sigla: c.sigla.trim().toUpperCase() };
     const maior = Math.max(0, ...dados.disciplinas.filter((d) => d.cursoId === c.id).map((d) => d.periodo));
+    if (existe && !igual(inicial, dados.cursos.find((x) => x.id === c.id))) return setErro("Outra pessoa mudou este curso enquanto a ficha estava aberta. Feche e abra de novo.");
     if (!novo.nome || !novo.sigla) return setErro("Informe nome e sigla.");
     if (dados.cursos.some((x) => x.id !== c.id && semAcento(x.sigla) === semAcento(novo.sigla))) return setErro(`A sigla ${novo.sigla} já está em uso.`);
     if (!(c.periodos >= 1 && c.periodos <= 20)) return setErro("O curso precisa ter de 1 a 20 períodos.");
@@ -51,7 +54,9 @@ function FichaCurso({ inicial, fechar }: { inicial: Curso; fechar: () => void })
       <div className="mb-6 grid grid-cols-2 gap-3"><div><label className="rotulo" htmlFor="c-s">Sigla</label><input id="c-s" className="campo" maxLength={8} value={c.sigla} onChange={(e) => setC({ ...c, sigla: e.target.value })} /></div>
         <div><label className="rotulo" htmlFor="c-p">Períodos</label><input id="c-p" className="campo" type="number" min={1} max={20} value={c.periodos || ""} onChange={(e) => setC({ ...c, periodos: Math.trunc(Number(e.target.value)) })} /></div></div>
       {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
-      <div className="flex gap-3"><button className="botao botao-forte">Salvar</button>{existe && <button type="button" className="botao text-erro" onClick={() => { mudar(`${inicial.nome} excluído, com suas disciplinas e turmas.`, excluirCurso(dados, c.id)); fechar(); }}>Excluir</button>}</div></form></Gaveta>
+      <button className="botao botao-forte">Salvar</button></form>
+      {existe && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir curso</button></div>}
+      {perguntar && <Pergunta titulo={`Excluir ${inicial.nome}?`} texto={`Saem também ${dados.disciplinas.filter((d) => d.cursoId === c.id).length} disciplinas e ${dados.turmas.filter((t) => t.cursoId === c.id).length} turmas, com tudo o que foi distribuído nelas.`} acao="Excluir curso" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${inicial.nome} excluído.`, excluirCurso(dados, c.id)); fechar(); }} />}</Gaveta>
   );
 }
 
@@ -60,9 +65,11 @@ function FichaDisciplina({ inicial, periodos, fechar }: { inicial: Disciplina; p
   const existe = dados.disciplinas.some((d) => d.id === inicial.id);
   const [d, setD] = useState(inicial);
   const [erro, setErro] = useState("");
+  const [perguntar, setPerguntar] = useState(false);
   const turmas = dados.turmas.filter((t) => t.cursoId === d.cursoId && t.periodo === d.periodo).length;
   const salvar = () => {
     const nome = d.nome.trim().replace(/\s+/g, " ");
+    if (existe && !igual(inicial, dados.disciplinas.find((x) => x.id === d.id))) return setErro("Outra pessoa mudou esta disciplina enquanto a ficha estava aberta. Feche e abra de novo.");
     if (!nome) return setErro("Informe o nome.");
     if (!(d.ch >= 1 && d.ch <= 1000)) return setErro("Informe a carga horária.");
     if (dados.disciplinas.some((x) => x.id !== d.id && x.cursoId === d.cursoId && x.periodo === d.periodo && chave(x.nome) === chave(nome))) return setErro(`O ${d.periodo}º período já tem essa disciplina.`);
@@ -76,6 +83,8 @@ function FichaDisciplina({ inicial, periodos, fechar }: { inicial: Disciplina; p
       <label className="rotulo" htmlFor="d-m">Modalidade</label><select id="d-m" className="campo mb-5" value={d.modalidade} onChange={(e) => setD({ ...d, modalidade: e.target.value as Modalidade })}>{Object.entries(MODALIDADES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
       <p className="mb-5 text-suave">{d.ch > 0 && `${horas(horasSemana(d.ch))} por semana. `}{turmas > 0 && `Vale para ${turmas === 1 ? "a turma" : `as ${turmas} turmas`} do ${d.periodo}º período.`}</p>
       {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
-      <div className="flex gap-3"><button className="botao botao-forte">Salvar</button>{existe && <button type="button" className="botao text-erro" onClick={() => { mudar(`${inicial.nome} excluída.`, excluirDisciplina(dados, d.id)); fechar(); }}>Excluir</button>}</div></form></Gaveta>
+      <button className="botao botao-forte">Salvar</button></form>
+      {existe && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir disciplina</button></div>}
+      {perguntar && <Pergunta titulo={`Excluir ${inicial.nome}?`} texto={`Ela sai da grade e de ${dados.aulas.filter((a) => a.disciplinaId === d.id).length} turmas, com o professor e o dia já definidos.`} acao="Excluir disciplina" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${inicial.nome} excluída.`, excluirDisciplina(dados, d.id)); fechar(); }} />}</Gaveta>
   );
 }

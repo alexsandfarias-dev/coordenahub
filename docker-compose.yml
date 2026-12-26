@@ -1,0 +1,25 @@
+services:
+  banco:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coordenahub}
+      POSTGRES_USER: ${POSTGRES_USER:-coordenahub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+    volumes: [dados:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-coordenahub}"]
+      interval: 5s
+      retries: 20
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: banco
+      POSTGRES_PORT: "5432"
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      banco: {condition: service_healthy}
+volumes:
+  dados:

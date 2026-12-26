@@ -2,8 +2,8 @@
 import { criarTurma, moverAula, mudarAula } from "./acoes";
 import * as fametro from "./fametro";
 import { GRADES } from "./grades";
-import { analisar, chave, preencher } from "./regras";
-import { CONTAVEIS, type Casa, type Curso, type Dados, type Disciplina, type Professor, type Turno } from "./tipos";
+import { analisar, chave, planejar, semAcento } from "./regras";
+import { CONTAVEIS, novoId, type Casa, type Curso, type Dados, type Disciplina, type Professor, type Turno } from "./tipos";
 
 const CURSOS: Curso[] = [
   { id: "ads", sigla: "ADS", nome: "Análise e Desenvolvimento de Sistemas", periodos: 5 },
@@ -38,7 +38,7 @@ const TURMAS: [string, number, Turno][] = [
   ["engco", 2, "N"], ["engco", 4, "M"], ["sis", 2, "N"], ["sis", 4, "N"], ["sis", 6, "M"],
 ];
 
-export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
+export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, dispensados: [], cursos: [], disciplinas: [], professores: [], turmas: [], aulas: [] });
 
 const daGrade = (): Disciplina[] => CURSOS.flatMap((c) =>
   (GRADES[c.sigla] ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-${i}`, cursoId: c.id, periodo, nome, ch, modalidade })));
@@ -53,6 +53,16 @@ export function inicial(): Dados {
   return d;
 }
 
+/** Professores da lista de partida que não estão nos dados deste navegador. */
+export function foraDosDados(d: Dados) {
+  const tem = new Set(d.professores.map((p) => semAcento(p.nome)));
+  return fametro.PROFESSORES.filter(([nome]) => !tem.has(semAcento(nome))).map(([nome, disciplinas]) => ({ nome, disciplinas, dispensado: d.dispensados.includes(nome) }));
+}
+export const acrescentar = (d: Dados, novos: { nome: string; disciplinas: string[] }[]): Dados => ({
+  ...d, dispensados: d.dispensados.filter((n) => !novos.some((x) => x.nome === n)),
+  professores: [...d.professores, ...novos.map(({ nome, disciplinas }) => ({ id: novoId(), nome, limite: null, disponibilidade: [], disciplinas }))],
+});
+
 /** Todos os professores são da demonstração. */
 export const ehExemplo = (d: Dados) => d.professores.length > 0 && d.professores.every((p) => /^p\d+$/.test(p.id));
 
@@ -63,7 +73,7 @@ export function exemplo(): Dados {
   let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas, professores };
   for (const [cursoId, periodo, turno] of TURMAS) d = criarTurma(d, { cursoId, periodo, turno }).dados;
   // Abre no meio do trabalho: três cursos adiantados, um por começar e dois conflitos para resolver.
-  d = preencher(d, (a) => a.turma.cursoId === "ads" || a.turma.cursoId === "sis" || (a.turma.cursoId === "engs" && a.turma.periodo !== 6)).dados;
+  d = planejar(d, (a) => a.turma.cursoId === "ads" || a.turma.cursoId === "sis" || (a.turma.cursoId === "engs" && a.turma.periodo !== 6)).dados;
   const noite = analisar(d).aulas.filter((a) => a.codigo === "ADS262N01" && a.aula.dia);
   if (noite.length > 2) {
     d = moverAula(d, noite[2].aula.id, null);

@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-previa
+.git
+.env
+dados-locais
+servidor/web
+servidor/staticfiles
+**/__pycache__
+backups

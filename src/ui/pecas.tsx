@@ -31,3 +31,15 @@ export function Opcoes<T extends string>({ rotulo, valor, opcoes, mudar, classNa
     </div>
   );
 }
+
+/** Confirmação para o que apaga ou substitui. O foco começa em Cancelar. */
+export function Pergunta({ titulo, texto, acao, confirmar, fechar }: { titulo: string; texto: string; acao: string; confirmar: () => void; fechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), id = useId();
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  return (
+    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); fechar(); }} className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl bg-fundo p-6 backdrop:bg-black/50">
+      <h2 id={id} className="text-xl font-bold">{titulo}</h2><p className="mt-2 mb-6">{texto}</p>
+      <div className="flex flex-wrap justify-end gap-3"><button type="button" autoFocus className="botao" onClick={fechar}>Cancelar</button><button type="button" className="botao border-erro text-erro" onClick={() => { fechar(); confirmar(); }}>{acao}</button></div>
+    </dialog>
+  );
+}

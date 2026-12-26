@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
-import { ehExemplo, inicial } from "../exemplo";
+import { acrescentar, ehExemplo, foraDosDados, inicial } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { analisar, codigoTurma, horas, type AulaCheia } from "../regras";
+import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra } from "../ui/pecas";
 import { FichaAula } from "./FichaAula";
 import { FichaProfessor } from "./Professores";
-import { abrirRelatorio, filtrar, irPara, mostrarProfessores, type Pendencia } from "./filtro";
+import { abrirRelatorio, filtrar, irPara, mostrarProfessores, verTabela, type Pendencia } from "./filtro";
 
 export function Painel() {
-  const { dados } = useLoja();
+  const { dados, semBackup, pessoa } = useLoja();
   const an = useMemo(() => analisar(dados), [dados]);
   const porTurma = useMemo(() => { const m = new Map<string, AulaCheia[]>(); for (const a of an.aulas) m.set(a.turma.id, [...(m.get(a.turma.id) ?? []), a]); return m; }, [an]);
   const [aula, setAula] = useState<string | null>(null);
@@ -16,13 +17,16 @@ export function Painel() {
   const feitas = an.aulas.filter((a) => a.prof).length, total = an.aulas.length, faltam = total - feitas;
   const cargas = dados.professores.map((p) => ({ p, c: an.cargas.get(p.id)! })).filter((x) => x.c.aulas.length).sort((a, b) => b.c.horas - a.c.horas);
   const maior = Math.max(1, ...cargas.map((x) => Math.max(x.c.horas, x.p.limite ?? 0)));
-  const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; };
+  const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; verTabela(m === "limite" || m === "disponibilidade"); };
   const conta = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
   const semDisciplina = dados.professores.filter((p) => !p.disciplinas.length).length;
   const semDias = dados.professores.filter((p) => !p.disponibilidade.length).length;
   const semLimite = dados.professores.filter((p) => p.limite === null).length;
   const semGrade = dados.cursos.filter((c) => !dados.disciplinas.some((d) => d.cursoId === c.id));
+  const demo = ehExemplo(dados), novos = demo || !dados.professores.length ? [] : foraDosDados(dados).filter((x) => !x.dispensado);
   const pendencias = [
+    ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
+    ...(semBackup >= 10 ? [{ titulo: `${semBackup} alterações sem backup`, porque: "Se os dados do navegador forem limpos, elas se perdem.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
     ...semGrade.map((c) => ({ titulo: `${c.nome} está sem grade`, porque: "Sem disciplinas não dá para abrir turmas.", acao: "Cadastrar", ir: () => { filtrar({ curso: c.id }); location.hash = "cursos"; } })),
     ...(semDisciplina ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem no preenchimento automático.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
     ...(semDias ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
@@ -31,7 +35,7 @@ export function Painel() {
 
   if (!total) return (
     <div className="mx-auto max-w-[1360px] px-4 py-10 md:px-8"><h1 className="text-3xl font-bold">Nada para distribuir ainda</h1>
-      <p className="mt-2 max-w-prose text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>
+      <p className="mt-2 max-w-prose text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className="botao botao-forte" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Carregar professores e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
   );
   return (
     <>
@@ -55,7 +59,7 @@ export function Painel() {
         {an.conflitos.length > 0 && <section><h2 className="text-2xl font-bold">{conta(an.conflitos.length, "conflito", "conflitos")} para resolver</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{an.conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
-        {pendencias.length > 0 && <section><h2 className="text-2xl font-bold">Dados que faltam</h2>
+        {pendencias.length > 0 && <section><h2 className="text-2xl font-bold">Para cuidar</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{pendencias.map((p) => (
             <li key={p.titulo} className="flex items-center justify-between gap-4 py-3"><div><strong className="font-semibold">{p.titulo}</strong><p className="text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
         <section><h2 className="text-2xl font-bold">Horas por professor</h2>
@@ -65,7 +69,7 @@ export function Painel() {
             <button type="button" className="elo mt-3 min-h-10" onClick={() => abrirRelatorio("professor", { situacao: "com" })}>Ver relatório por professor</button></>
             : <p className="mt-2 max-w-prose text-suave">As cargas aparecem aqui assim que as primeiras aulas receberem professor.</p>}</section>
       </div>
-      {ehExemplo(dados) && <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-4 px-4 md:px-8"><p className="text-suave">Demonstração com professores fictícios.</p><button type="button" className="botao" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></div>}
+      {demo && <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-4 px-4 md:px-8"><p className="text-suave">Demonstração com professores fictícios.</p><button type="button" className="botao" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></div>}
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
       {prof && <FichaProfessor id={prof} fechar={() => setProf(null)} />}
     </>

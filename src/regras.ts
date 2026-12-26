@@ -8,8 +8,14 @@ export const horas = (n: number) => `${n.toLocaleString("pt-BR")} h`;
 
 export const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const LIGACOES = new Set(["de", "da", "do", "das", "dos", "e", "em", "a", "o", "para", "com", "no", "na", "ao"]);
+const chaves = new Map<string, string>();
 /** "Projetos de Bancos de Dados" e "Projeto de Banco de Dados" viram a mesma chave. "I" e "II" não. */
-export const chave = (nome: string) =>
+export function chave(nome: string) {
+  let k = chaves.get(nome);
+  if (k === undefined) chaves.set(nome, (k = calcularChave(nome)));
+  return k;
+}
+const calcularChave = (nome: string) =>
   (semAcento(nome.replace(/\(.*?\)/g, " ")).match(/[a-z0-9]+/g) ?? []).filter((p) => !LIGACOES.has(p)).map((p) => (p.length > 3 && p.endsWith("s") ? p.slice(0, -1) : p)).join(" ");
 
 /** 0 a 1: proporção de palavras em comum. */
@@ -118,28 +124,61 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
       Number(b.dias.some((x) => x.estado === "livre")) - Number(a.dias.some((x) => x.estado === "livre")) || a.horas - b.horas || a.prof.nome.localeCompare(b.prof.nome));
 }
 
-/** Completa só o que está vazio, com quem leciona a disciplina, sem criar conflito. Não mexe no que já foi decidido. */
-export function preencher(d: Dados, escopo: (a: AulaCheia) => boolean): { dados: Dados; feitas: number; restantes: number } {
+export interface Proposta { aulaId: string; professorId: string; dia: number | null; parecida: string }
+export interface Plano { dados: Dados; feitas: number; propostas: Proposta[]; semNinguem: number }
+
+/**
+ * Completa só o que está vazio, sem criar conflito e sem mexer no que já foi decidido.
+ * `teto` é o máximo de horas para quem está sem limite no cadastro.
+ * Quem leciona disciplina de nome parecido não entra direto: vira proposta para a pessoa aprovar.
+ */
+export function planejar(d: Dados, escopo: (a: AulaCheia) => boolean, teto = 20): Plano {
   let atual = d;
-  const incompleta = (a: AulaCheia) => !a.junto && (!a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia));
   const inicio = analisar(d);
+  const incompleta = (a: AulaCheia) => !a.junto && (!a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia));
+  const cabe = (c: Candidato) => !c.estoura && c.horasDepois <= (c.prof.limite ?? teto);
+  /** Dia em que o candidato pode assumir a aula; undefined se não há. */
+  const diaPara = (a: AulaCheia, c: Candidato, fixo: number | null): number | null | undefined => {
+    if (fixo) return c.dias[fixo - 1].estado === "livre" ? fixo : undefined;
+    return a.disc.modalidade === "PRE" ? c.dias.find((x) => x.estado === "livre")?.n : null;
+  };
+  const por = (id: string, professorId: string, dia: number | null) => { atual = { ...atual, aulas: atual.aulas.map((x) => (x.id === id ? { ...x, professorId, dia } : x)) }; };
+  const tentar = (id: string, serve: (c: Candidato) => boolean) => {
+    const an = analisar(atual), a = an.porId.get(id)!;
+    for (const c of candidatos(atual, an, a)) {
+      if (a.prof ? !c.atual : !serve(c) || !cabe(c)) continue;
+      const dia = diaPara(a, c, a.aula.dia);
+      if (dia !== undefined) { por(id, c.prof.id, dia); return c; }
+    }
+    return null;
+  };
   // Primeiro as que têm menos professores possíveis: são as mais difíceis de encaixar.
   const fila = inicio.aulas.filter((a) => escopo(a) && incompleta(a))
-    .map((a) => ({ id: a.aula.id, opcoes: a.prof ? 0 : candidatos(d, inicio, a).filter((c) => c.leciona).length }))
+    .map((a) => ({ id: a.aula.id, tinhaProf: !!a.prof, tinhaDia: a.aula.dia, opcoes: a.prof ? 0 : candidatos(d, inicio, a).filter((c) => c.leciona).length }))
     .sort((a, b) => a.opcoes - b.opcoes);
-  let feitas = 0;
-  for (const { id } of fila) {
-    const an = analisar(atual), a = an.porId.get(id)!;
-    const precisaDia = a.disc.modalidade === "PRE";
-    const op = candidatos(atual, an, a).find((c) => {
-      if (a.prof ? !c.atual : !c.leciona || c.estoura) return false;
-      if (a.aula.dia) return c.dias[a.aula.dia - 1].estado === "livre";
-      return !precisaDia || c.dias.some((x) => x.n < 6 && x.estado === "livre") || c.dias[5].estado === "livre";
-    });
-    if (!op) continue;
-    const dia = a.aula.dia ?? (precisaDia ? op.dias.find((x) => x.estado === "livre")!.n : null);
-    atual = { ...atual, aulas: atual.aulas.map((x) => (x.id === id ? { ...x, professorId: op.prof.id, dia } : x)) };
-    feitas++;
+  const feitas = fila.filter((x) => tentar(x.id, (c) => c.leciona));
+
+  // Divide melhor: passa aulas de quem está mais carregado para quem também leciona e tem menos horas.
+  for (let volta = 0; volta < 4; volta++) {
+    let mudou = false;
+    for (const x of feitas) {
+      if (x.tinhaProf) continue;
+      const an = analisar(atual), a = an.porId.get(x.id)!, de = an.cargas.get(a.prof!.id)!.horas;
+      const op = candidatos(atual, an, a).filter((c) => !c.atual && c.leciona && cabe(c) && c.horasDepois < de).sort((p, q) => p.horas - q.horas)
+        .map((c) => ({ c, dia: diaPara(a, c, a.aula.dia) ?? (x.tinhaDia ? undefined : diaPara(a, c, null)) })).find((o) => o.dia !== undefined);
+      if (op) { por(x.id, op.c.prof.id, op.dia ?? null); mudou = true; }
+    }
+    if (!mudou) break;
   }
-  return { dados: atual, feitas, restantes: fila.length - feitas };
+
+  const dados = atual, ids = new Set(feitas.map((x) => x.id)), propostas: Proposta[] = [];
+  const restantes = fila.filter((x) => !ids.has(x.id));
+  // As propostas são montadas juntas, uma sobre a outra: aprovar qualquer parte delas não cria conflito.
+  for (const x of restantes) {
+    if (x.tinhaProf) continue;
+    const c = tentar(x.id, (k) => !!k.parecida);
+    if (c) propostas.push({ aulaId: x.id, professorId: c.prof.id, dia: atual.aulas.find((a) => a.id === x.id)!.dia, parecida: c.parecida! });
+  }
+  return { dados, feitas: feitas.length, propostas, semNinguem: restantes.length - propostas.length };
 }
+export const aprovar = (d: Dados, propostas: Proposta[]): Dados => ({ ...d, aulas: d.aulas.map((a) => { const p = propostas.find((x) => x.aulaId === a.id); return p ? { ...a, professorId: p.professorId, dia: p.dia } : a; }) });

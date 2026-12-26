@@ -2,7 +2,11 @@
 
 Distribuição da carga horária dos cursos de computação. React, TypeScript, Vite e Tailwind CSS.
 
-Esta versão roda inteira no navegador, sem servidor. Abre com os professores e as turmas de 2027.1; as grades são as publicadas no site da faculdade.
+Há duas formas de usar, com as mesmas telas:
+
+- **No navegador**, pelo GitHub Pages: sem login, cada pessoa vê os próprios dados.
+- **Com servidor**: login, PostgreSQL e os mesmos dados para todos. Veja [Servidor](#servidor).
+ Abre com os professores e as turmas de 2027.1; as grades são as publicadas no site da faculdade.
 
 **O repositório é público.** Os nomes e as disciplinas dos professores em `src/fametro.ts` foram incluídos com autorização. Não acrescente horários, limites, contatos ou outros dados pessoais. Guarde backups e planilhas em `dados-locais/`, que o Git ignora, e importe pela tela Arquivos: os dados ficam só no navegador de quem importou.
 
@@ -22,6 +26,35 @@ npm run dev
 
 O endereço será `https://<conta>.github.io/<repositório>/`. O projeto usa caminhos relativos e funciona em qualquer conta.
 
+## Servidor
+
+Django 5.2 e PostgreSQL. Precisa do Docker (no Windows, Docker Desktop).
+
+1. Copie `.env.example` para `.env` e preencha `SECRET_KEY` e `POSTGRES_PASSWORD`.
+2. Suba e crie os acessos. Cada senha provisória aparece uma única vez e é trocada no primeiro acesso.
+
+```
+docker compose up -d --build
+docker compose exec web python manage.py criar_acesso alexsand Alexsand --papel ADMIN
+docker compose exec web python manage.py criar_acesso aline Aline
+docker compose exec web python manage.py criar_acesso matheus Matheus
+docker compose exec web python manage.py criar_acesso messias Messias
+```
+
+3. Abra http://localhost:8000. O administrador escolhe entre carregar os professores e turmas iniciais ou importar, em Arquivos, o backup feito no GitHub Pages.
+
+Repetir `criar_acesso` gera uma senha nova. O papel `LEITURA` só consulta.
+
+Backup do banco (no PowerShell, rode dentro de `cmd /c "..."`):
+
+```
+docker compose exec -T banco pg_dump -U coordenahub -Fc coordenahub > backup.dump
+```
+
+Para desenvolver sem Docker: PostgreSQL local, `DEBUG=1` no `.env`, `pip install -r servidor/requirements.txt`, `npm run build:servidor` e, em `servidor/`, `python manage.py migrate` e `python manage.py runserver`. Testes: `python manage.py test testes`.
+
+Fora do seu computador, use sempre HTTPS.
+
 ## Versões
 
 Cada versão tem número em `package.json`, registro em `CHANGELOG.md` e uma tag no Git (`v0.2.0`). O número aparece no fim da tela Arquivos.
@@ -40,6 +73,6 @@ Cada versão tem número em `package.json`, registro em `CHANGELOG.md` e uma tag
 
 ## Limites desta versão
 
-- Os dados não são compartilhados: cada pessoa vê os do próprio navegador. A troca é pelo backup, e importar substitui tudo.
-- Não há login nem histórico de quem alterou.
+- No GitHub Pages, os dados não são compartilhados: cada pessoa vê os do próprio navegador. A troca é pelo backup, e importar substitui tudo.
+- No GitHub Pages, não há login nem histórico de quem alterou.
 - Há um semestre só, 2027.1.

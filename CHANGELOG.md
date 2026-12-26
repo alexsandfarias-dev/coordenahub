@@ -1,5 +1,22 @@
 # Versões
 
+## 0.6.0 (25/12/2026)
+
+- Servidor com login (pasta `servidor/`): os coordenadores trabalham nos mesmos dados, em PostgreSQL.
+- As alterações dos colegas aparecem sozinhas. Se duas pessoas mudam o mesmo item, a segunda é avisada e nada é sobrescrito.
+- Desfazer reverte só o que foi seu. Sem conexão, as alterações esperam e são enviadas depois.
+- Histórico de alterações, papéis (administrador, coordenador, somente leitura), senha provisória e bloqueio após 8 erros.
+- O site do GitHub Pages continua igual, com os dados no navegador de cada um.
+
+## 0.5.0 (25/12/2026)
+
+- Excluir pede confirmação, diz o que será perdido e fica longe do botão Salvar.
+- Importar professores ou disciplinas não apaga mais o que está em branco ou fora da planilha.
+- O Painel avisa quando há 10 ou mais alterações sem backup.
+- Professores da lista do sistema que faltam no navegador podem ser acrescentados sem mexer na distribuição.
+- "Editar todos": limite e disponibilidade de todos os professores em uma tabela.
+- Preenchimento automático com prévia: divide melhor as horas, respeita um teto para quem não tem limite e propõe professores de disciplinas parecidas para aprovação.
+
 ## 0.4.0 (25/12/2026)
 
 - Tela Relatórios: aulas por professor, disciplina, turma, semana e resumo por curso, com filtros combináveis, planilha e impressão.

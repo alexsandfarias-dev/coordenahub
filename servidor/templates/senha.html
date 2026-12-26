@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block titulo %}Criar senha{% endblock %}{% block corpo %}<form method="post">{% csrf_token %}<h1>Crie sua senha</h1><p>Use pelo menos 8 caracteres, sem ser só números nem parecida com o seu nome.</p>
+{% for c in form %}<label for="{{ c.id_for_label }}">{{ c.label }}</label>{{ c }}{{ c.errors }}{% endfor %}<button>Salvar senha</button></form>{% endblock %}

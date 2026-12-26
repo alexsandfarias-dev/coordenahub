@@ -58,7 +58,7 @@ export function salvarDisciplina(d: Dados, x: Disciplina): Dados {
 export const excluirDisciplina = (d: Dados, id: string): Dados => ({ ...d, disciplinas: d.disciplinas.filter((x) => x.id !== id), aulas: semAulas(d.aulas, (a) => a.disciplinaId === id) });
 
 export const salvarProfessor = (d: Dados, p: Professor): Dados => ({ ...d, professores: troca(d.professores, p) });
-export const excluirProfessor = (d: Dados, id: string): Dados => ({ ...d, professores: d.professores.filter((p) => p.id !== id), aulas: d.aulas.map((a) => (a.professorId === id ? { ...a, professorId: null } : a)) });
+export const excluirProfessor = (d: Dados, id: string): Dados => ({ ...d, dispensados: [...d.dispensados, ...d.professores.filter((p) => p.id === id).map((p) => p.nome)], professores: d.professores.filter((p) => p.id !== id), aulas: d.aulas.map((a) => (a.professorId === id ? { ...a, professorId: null } : a)) });
 
 export const salvarCurso = (d: Dados, c: Dados["cursos"][number]): Dados => ({ ...d, cursos: troca(d.cursos, c) });
 export function excluirCurso(d: Dados, id: string): Dados {

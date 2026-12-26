@@ -23,6 +23,8 @@ export interface Dados {
   versao: 2; semestre: string;
   /** Modalidades que somam na carga do professor. */
   contam: Modalidade[];
+  /** Nomes da lista de partida que a pessoa excluiu: o Painel não os oferece de novo. */
+  dispensados: string[];
   cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; turmas: Turma[]; aulas: Aula[];
 }
 

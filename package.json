@@ -1,12 +1,13 @@
 {
   "name": "coordenahub",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Distribuição da carga horária dos cursos de computação",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:servidor": "tsc --noEmit && vite build --mode servidor"
   },
   "dependencies": {
     "react": "^19.3.1",

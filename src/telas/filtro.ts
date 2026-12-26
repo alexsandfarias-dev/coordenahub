@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { SEM_FILTRO, type FiltroRelatorio, type Visao } from "../relatorio";
-import type { Turno } from "../tipos";
+import type { Casa, Turno } from "../tipos";
 
 /** Estado de tela que sobrevive à troca de página e permite abrir uma tela já filtrada. */
 function memoria<T>(inicio: T) {
@@ -24,6 +24,8 @@ const relatorio = memoria<{ visao: Visao; f: FiltroRelatorio }>({ visao: "profes
 export const mudarRelatorio = relatorio.mudar, useRelatorio = relatorio.usar;
 export function abrirRelatorio(visao: Visao, f: Partial<FiltroRelatorio> = {}) { mudarRelatorio({ visao, f: { ...SEM_FILTRO, ...f } }); location.hash = "relatorios"; }
 
+export interface Rascunho { limite: string; disponibilidade: Casa[] }
 export type Pendencia = "" | "disciplina" | "disponibilidade" | "limite" | "acima";
-const professores = memoria<{ mostrar: Pendencia }>({ mostrar: "" });
+const professores = memoria<{ mostrar: Pendencia; tabela: boolean; /** Edições da tabela ainda não salvas. */ rascunho: Record<string, Rascunho> }>({ mostrar: "", tabela: false, rascunho: {} });
 export const mostrarProfessores = (mostrar: Pendencia) => professores.mudar({ mostrar }), useProfessores = professores.usar;
+export const verTabela = (tabela: boolean) => professores.mudar({ tabela }), rascunhar = (rascunho: Record<string, Rascunho>) => professores.mudar({ rascunho });
