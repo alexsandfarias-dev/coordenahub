@@ -85,6 +85,12 @@ class Distribuicao(Base):
         self.assertEqual(r.status_code, 200)
         self.assertEqual([c["id"] for c in r.json()["dados"]["cursos"]], ["c2"])
 
+    def test_versao_guarda_e_devolve(self):
+        v = {"id": "v1", "nome": "Versão A", "quando": "2026-12-26T20:00:00Z", "itens": [["a1", "p1", 2, None, None], ["a2", None, None, "a1", None]]}
+        self.assertEqual(self.enviar({"versoes": {"criar": [v]}}).json()["dados"]["versoes"], [v])
+        self.assertEqual(self.enviar({"versoes": {"criar": [{**v, "id": "v2", "itens": [["a1", "p1", 9, None, None]]}]}}).status_code, 400)
+        self.assertEqual(self.enviar({"versoes": {"excluir": ["v1"]}}).json()["dados"]["versoes"], [])
+
     def test_recusa_valores_ruins(self):
         ruins = [
             {"aulas": {"mudar": [aula("a1", "d1", dia=9)]}}, {"aulas": {"mudar": [aula("a1", "d1", dia="1")]}}, {"professores": {"criar": [prof("x", "")]}},

@@ -1,5 +1,14 @@
 # Versões
 
+## 0.12.0 (26/12/2026)
+
+- Versões: guarde a distribuição atual, teste outra e compare aulas com professor, conflitos, dias de trabalho e maior carga. Voltar a uma versão pode ser desfeito.
+- Painel com os números do semestre, e cada um leva à sua tela.
+- Andamento sempre visível no menu lateral do computador.
+- Relatórios com filtro e coluna de sala.
+- Professores em ordem de nome ou de horas.
+- Cada disciplina aparece com sua cor também em Cursos.
+
 ## 0.11.0 (26/12/2026)
 
 - Menu lateral com ícones no computador. No celular, continua embaixo.

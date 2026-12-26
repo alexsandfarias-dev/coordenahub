@@ -2,8 +2,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { csvAulas } from "../arquivos";
 import { useLoja } from "../loja";
 import { useMeus } from "../meus";
-import { analisar, chave, horas, type AulaCheia, type Analise } from "../regras";
-import { SEM_FILTRO, SITUACOES, agrupar, disciplinasDasAulas, filtrarAulas, horasNaCarga, resumir, type FiltroRelatorio, type Grupo, type Visao } from "../relatorio";
+import { analisar, chave, horas, nomeSala, type AulaCheia, type Analise } from "../regras";
+import { SEM_FILTRO, SEM_SALA, SITUACOES, agrupar, disciplinasDasAulas, filtrarAulas, horasNaCarga, resumir, type FiltroRelatorio, type Grupo, type Visao } from "../relatorio";
 import { DIAS, MODALIDADES, TURNOS } from "../tipos";
 import { PREVIA, entregar } from "../ui/entregar";
 import { Barra } from "../ui/pecas";
@@ -33,6 +33,7 @@ export function Relatorios() {
     { campo: "turno", nome: "Turno", todos: "Manhã e noite", opcoes: TURNOS },
     { campo: "periodo", nome: "Período", todos: "Todos os períodos", opcoes: Array.from({ length: periodos }, (_, i) => ({ id: String(i + 1), nome: `${i + 1}º período` })) },
     { campo: "modalidade", nome: "Modalidade", todos: "Todas as modalidades", opcoes: Object.entries(MODALIDADES).map(([id, nome]) => ({ id, nome })) },
+    ...(dados.salas.length ? [{ campo: "sala" as const, nome: "Sala", todos: "Todas as salas", opcoes: [...dados.salas.map((s) => ({ id: s.id, nome: nomeSala(s) })), { id: SEM_SALA, nome: "Sem sala" }] }] : []),
     { campo: "situacao", nome: "Situação", todos: "Qualquer situação", opcoes: Object.entries(SITUACOES).map(([id, nome]) => ({ id, nome })) },
   ];
   const ativos = filtros.filter((x) => f[x.campo]).map((x) => ({ campo: x.campo, nome: x.opcoes.find((o) => o.id === f[x.campo])?.nome ?? "" }));
@@ -51,7 +52,7 @@ export function Relatorios() {
         <button key={v.id} type="button" aria-pressed={visao === v.id} onClick={() => mudarRelatorio({ visao: v.id })} className="-mb-px min-h-12 shrink-0 border-b-[3px] border-transparent px-4 font-semibold text-suave hover:text-tinta aria-pressed:border-noite aria-pressed:text-tinta dark:aria-pressed:border-manha">{v.nome}</button>))}</div>
 
       <div className="grid grid-cols-2 gap-3 py-5 md:grid-cols-12 print:hidden">{filtros.map((x) => (
-        <label key={x.campo} className={x.campo === "professor" || x.campo === "disciplina" || x.campo === "curso" ? "col-span-2 md:col-span-4" : "md:col-span-3"}><span className="mb-1 block text-[15px] text-suave">{x.nome}</span>
+        <label key={x.campo} className={dados.salas.length ? "md:col-span-3" : x.campo === "professor" || x.campo === "disciplina" || x.campo === "curso" ? "col-span-2 md:col-span-4" : "md:col-span-3"}><span className="mb-1 block text-[15px] text-suave">{x.nome}</span>
           <select className={`campo ${f[x.campo] ? "border-tinta font-semibold" : ""}`} value={f[x.campo]} onChange={(e) => por({ [x.campo]: e.target.value, ...(x.campo === "curso" ? { disciplina: "", periodo: "" } : {}) })}>
             <option value="">{x.todos}</option>{x.opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</select></label>))}</div>
       {ativos.length > 0 && <><div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">{ativos.map((a) => <button key={a.campo} type="button" className="min-h-10 rounded-lg bg-plano px-3 font-semibold hover:line-through" aria-label={`Retirar filtro ${a.nome}`} onClick={() => por({ [a.campo]: "" })}>{a.nome} <span aria-hidden className="text-suave">✕</span></button>)}
@@ -81,8 +82,8 @@ function Bloco({ g, visao, cargas, abrir }: { cargas: Analise["cargas"]; g: Grup
   const sabem = visao === "disciplina" ? dados.professores.filter((p) => p.disciplinas.some((x) => chave(x) === g.id)).map((p) => p.nome) : [];
   const nota = visao === "professor" ? (g.pendente ? "" : `${h < cargas.get(g.id)!.horas ? `${horas(h)} nestas aulas e ${horas(cargas.get(g.id)!.horas)} no total` : `${horas(h)} por semana`}${prof?.limite ? `, limite de ${horas(prof.limite)}` : ""}`) : `${sem ? `${sem} sem professor` : "todas com professor"}${turma ? `, ${turma.periodo}º período` : ""}`;
   const mostra = todas || g.aulas.length <= 12 ? g.aulas : g.aulas.slice(0, 10);
-  const colunas = [visao !== "disciplina" && "Disciplina", visao !== "turma" && "Turma", visao !== "turma" && "Turno", "Dia", "Horas", visao !== "professor" && "Professor"].filter(Boolean) as string[];
-  const celula = (c: string, a: AulaCheia): ReactNode => c === "Disciplina" ? a.disc.nome : c === "Turma" ? `${a.codigo}${a.junto ? `, junto de ${a.junto}` : ""}` : c === "Turno" ? <Turno a={a} /> : c === "Dia" ? dia(a) : c === "Horas" ? <>{horas(a.horas)}{!dados.contam.includes(a.disc.modalidade) && <span className="text-suave"> fora da carga</span>}</> : a.prof?.nome ?? <span className="text-suave">Sem professor</span>;
+  const colunas = [visao !== "disciplina" && "Disciplina", visao !== "turma" && "Turma", visao !== "turma" && "Turno", "Dia", dados.salas.length > 0 && "Sala", "Horas", visao !== "professor" && "Professor"].filter(Boolean) as string[];
+  const celula = (c: string, a: AulaCheia): ReactNode => c === "Disciplina" ? a.disc.nome : c === "Turma" ? `${a.codigo}${a.junto ? `, junto de ${a.junto}` : ""}` : c === "Turno" ? <Turno a={a} /> : c === "Dia" ? dia(a) : c === "Sala" ? a.sala?.nome ?? <span className="text-suave">sem sala</span> : c === "Horas" ? <>{horas(a.horas)}{!dados.contam.includes(a.disc.modalidade) && <span className="text-suave"> fora da carga</span>}</> : a.prof?.nome ?? <span className="text-suave">Sem professor</span>;
   return (
     <section className="break-inside-avoid-page"><div className="mb-1 flex flex-wrap items-baseline gap-x-4"><h2 className="text-xl font-bold">{g.nome}</h2><p className="text-suave">{g.aulas.length === 1 ? "1 aula" : `${g.aulas.length} aulas`}{nota && `, ${nota}`}</p></div>
       {sabem.length > 0 && <p className="mb-2 text-suave">Já lecionaram: {sabem.join(", ")}</p>}
@@ -93,7 +94,7 @@ function Bloco({ g, visao, cargas, abrir }: { cargas: Analise["cargas"]; g: Grup
     </section>
   );
 }
-const LARGURA: Record<string, string> = { Disciplina: "", Turma: "w-[23%]", Turno: "w-[100px]", Dia: "w-[110px]", Horas: "w-[160px]", Professor: "w-[26%]" };
+const LARGURA: Record<string, string> = { Disciplina: "", Turma: "w-[23%]", Turno: "w-[100px]", Dia: "w-[110px]", Sala: "w-[130px]", Horas: "w-[160px]", Professor: "w-[26%]" };
 
 function Semana({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => void }) {
   const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-[15px] leading-snug hover:border-tinta ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "border-linha bg-cartao" : "border-dashed border-suave"}`}>

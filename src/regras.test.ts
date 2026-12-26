@@ -287,6 +287,11 @@ describe("salas", () => {
     expect(analisar(y).conflitos.map((c) => c.texto)).toEqual(["Sala 204 tem 2 turmas na quarta à noite."]);
     expect(analisar(mudarSala(y, alvo.aula.id, lab.id)).conflitos).toHaveLength(0);
   });
+  it("EAD não ocupa a sala da turma", () => {
+    const y = { ...x, disciplinas: x.disciplinas.map((k) => ({ ...k, modalidade: "EAD" as const })) };
+    expect(analisar(x).aulas.every((a) => a.sala)).toBe(true);
+    expect(analisar(y).aulas.some((a) => a.sala)).toBe(false);
+  });
   it("excluir a sala solta quem a usa e o backup traz tudo de volta", () => {
     expect(excluirSala(x, s.id).turmas.every((t) => t.salaId === null)).toBe(true);
     expect(lerBackup(JSON.stringify(x))).toEqual(x);

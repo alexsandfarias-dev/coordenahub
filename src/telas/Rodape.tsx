@@ -6,6 +6,7 @@ const REPOSITORIO = "https://github.com/alexsandfarias-dev/coordenahub";
 const DUVIDAS: [string, string][] = [
   ["Por onde eu começo?", "Pelo passo em destaque no topo desta página. Quando ele termina, o próximo aparece no lugar."],
   ["O preenchimento automático muda o que eu já fiz?", "Não. Ele só completa aulas vazias e mostra o resultado antes de gravar. Se não gostar, use Desfazer ou Ctrl+Z."],
+  ["Posso testar outra distribuição sem perder a atual?", "Sim. No Painel, em Versões, guarde a atual e mude o que quiser. A tabela compara as duas, e você volta à anterior quando quiser."],
   ["Onde ficam os dados?", SERVIDOR ? "No servidor, e são os mesmos para todos os coordenadores. O que um muda aparece para os outros em segundos." : "Só neste navegador. Se ele for limpo, tudo se perde. Baixe o backup em Arquivos sempre que avançar no trabalho."],
   SERVIDOR ? ["Quem mudou uma aula?", "Clique no seu nome, no alto da página. O histórico mostra quem mudou o quê e quando."] : ["Como envio meu trabalho a outro coordenador?", "Em Arquivos, baixe o Backup completo e envie o arquivo. Quem recebe importa no mesmo lugar, e os dados dele são substituídos pelos seus."],
   ["Como informo os horários e as regras de um professor?", "Clique no nome dele em Professores. Marque os dias em que pode, o limite de horas e o máximo de dias. Para vários de uma vez, use Editar todos ou importe do Excel em Arquivos."],

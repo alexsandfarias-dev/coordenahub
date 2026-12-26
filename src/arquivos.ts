@@ -14,6 +14,7 @@ const esquema = z.object({
   professores: z.array(z.object({ id, nome: z.string().min(1).max(140), limite: z.number().min(1).max(60).nullable(), disponibilidade: z.array(z.string().regex(/^[MN][1-6]$/).transform((x) => x as Casa)), maxDias: z.number().int().min(1).max(6).nullable().default(null), umTurno: z.boolean().default(false), disciplinas: z.array(z.string().max(160)) })),
   turmas: z.array(z.object({ id, cursoId: id, periodo: z.number().int().min(1).max(20), turno: z.enum(["M", "N"]), numero: z.number().int().min(1).max(99), matriz, salaId: id.nullable().default(null) })),
   salas: z.array(z.object({ id, nome: z.string().min(1).max(60) })).default([]),
+  versoes: z.array(z.object({ id, nome: z.string().min(1).max(60), quando: z.string().max(40), itens: z.array(z.tuple([id, id.nullable(), z.number().int().min(1).max(6).nullable(), id.nullable(), id.nullable()])) })).default([]),
   aulas: z.array(z.object({ id, turmaId: id, disciplinaId: id, professorId: id.nullable(), dia: z.number().int().min(1).max(6).nullable(), juntoDe: id.nullable().default(null), salaId: id.nullable().default(null) })),
 });
 

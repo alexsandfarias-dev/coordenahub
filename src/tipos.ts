@@ -28,13 +28,16 @@ export interface Aula { id: string; turmaId: string; disciplinaId: string; profe
   /** Sala só desta aula. null: a da turma. */
   salaId: string | null }
 
+/** Uma cópia da distribuição: [aula, professor, dia, junto de, sala]. */
+export interface Versao { id: string; nome: string; quando: string; itens: [string, string | null, number | null, string | null, string | null][] }
+
 export interface Dados {
   versao: 2; semestre: string;
   /** Modalidades que somam na carga do professor. */
   contam: Modalidade[];
   /** Nomes da lista de partida que a pessoa excluiu: o Painel não os oferece de novo. */
   dispensados: string[];
-  cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; salas: Sala[]; turmas: Turma[]; aulas: Aula[];
+  cursos: Curso[]; disciplinas: Disciplina[]; professores: Professor[]; salas: Sala[]; turmas: Turma[]; aulas: Aula[]; versoes: Versao[];
 }
 
 export const DIAS = [

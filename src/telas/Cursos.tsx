@@ -6,6 +6,7 @@ import { mudar, useLoja } from "../loja";
 import { chave, horas, horasSemana, semAcento } from "../regras";
 import { MODALIDADES, nomeMatriz, novoId, type Curso, type Disciplina, type Modalidade } from "../tipos";
 import { Gaveta, Opcoes, Pergunta } from "../ui/pecas";
+import { tom } from "../ui/tom";
 import { filtrar, useFiltro } from "./filtro";
 
 export function Cursos() {
@@ -26,8 +27,8 @@ export function Cursos() {
           <button type="button" className="botao" onClick={() => setCurso(c)}>Editar curso</button><button type="button" className="botao botao-forte" onClick={() => setDisc({ id: novoId(), cursoId: c.id, periodo: 1, nome: "", ch: 66, modalidade: "PRE", matriz })}>Nova disciplina</button></div>
         {lista.length ? <div className="gap-12 md:columns-2 xl:columns-3">{Array.from({ length: c.periodos }, (_, i) => i + 1).map((n) => { const l = lista.filter((d) => d.periodo === n); return l.length > 0 && (
           <section key={n} className="mb-8 break-inside-avoid"><h2 className="mb-1 text-lg font-bold">{n}º período</h2><ul className="divide-y divide-linha border-y border-linha">{l.map((d) => (
-            <li key={d.id}><button type="button" onClick={() => setDisc(d)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-left hover:bg-plano"><span>{d.nome}{d.modalidade !== "PRE" && <span className="text-suave"> ({MODALIDADES[d.modalidade]})</span>}</span><span className="text-suave">{d.ch} h</span></button></li>))}</ul></section>); })}</div>
-          : <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{c.nome} ainda não tem disciplinas</h2><p className="mt-1 max-w-prose text-suave">Cadastre uma a uma ou importe a grade inteira em Arquivos, com uma planilha CSV.</p>{temGradePronta(dados, c) && <button type="button" className="botao botao-forte mt-4" onClick={() => mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c))}>Usar a grade pronta</button>}</div>}
+            <li key={d.id}><button type="button" onClick={() => setDisc(d)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-left hover:bg-plano"><span className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5"><span aria-hidden className="cor mt-1 size-4 rounded border" style={tom(d.nome)} /><span>{d.nome}{d.modalidade !== "PRE" && <span className="text-suave"> ({MODALIDADES[d.modalidade]})</span>}</span></span><span className="text-suave">{d.ch} h</span></button></li>))}</ul></section>); })}</div>
+          : <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{c.nome} ainda não tem disciplinas</h2><p className="mt-1 max-w-prose text-suave">Cadastre uma a uma ou importe a grade inteira em Arquivos, com uma planilha do Excel.</p>{temGradePronta(dados, c) && <button type="button" className="botao botao-forte mt-4" onClick={() => mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c))}>Usar a grade pronta</button>}</div>}
       </> : <p className="border-t border-linha py-8 text-suave">Cadastre o primeiro curso para montar a grade.</p>}
       {curso && <FichaCurso inicial={curso} fechar={() => setCurso(null)} />}
       {disc && <FichaDisciplina inicial={disc} periodos={c.periodos} fechar={() => setDisc(null)} />}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { acrescentar, ehExemplo, foraDosDados, atualizarGrades, inicial, temGradePronta, turmasParaCorrigir, usarGrade } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
-import { analisar, codigoTurma, horas, planejar, semQuemLecione, type AulaCheia } from "../regras";
+import { analisar, chave, codigoTurma, horas, planejar, semQuemLecione, type AulaCheia } from "../regras";
 import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra, Pergunta } from "../ui/pecas";
@@ -11,6 +11,7 @@ import { FichaAula } from "./FichaAula";
 import { MeusCursos } from "./MeusCursos";
 import { PorDisciplina } from "./PorDisciplina";
 import { Seta } from "./Rodape";
+import { Versoes } from "./Versoes";
 import { FichaProfessor } from "./Professores";
 import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verTabela, type Pendencia } from "./filtro";
 
@@ -58,6 +59,14 @@ export function Painel() {
     semDono.length ? { id: "escolher", nome: "Escolher os que faltam", texto: `${aulas(quantas)} de ${conta(semDono.length, "disciplina", "disciplinas")} que ninguém leciona no cadastro`, acao: "Escolher por disciplina", ir: () => setPorDisciplina(true) } :
     { id: "escolher", nome: "Escolher os que faltam", texto: `${aulas(restam)} ${semProf ? "sem professor" : "sem dia"}`, acao: "Escolher professores", ir: () => abrirRelatorio("disciplina", { situacao: semProf ? "sem" : "semdia" }) },
   ];
+  const nTurmas = new Set(minhas.map((a) => a.turma.id)).size, nDisc = new Set(minhas.map((a) => chave(a.disc.nome))).size, rota = (h: string) => () => { location.hash = h; };
+  const numeros = [
+    { nome: nTurmas === 1 ? "turma" : "turmas", n: nTurmas, ir: () => irPara({}), icone: "M12 5 2 10l10 5 10-5zM6 12.5V17c2 2 10 2 12 0v-4.5" },
+    { nome: total === 1 ? "aula" : "aulas", n: total, ir: () => abrirRelatorio("turma"), icone: "M4 5h16v15H4zM4 10h16M9 10v10M15 10v10" },
+    { nome: nDisc === 1 ? "disciplina" : "disciplinas", n: nDisc, ir: rota("cursos"), icone: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11" },
+    { nome: dados.professores.length === 1 ? "professor" : "professores", n: dados.professores.length, ir: rota("professores"), icone: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" },
+    { nome: dados.salas.length === 1 ? "sala" : "salas", n: dados.salas.length, ir: () => { filtrar({ ver: "salas" }); location.hash = "distribuicao"; }, icone: "M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+  ];
   const pendencias = [
     ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
     ...(semBackup >= 10 ? [{ titulo: `${semBackup} alterações sem backup`, porque: "Se os dados do navegador forem limpos, elas se perdem.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
@@ -88,6 +97,8 @@ export function Painel() {
                   : falta && (p.id === "cadastro" || feitas > 0) ? <button type="button" className="text-left underline decoration-white/40 underline-offset-4 hover:decoration-current" onClick={p.ir}>{p.nome}</button> : <span className="opacity-85">{p.nome}{pronto && <span className="sr-only">, sem pendência</span>}</span>}</div></li>); })}</ol>
             : total > 0 ? <><h2 className="text-xl font-bold">Tudo pronto</h2><p className="mt-1">Todas as aulas têm professor e não há conflito.</p><button type="button" className={`${FORTE} mt-4`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
       </div></section>
+      <nav aria-label="Números" className="border-b border-linha"><ul className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-6 px-4 py-2 sm:flex sm:flex-wrap sm:justify-between md:px-8">{numeros.map((x) => (
+        <li key={x.nome}><button type="button" onClick={x.ir} className="group flex min-h-13 items-center gap-2.5 text-left"><svg viewBox="0 0 24 24" className="size-6 shrink-0 text-suave" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={x.icone} /></svg><span className="group-hover:underline"><strong className="text-xl">{x.n}</strong> {x.nome}</span></button></li>))}</ul></nav>
       <div className="mx-auto max-w-[1360px] px-4 pt-10 md:px-8">
         {conflitos.length > 0 && <section id="conflitos" className="mb-11 scroll-mt-6"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
@@ -106,6 +117,7 @@ export function Painel() {
                 <div key={t.id} className="grid grid-cols-[60px_minmax(0,1fr)] gap-x-2"><span className="pt-2 text-suave">{t.nome}</span>
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2">{doTurno.map((x) => <Bloco key={x.id} t={x} aulas={porTurma.get(x.id) ?? []} codigo={codigoTurma(dados, x)} varias={doTurno.filter((y) => y.periodo === x.periodo).length > 1} />)}</div></div>); })}</div></details>; })}</div>
           <p className="mt-2 text-suave">Abra um curso para ver as turmas. Clique em uma turma para montar o quadro dela.</p></section>
+        {(feitas > 0 || dados.versoes.length > 0) && <Versoes edita={edita} />}
       </div>
       <div className="mx-auto grid max-w-[1360px] gap-x-14 gap-y-10 px-4 py-11 md:grid-cols-2 md:px-8">
         {pendencias.length > 0 && <section className={cargas.length ? "" : "md:col-span-2"}><h2 className="text-2xl font-bold">Para melhorar o resultado</h2>

@@ -2,7 +2,7 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DataError, IntegrityError, connection, transaction
 
-from .models import MODALIDADES, Aula, Curso, Disciplina, Professor, Quadro, Registro, Sala, Turma
+from .models import MODALIDADES, Aula, Curso, Disciplina, Professor, Quadro, Registro, Sala, Turma, Versao
 
 # coleção -> (modelo, {campo nas telas: campo no banco})
 COLECOES = {
@@ -12,6 +12,7 @@ COLECOES = {
     "salas": (Sala, {"nome": "nome"}),
     "turmas": (Turma, {"cursoId": "curso_id", "periodo": "periodo", "turno": "turno", "numero": "numero", "matriz": "matriz", "salaId": "sala_id"}),
     "aulas": (Aula, {"turmaId": "turma_id", "disciplinaId": "disciplina_id", "professorId": "professor_id", "dia": "dia", "juntoDe": "junto_de_id", "salaId": "sala_id"}),
+    "versoes": (Versao, {"nome": "nome", "quando": "quando", "itens": "itens"}),
 }
 CASAS = {f"{t}{d}" for t in "MN" for d in range(1, 7)}
 ANULAVEIS = {"limite", "maxDias", "professorId", "dia", "juntoDe", "salaId"}
@@ -42,6 +43,14 @@ def _textos(lista, maximo, quantos=500):
     return isinstance(lista, list) and len(lista) <= quantos and all(isinstance(x, str) and 0 < len(x) <= maximo for x in lista)
 
 
+def _itens(v):
+    """[aula, professor, dia, junto de, sala], uma linha por aula."""
+    texto = lambda x: isinstance(x, str) and 0 < len(x) <= 40
+    return isinstance(v, list) and len(v) <= 20000 and all(
+        isinstance(i, list) and len(i) == 5 and texto(i[0]) and (i[2] is None or (type(i[2]) is int and 1 <= i[2] <= 6)) and all(x is None or texto(x) for x in (i[1], i[3], i[4])) for i in v
+    )
+
+
 def _validar(nome, item, campos):
     if not isinstance(item, dict) or set(item) != {"id", *campos}:
         raise ValidationError(f"Formato inválido em {nome}.")
@@ -53,6 +62,8 @@ def _validar(nome, item, campos):
             certo = campo in ANULAVEIS
         elif campo == "maxDias":
             certo = type(v) is int and 1 <= v <= 6
+        elif campo == "itens":
+            certo = _itens(v)
         elif campo == "umTurno":
             certo = type(v) is bool
         elif campo in INTEIROS:

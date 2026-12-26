@@ -38,7 +38,7 @@ const TURMAS: [string, number, Turno][] = [
   ["engco", 2, "N"], ["engco", 4, "M"], ["sis", 2, "N"], ["sis", 4, "N"], ["sis", 6, "M"],
 ];
 
-export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, dispensados: [], cursos: [], disciplinas: [], professores: [], salas: [], turmas: [], aulas: [] });
+export const vazio = (): Dados => ({ versao: 2, semestre: "2027.1", contam: CONTAVEIS, dispensados: [], cursos: [], disciplinas: [], professores: [], salas: [], turmas: [], aulas: [], versoes: [] });
 
 const daAntiga = (c: Curso): Disciplina[] => (ANTIGAS[c.sigla]?.grade ?? []).map(([periodo, nome, ch, modalidade], i) => ({ id: `${c.id}-a${i}`, cursoId: c.id, periodo, nome, ch, modalidade, matriz: ANTIGAS[c.sigla].nome }));
 const daGrade = (): Disciplina[] => CURSOS.flatMap((c) =>

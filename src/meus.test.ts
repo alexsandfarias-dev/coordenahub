@@ -1,7 +1,10 @@
 import { expect, test } from "vitest";
+import { excluirProfessor } from "./acoes";
+import { lerBackup } from "./arquivos";
 import { inicial } from "./exemplo";
 import { incompleta, passoAtual, separar } from "./meus";
 import { analisar, escolherPorDisciplina, planejar, semQuemLecione } from "./regras";
+import { guardarVersao, medir, usarVersao } from "./versoes";
 
 const d = inicial();
 test("sem escolha, com todos ou só com curso que não existe, mostra todos", () => {
@@ -51,4 +54,17 @@ test("escolher por disciplina respeita o limite cadastrado", () => {
   const p = planejar(d, () => true).dados, prof = d.professores[0], h = analisar(p).cargas.get(prof.id)!.horas;
   const q = { ...p, professores: p.professores.map((x) => (x.id === prof.id ? { ...x, limite: h } : x)) }, grupos = semQuemLecione(q, analisar(q), (a) => a.disc.modalidade === "PRE");
   expect(analisar(escolherPorDisciplina(q, grupos, { [grupos[0].chave]: prof.id })).cargas.get(prof.id)!.horas).toBe(h);
+});
+test("versões: guardar, mudar, comparar e voltar", () => {
+  const a = planejar(d, () => true).dados, g = guardarVersao(a, ""), v = g.versoes[0];
+  expect(v.nome).toBe("Versão A");
+  expect(lerBackup(JSON.stringify(g))).toEqual(g);
+  const limpo = { ...g, aulas: g.aulas.map((x) => ({ ...x, professorId: null, dia: null })) };
+  expect([medir(limpo).com, medir(usarVersao(limpo, v)).com]).toEqual([0, 248]);
+  expect(usarVersao(limpo, v).aulas).toEqual(a.aulas);
+  // Professor que saiu do cadastro não volta, e aula criada depois não é tocada.
+  const p = a.aulas.find((x) => x.professorId)!.professorId!, sem = excluirProfessor(g, p), nova = { ...g.aulas[0], id: "nova", professorId: g.professores[1].id };
+  const r = usarVersao({ ...sem, aulas: [...sem.aulas, nova] }, v);
+  expect(r.aulas.some((x) => x.professorId === p)).toBe(false);
+  expect(r.aulas.at(-1)).toEqual(nova);
 });

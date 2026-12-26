@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { desfazer, fecharAviso, useLoja } from "./loja";
+import { useMeus } from "./meus";
 import { SERVIDOR } from "./servidor";
 import { Arquivos } from "./telas/Arquivos";
 import { Busca } from "./telas/Busca";
@@ -60,7 +61,8 @@ export function App() {
             <a key={t.id} data-guia={t.id === "cursos" ? undefined : t.id} href={`#${t.id}`} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-suave hover:text-tinta aria-[current]:text-tinta lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:hover:bg-plano lg:aria-[current]:bg-plano"><Icone d={t.icone} forte={tela === t.id} />{t.nome}</a>
           ))}
         </nav>
-        <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-1 lg:pt-4">
+        <Andamento />
+        <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-1 lg:pt-4">
           <button type="button" className={ACAO} data-guia="arquivos" onClick={() => setArquivos(true)} aria-label="Arquivos"><Icone d="M4 6h6l2 2h8v11H4z" /><span className="hidden lg:inline">Arquivos</span></button>
           <button type="button" className={ACAO} onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"}><Icone d={escuro ? "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4" : "M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"} /><span className="hidden lg:inline">{escuro ? "Modo claro" : "Modo escuro"}</span></button>
           {pessoa && <button type="button" className={ACAO} onClick={() => setConta(true)} aria-label={`Conta de ${pessoa.nome}`}><Icone d={TELAS[3].icone} /><span className="hidden truncate lg:inline">{pessoa.nome}</span></button>}
@@ -80,6 +82,18 @@ export function App() {
       </div>
     </div>
   );
+}
+
+/** Quanto já foi distribuído, visível em todas as telas do computador. */
+function Andamento() {
+  const { dados } = useLoja();
+  const meus = useMeus(dados.cursos);
+  const { com, total } = useMemo(() => {
+    const turmas = new Map(dados.turmas.map((t) => [t.id, t.cursoId])), prof = new Map(dados.aulas.map((a) => [a.id, a.professorId]));
+    const l = dados.aulas.filter((a) => meus.tem(turmas.get(a.turmaId) ?? ""));
+    return { com: l.filter((a) => (a.juntoDe ? prof.get(a.juntoDe) : a.professorId)).length, total: l.length };
+  }, [dados, meus.cursos]);
+  return <a href="#painel" className="mt-auto hidden rounded-lg px-3 py-2 hover:bg-plano lg:block" hidden={!total}><span className="text-[15px] text-suave"><strong className="text-tinta">{com}</strong> de {total} com professor</span><span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linha"><span className="block h-full rounded-full bg-noite dark:bg-manha" style={{ width: `${(com / (total || 1)) * 100}%` }} /></span></a>;
 }
 
 /** Popover nativo: fica acima da gaveta aberta. */

@@ -3,9 +3,10 @@ import { criarTurma, disciplinasDe, excluirTurma, matrizesDe, moverAula, trocarM
 import { matrizPara } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 import { useMeus } from "../meus";
-import { analisar, chave, codigoTurma, nomeSala, type AulaCheia } from "../regras";
+import { analisar, codigoTurma, nomeSala, type AulaCheia } from "../regras";
 import { DIAS, MODALIDADES, TURNOS, nomeDia, nomeMatriz, type Turma, type Turno } from "../tipos";
 import { Gaveta, Opcoes, Pergunta } from "../ui/pecas";
+import { tom } from "../ui/tom";
 import { Completar } from "./Completar";
 import { FichaAula } from "./FichaAula";
 import { CadastrarSalas, SalasDasTurmas } from "./Salas";
@@ -101,13 +102,10 @@ function Alvo({ ativo, soltar, className, children }: { ativo: boolean; soltar: 
   );
 }
 
-/** A mesma disciplina tem a mesma cor em todas as turmas. Pula os vermelhos, que são de conflito. */
-const tom = (nome: string) => { let h = 7; for (const l of chave(nome)) h = (h * 31 + l.charCodeAt(0)) % 9973; return 75 + (h % 13) * 21; };
-
 function Cartao({ a, rotulo, abrir, arrastar }: { a: AulaCheia; rotulo: "professor" | "turma" | "ambos"; abrir: () => void; arrastar?: (id: string | null) => void }) {
   const erro = a.alertas.length > 0;
   return (
-    <button type="button" onClick={abrir} draggable={!!arrastar} style={{ "--tom": tom(a.disc.nome) } as React.CSSProperties} title={erro ? a.alertas.join(" ") : undefined}
+    <button type="button" onClick={abrir} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
       className={`w-full rounded-lg border px-2.5 py-2 text-left text-[15px] leading-snug hyphens-auto wrap-anywhere hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""}`}>
       <span className="block font-semibold">{a.disc.nome}</span>

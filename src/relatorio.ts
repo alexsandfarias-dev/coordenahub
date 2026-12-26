@@ -3,15 +3,17 @@ import { chave, semAcento, type AulaCheia } from "./regras";
 import type { Dados, Modalidade, Turno } from "./tipos";
 
 export interface FiltroRelatorio {
-  curso: string; professor: string; disciplina: string; turno: "" | Turno; periodo: string; modalidade: "" | Modalidade;
+  curso: string; professor: string; disciplina: string; turno: "" | Turno; periodo: string; sala: string; modalidade: "" | Modalidade;
   situacao: "" | "com" | "sem" | "semdia" | "conflito";
 }
-export const SEM_FILTRO: FiltroRelatorio = { curso: "", professor: "", disciplina: "", turno: "", periodo: "", modalidade: "", situacao: "" };
+export const SEM_FILTRO: FiltroRelatorio = { curso: "", professor: "", disciplina: "", turno: "", periodo: "", sala: "", modalidade: "", situacao: "" };
+export const SEM_SALA = "sem";
 export const SITUACOES = { com: "Com professor", sem: "Sem professor", semdia: "Presencial sem dia", conflito: "Com conflito" };
 
 export const filtrarAulas = (aulas: AulaCheia[], f: FiltroRelatorio) => aulas.filter((a) =>
   (!f.curso || a.turma.cursoId === f.curso) && (!f.professor || a.prof?.id === f.professor) && (!f.disciplina || chave(a.disc.nome) === f.disciplina) &&
   (!f.turno || a.turma.turno === f.turno) && (!f.periodo || a.turma.periodo === Number(f.periodo)) && (!f.modalidade || a.disc.modalidade === f.modalidade) &&
+  (!f.sala || (f.sala === SEM_SALA ? !a.sala : a.sala?.id === f.sala)) &&
   (!f.situacao || (f.situacao === "com" ? !!a.prof : f.situacao === "sem" ? !a.prof : f.situacao === "semdia" ? a.disc.modalidade === "PRE" && !a.aula.dia : a.alertas.length > 0)));
 
 /** Horas que entram na carga: turma que assiste junto não repete, e só contam as modalidades marcadas. */

@@ -105,6 +105,14 @@ class Aula(Item):
         ]
 
 
+class Versao(Item):
+    """Cópia da distribuição. Sem chaves estrangeiras: o que deixou de existir é ignorado ao usar."""
+
+    nome = models.CharField(max_length=60)
+    quando = models.CharField(max_length=40)
+    itens = models.JSONField(default=list)
+
+
 class Registro(models.Model):
     """Histórico: só se acrescenta. `antes` guarda os valores anteriores do que mudou ou saiu."""
 

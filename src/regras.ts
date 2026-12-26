@@ -42,7 +42,7 @@ export const nomeSala = (s: Sala) => (/^\d/.test(s.nome) ? `Sala ${s.nome}` : s.
 export interface AulaCheia { aula: Aula; turma: Turma; disc: Disciplina; prof: Professor | null; codigo: string; horas: number; alertas: string[];
   /** Código da turma principal, quando assiste junto. */
   junto: string | null;
-  /** A da aula ou, sem ela, a da turma. Quem assiste junto vai para a sala da principal. */
+  /** A da aula ou, sem ela, a da turma; EAD não ocupa a da turma. Quem assiste junto vai para a sala da principal. */
   sala: Sala | null }
 export interface Carga { horas: number; aulas: AulaCheia[]; alerta: string | null }
 export interface Analise { aulas: AulaCheia[]; porId: Map<string, AulaCheia>; cargas: Map<string, Carga>; conflitos: { texto: string; aula: AulaCheia | null; profId: string | null; /** Cursos envolvidos. */ cursos: string[] }[] }
@@ -65,7 +65,7 @@ export function analisar(d: Dados): Analise {
     const aula = guia ? { ...crua, professorId: guia.professorId, dia: guia.dia } : crua;
     const turma = turmas.get(aula.turmaId), disc = discs.get(aula.disciplinaId);
     if (!turma || !disc) return [];
-    return [{ aula, turma, disc, prof: profs.get(aula.professorId ?? "") ?? null, codigo: codigos.get(turma.id)!, horas: horasSemana(disc.ch), alertas: [], junto: guia ? codigos.get(guia.turmaId) ?? null : null, sala: salas.get((guia ?? crua).salaId ?? turmas.get((guia ?? crua).turmaId)?.salaId ?? "") ?? null }];
+    return [{ aula, turma, disc, prof: profs.get(aula.professorId ?? "") ?? null, codigo: codigos.get(turma.id)!, horas: horasSemana(disc.ch), alertas: [], junto: guia ? codigos.get(guia.turmaId) ?? null : null, sala: salas.get((guia ?? crua).salaId ?? (disc.modalidade === "EAD" ? null : turmas.get((guia ?? crua).turmaId)?.salaId) ?? "") ?? null }];
   });
   const conflitos: Analise["conflitos"] = [], cursosDe = (l: AulaCheia[]) => [...new Set(l.map((a) => a.turma.cursoId))];
 
