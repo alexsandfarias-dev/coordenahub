@@ -1,17 +1,18 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { mudar, useLoja } from "../loja";
-import { analisar, aprovar, planejar } from "../regras";
-import { DIAS, type Curso, type Turno } from "../tipos";
+import { analisar, aprovar, planejar, type AulaCheia } from "../regras";
+import { DIAS } from "../tipos";
 import { Gaveta } from "../ui/pecas";
 
 /** Mostra o que o preenchimento vai fazer antes de fazer. */
-export function Completar({ curso, turno, fechar }: { curso: Curso; turno: Turno; fechar: () => void }) {
+export interface Lugar { nome: string; serve: (a: AulaCheia) => boolean }
+export function Completar({ lugares, fechar }: { lugares: Lugar[]; fechar: () => void }) {
   const { dados } = useLoja();
-  const [todos, setTodos] = useState(false);
+  const [onde, setOnde] = useState(0);
   const [teto, setTeto] = useState("20");
   const [aceitas, setAceitas] = useState<Set<string>>(new Set());
   const horas = useDeferredValue(Math.min(60, Math.max(1, Number(teto) || 20)));
-  const plano = useMemo(() => planejar(dados, (a) => todos || (a.turma.cursoId === curso.id && a.turma.turno === turno), horas), [dados, todos, curso.id, turno, horas]);
+  const plano = useMemo(() => planejar(dados, lugares[onde].serve, horas), [dados, onde, horas]);
   const an = useMemo(() => analisar(dados), [dados]);
   const escolhidas = plano.propostas.filter((p) => aceitas.has(p.aulaId)), total = plano.feitas + escolhidas.length;
   const aulas = (n: number) => (n === 1 ? "1 aula" : `${n} aulas`);
@@ -19,7 +20,7 @@ export function Completar({ curso, turno, fechar }: { curso: Curso; turno: Turno
   return (
     <Gaveta titulo="Completar automaticamente" sub="Não muda o que você já definiu." fechar={fechar}>
       <label className="rotulo" htmlFor="cp-o">Onde</label>
-      <select id="cp-o" className="campo mb-4" value={todos ? "1" : ""} onChange={(e) => { setTodos(!!e.target.value); setAceitas(new Set()); }}><option value="">{curso.nome}, {turno === "M" ? "manhã" : "noite"}</option><option value="1">Todos os cursos e turnos</option></select>
+      <select id="cp-o" className="campo mb-4" value={onde} onChange={(e) => { setOnde(Number(e.target.value)); setAceitas(new Set()); }}>{lugares.map((l, i) => <option key={l.nome} value={i}>{l.nome}</option>)}</select>
       <label className="rotulo" htmlFor="cp-t">Máximo de horas para quem está sem limite</label>
       <input id="cp-t" className="campo mb-5" type="number" min={1} max={60} value={teto} onChange={(e) => { setTeto(e.target.value); setAceitas(new Set()); }} />
       <ul aria-live="polite" className="mb-5 divide-y divide-linha border-y border-linha">

@@ -1,5 +1,14 @@
 # Versões
 
+## 0.7.0 (26/12/2026)
+
+- "Meus cursos": cada pessoa escolhe os cursos que coordena, e o Painel, a Distribuição e os Relatórios abrem neles. A escolha fica no navegador e não muda os dados.
+- O Painel mostra o que fazer agora: completar o cadastro, preencher automaticamente, resolver conflitos e escolher os que faltam.
+- Preenchimento automático direto do Painel, com quantas aulas ele resolve.
+- Mapa das turmas separado em manhã e noite, com o período por extenso e uma barra por turma.
+- Curso sem grade aparece como uma linha com o botão para cadastrar.
+- Relatório por professor mostra também o total de horas quando o filtro esconde parte das aulas.
+
 ## 0.6.0 (25/12/2026)
 
 - Servidor com login (pasta `servidor/`): os coordenadores trabalham nos mesmos dados, em PostgreSQL.

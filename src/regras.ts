@@ -37,7 +37,7 @@ export interface AulaCheia { aula: Aula; turma: Turma; disc: Disciplina; prof: P
   /** Código da turma principal, quando assiste junto. */
   junto: string | null }
 export interface Carga { horas: number; aulas: AulaCheia[]; alerta: string | null }
-export interface Analise { aulas: AulaCheia[]; porId: Map<string, AulaCheia>; cargas: Map<string, Carga>; conflitos: { texto: string; aula: AulaCheia | null; profId: string | null }[] }
+export interface Analise { aulas: AulaCheia[]; porId: Map<string, AulaCheia>; cargas: Map<string, Carga>; conflitos: { texto: string; aula: AulaCheia | null; profId: string | null; /** Cursos envolvidos. */ cursos: string[] }[] }
 
 const agrupar = <T,>(itens: T[], por: (i: T) => string | null) => {
   const m = new Map<string, T[]>();
@@ -58,17 +58,17 @@ export function analisar(d: Dados): Analise {
     if (!turma || !disc) return [];
     return [{ aula, turma, disc, prof: profs.get(aula.professorId ?? "") ?? null, codigo: codigos.get(turma.id)!, horas: horasSemana(disc.ch), alertas: [], junto: guia ? codigos.get(guia.turmaId) ?? null : null }];
   });
-  const conflitos: Analise["conflitos"] = [];
+  const conflitos: Analise["conflitos"] = [], cursosDe = (l: AulaCheia[]) => [...new Set(l.map((a) => a.turma.cursoId))];
 
   for (const grupo of agrupar(aulas, (a) => (a.aula.dia ? `${a.turma.id}/${a.aula.dia}` : null)).values()) {
     if (grupo.length < 2) continue;
     for (const a of grupo) a.alertas.push(`A turma também tem ${grupo.find((x) => x !== a)!.disc.nome} na ${nomeDia(a.aula.dia!)}.`);
-    conflitos.push({ texto: `${grupo[0].codigo} tem ${grupo.length} disciplinas na ${nomeDia(grupo[0].aula.dia!)}.`, aula: grupo[0], profId: null });
+    conflitos.push({ texto: `${grupo[0].codigo} tem ${grupo.length} disciplinas na ${nomeDia(grupo[0].aula.dia!)}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
   for (const grupo of agrupar(aulas, (a) => (a.prof && a.aula.dia && !a.junto ? `${a.prof.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
     if (grupo.length < 2) continue;
     for (const a of grupo) a.alertas.push(`${a.prof!.nome} também está com ${grupo.find((x) => x !== a)!.codigo} na ${nomeDia(a.aula.dia!)}.`);
-    conflitos.push({ texto: `${grupo[0].prof!.nome} está em ${grupo.length} turmas na ${nomeDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null });
+    conflitos.push({ texto: `${grupo[0].prof!.nome} está em ${grupo.length} turmas na ${nomeDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
   const cargas = new Map<string, Carga>(d.professores.map((p) => [p.id, { horas: 0, aulas: [], alerta: null }]));
   for (const a of aulas) {
@@ -79,14 +79,14 @@ export function analisar(d: Dados): Analise {
     if (a.aula.dia && a.prof.disponibilidade.length && !a.prof.disponibilidade.includes(`${a.turma.turno}${a.aula.dia}`)) {
       const texto = `${a.prof.nome} não pode na ${nomeDia(a.aula.dia)} ${a.turma.turno === "M" ? "de manhã" : "à noite"}.`;
       a.alertas.push(texto);
-      conflitos.push({ texto, aula: a, profId: null });
+      conflitos.push({ texto, aula: a, profId: null, cursos: [a.turma.cursoId] });
     }
   }
   for (const p of d.professores) {
     const c = cargas.get(p.id)!;
     if (p.limite !== null && c.horas > p.limite) {
       c.alerta = `${p.nome} está com ${horas(c.horas)} e o limite é ${horas(p.limite)}.`;
-      conflitos.push({ texto: c.alerta, aula: null, profId: p.id });
+      conflitos.push({ texto: c.alerta, aula: null, profId: p.id, cursos: cursosDe(c.aulas) });
     }
   }
   return { aulas, porId: new Map(aulas.map((a) => [a.aula.id, a])), cargas, conflitos };

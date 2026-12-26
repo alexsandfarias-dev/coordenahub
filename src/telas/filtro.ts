@@ -20,6 +20,8 @@ export function irPara(f: Partial<Filtro>, turma?: string) {
   if (turma) setTimeout(() => document.getElementById(`turma-${turma}`)?.scrollIntoView({ block: "center" }), 80);
 }
 
+/** Nos relatórios, curso vazio quer dizer "meus cursos"; este valor abre para todos. */
+export const TODOS = "todos";
 const relatorio = memoria<{ visao: Visao; f: FiltroRelatorio }>({ visao: "professor", f: SEM_FILTRO });
 export const mudarRelatorio = relatorio.mudar, useRelatorio = relatorio.usar;
 export function abrirRelatorio(visao: Visao, f: Partial<FiltroRelatorio> = {}) { mudarRelatorio({ visao, f: { ...SEM_FILTRO, ...f } }); location.hash = "relatorios"; }

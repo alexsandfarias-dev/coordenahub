@@ -6,7 +6,7 @@ import { analisar, chave, horas, semAcento } from "../regras";
 import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Professor } from "../tipos";
 import { Barra, Gaveta, Pergunta } from "../ui/pecas";
 import { TabelaProfessores } from "./TabelaProfessores";
-import { abrirRelatorio, mostrarProfessores, useProfessores, verTabela, type Pendencia } from "./filtro";
+import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verTabela, type Pendencia } from "./filtro";
 
 export function Professores() {
   const { dados } = useLoja();
@@ -80,7 +80,7 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
         {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
         <button className="botao botao-forte">Salvar</button>
       </form>
-      {original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id }); }}>Ver a semana no relatório</button>}
+      {original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id, curso: TODOS }); }}>Ver a semana no relatório</button>}
       {!!carga?.aulas.length && <section className="mt-8"><h3 className="mb-1 text-lg font-bold">Aulas em {dados.semestre}</h3><ul className="divide-y divide-linha">{carga.aulas.map((a) => <li key={a.aula.id} className="py-2"><span className="font-semibold">{a.disc.nome}</span><br /><span className="text-suave">{a.codigo}, {a.aula.dia ? DIAS[a.aula.dia - 1].nome : "sem dia"}, {horas(a.horas)}</span></li>)}</ul></section>}
       {original && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir professor</button></div>}
       {perguntar && original && <Pergunta titulo={`Excluir ${original.nome}?`} texto={carga?.aulas.length ? `${carga.aulas.length === 1 ? "1 aula fica" : `${carga.aulas.length} aulas ficam`} sem professor.` : "O cadastro sai da lista. Nenhuma aula é afetada."} acao="Excluir professor" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${original.nome} excluído.`, excluirProfessor(dados, id)); fechar(); }} />}

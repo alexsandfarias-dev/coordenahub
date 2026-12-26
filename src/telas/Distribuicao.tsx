@@ -1,6 +1,7 @@
 import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { criarTurma, excluirTurma, moverAula } from "../acoes";
 import { mudar, useLoja } from "../loja";
+import { useMeus } from "../meus";
 import { analisar, codigoTurma, type AulaCheia } from "../regras";
 import { DIAS, MODALIDADES, TURNOS, nomeDia, type Turma, type Turno } from "../tipos";
 import { Gaveta, Opcoes, Pergunta } from "../ui/pecas";
@@ -17,7 +18,8 @@ export function Distribuicao() {
   const [completando, setCompletando] = useState(false);
   const [excluir, setExcluir] = useState<string | null>(null);
   const [arrastando, setArrastando] = useState<string | null>(null);
-  const curso = dados.cursos.find((c) => c.id === f.curso) ?? dados.cursos[0];
+  const meus = useMeus(dados.cursos), outros = dados.cursos.filter((c) => !meus.tem(c.id));
+  const curso = dados.cursos.find((c) => c.id === f.curso) ?? meus.cursos[0];
   const porTurma = f.ver === "turmas";
 
   const mover = (id: string, dia: number | null) => {
@@ -31,15 +33,15 @@ export function Distribuicao() {
   const turmas = dados.turmas.filter((t) => t.cursoId === curso.id && t.turno === f.turno).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
   const linhas: { id: string; nome: string; sub: string; aulas: AulaCheia[]; turma?: Turma; alerta?: string | null }[] = porTurma
     ? turmas.map((t) => ({ id: t.id, nome: codigoTurma(dados, t), sub: `${t.periodo}º período`, aulas: an.aulas.filter((a) => a.turma.id === t.id), turma: t }))
-    : dados.professores.map((p) => ({ id: p.id, nome: p.nome, sub: "", alerta: an.cargas.get(p.id)!.alerta, aulas: an.cargas.get(p.id)!.aulas.filter((a) => a.turma.turno === f.turno) })).filter((l) => l.aulas.length);
+    : dados.professores.map((p) => ({ id: p.id, nome: p.nome, sub: "", alerta: an.cargas.get(p.id)!.alerta, aulas: an.cargas.get(p.id)!.aulas.filter((a) => a.turma.turno === f.turno) })).filter((l) => l.aulas.some((a) => meus.tem(a.turma.cursoId)));
   const incompletas = porTurma && linhas.some((l) => l.aulas.some((a) => !a.prof || (a.disc.modalidade === "PRE" && !a.aula.dia)));
 
   return (
     <>
       <div className={`faixa ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}><div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-3 px-4 py-5 md:px-8">
         <h1 className="sr-only">Distribuição</h1>
-        {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&>option]:bg-fundo [&>option]:text-base [&>option]:text-tinta">{dados.cursos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
-          : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">Semana dos professores</p>}
+        {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
+          : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
           <Opcoes<Turno> rotulo="Turno" valor={f.turno} opcoes={TURNOS} mudar={(turno) => filtrar({ turno })} />
           <Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }]} mudar={(ver) => filtrar({ ver })} />
@@ -65,15 +67,17 @@ export function Distribuicao() {
         </div> : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
             <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
             {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
-          : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda.</p>}
+          : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda{meus.filtra && " nos meus cursos"}.</p>}
       </div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
-      {completando && <Completar curso={curso} turno={f.turno} fechar={() => setCompletando(false)} />}
+      {completando && <Completar lugares={[{ nome: `${curso.nome}, ${f.turno === "M" ? "manhã" : "noite"}`, serve: (a) => a.turma.cursoId === curso.id && a.turma.turno === f.turno }, ...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
       {excluir && (() => { const l = linhas.find((x) => x.id === excluir); const com = l?.aulas.filter((a) => a.prof).length ?? 0; return l && <Pergunta titulo={`Excluir a turma ${l.nome}?`} texto={`Saem as ${l.aulas.length} aulas dela${com ? `, ${com} já com professor` : ""}.`} acao="Excluir turma" fechar={() => setExcluir(null)} confirmar={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))} />; })()}
       {nova && <NovaTurma cursoId={curso.id} turno={f.turno} fechar={() => setNova(false)} />}
     </>
   );
 }
+
+const opcao = (c: { id: string; nome: string }) => <option key={c.id} value={c.id}>{c.nome}</option>;
 
 function Alvo({ ativo, soltar, className, children }: { ativo: boolean; soltar: (id: string) => void; className: string; children: ReactNode }) {
   const [sobre, setSobre] = useState(false);
