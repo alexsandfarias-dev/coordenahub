@@ -77,15 +77,17 @@ export function Painel() {
 
   const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
   if (!an.aulas.length) return (
-    <div className="mx-auto max-w-[1360px] px-4 py-10 md:px-8"><h1 className="text-3xl font-bold">Nada para distribuir ainda</h1>
+    <div className="pagina"><h1 className="text-3xl font-bold">Nada para distribuir ainda</h1>
       <p className="mt-2 max-w-prose text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{antigos && <button type="button" className="botao botao-forte" onClick={() => mudar("Dados deste navegador enviados.", antigos)}>Enviar os dados deste navegador</button>}{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className={`botao ${antigos ? "" : "botao-forte"}`} onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Carregar professores e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
   );
   return (
     <>
-      <section className="bg-noite text-na-noite"><div className="mx-auto grid max-w-[1360px] items-center gap-x-16 gap-y-9 px-4 py-9 md:px-8 md:py-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+      <div className="pagina grid gap-4">
+      <section className="rounded-3xl bg-noite text-na-noite"><div className="grid items-center gap-x-14 gap-y-9 p-5 pt-7 md:p-8 lg:p-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
         <div><h1 className="max-w-[17ch] text-4xl leading-[1.08] font-bold md:text-5xl">Distribuição da carga horária docente</h1>
           <p className="mt-4 max-w-[58ch] text-lg">Planejamento do semestre letivo {dados.semestre} dos cursos de computação. As disciplinas são atribuídas ao corpo docente conforme a experiência, a disponibilidade e o limite de horas de cada professor.</p>
-          {total > 0 && <div className="mt-8"><Mapa aulas={minhas} ordem={meus.cursos.map((c) => c.id)} /><p className="mt-4 text-lg"><strong className="text-2xl">{feitas}</strong> de {total} aulas atribuídas</p><p className="opacity-85">Cada quadrado representa uma aula.</p></div>}
+          <a href="#como-usar" className="mt-6 inline-flex min-h-12 items-center gap-2.5 rounded-lg border-2 border-white/45 px-5 font-bold hover:border-white hover:bg-white/10"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>
+          {total > 0 && <div className="mt-8"><Mapa aulas={minhas} cursos={meus.cursos} /><p className="mt-4 text-lg"><strong className="text-2xl">{feitas}</strong> de {total} aulas atribuídas</p><p className="opacity-85">Cada quadrado representa uma aula.</p></div>}
           {demo && <p className="mt-5">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
         <div data-guia="passos" className="rounded-2xl bg-fundo p-5 text-tinta md:p-6">{!edita ? <><h2 className="text-xl font-bold">Consulta</h2><p className="mt-1 mb-4 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></>
             : atual ? <><h2 className="mb-4 text-xl font-bold">Etapas do planejamento</h2><ol>{passos.map((p, i) => { const agora = p.id === atual, falta = quanto[p.id] > 0, pronto = !falta && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))); return (
@@ -98,13 +100,12 @@ export function Painel() {
                   : falta && (p.id === "cadastro" || feitas > 0) ? <button type="button" className="elo text-left" onClick={p.ir}>{p.nome}</button> : <span className="text-suave">{p.nome}{pronto && <span className="sr-only">, concluída</span>}</span>}</div></li>); })}</ol></>
             : total > 0 ? <><h2 className="text-xl font-bold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor e não há conflito de horário.</p><button type="button" className={`${FORTE} mt-4`} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
       </div></section>
-      <nav aria-label="Números" className="border-b border-linha"><ul className="mx-auto grid max-w-[1360px] grid-cols-2 gap-x-6 px-4 py-2 sm:flex sm:flex-wrap sm:justify-between md:px-8">{numeros.map((x) => (
-        <li key={x.nome}><button type="button" onClick={x.ir} className="group flex min-h-13 items-center gap-2.5 text-left"><svg viewBox="0 0 24 24" className="size-6 shrink-0 text-suave" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={x.icone} /></svg><span className="group-hover:underline"><strong className="text-xl">{x.n}</strong> {x.nome}</span></button></li>))}</ul></nav>
-      <div className="mx-auto max-w-[1360px] px-4 pt-10 md:px-8">
-        {conflitos.length > 0 && <section id="conflitos" className="mb-11 scroll-mt-6"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>
+      <nav aria-label="Números"><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">{numeros.map((x) => (
+        <li key={x.nome} className="last:col-span-2 lg:last:col-span-1"><button type="button" onClick={x.ir} className="folha flex h-full w-full items-center gap-3.5 !p-4 text-left hover:border-tinta"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-plano"><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={x.icone} /></svg></span><span className="min-w-0 leading-tight"><strong className="block text-2xl">{x.n}</strong><span className="text-suave">{x.nome}</span></span></button></li>))}</ul></nav>
+        {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6 border-erro"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
-        <section data-guia="cursos"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"><h2 className="text-2xl font-bold">{meus.filtra ? "Meus cursos" : "Cursos"}</h2><button type="button" className="elo min-h-11" onClick={() => setEscolhendo(true)}>{meus.filtra ? "Mudar meus cursos" : "Ver só os meus cursos"}</button></div>
+        <section data-guia="cursos" className="folha"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"><h2 className="text-2xl font-bold">{meus.filtra ? "Meus cursos" : "Cursos"}</h2><button type="button" className="elo min-h-11" onClick={() => setEscolhendo(true)}>{meus.filtra ? "Mudar meus cursos" : "Ver só os meus cursos"}</button></div>
           <div className="mt-2 divide-y divide-linha border-y border-linha">{meus.cursos.map((c) => {
             const turmas = dados.turmas.filter((t) => t.cursoId === c.id).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
             const l = minhas.filter((a) => a.turma.cursoId === c.id), com = l.filter((a) => a.prof).length, ruins = l.filter((a) => a.alertas.length).length;
@@ -119,16 +120,16 @@ export function Painel() {
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2">{doTurno.map((x) => <Bloco key={x.id} t={x} aulas={porTurma.get(x.id) ?? []} codigo={codigoTurma(dados, x)} varias={doTurno.filter((y) => y.periodo === x.periodo).length > 1} />)}</div></div>); })}</div></details>; })}</div>
           <p className="mt-2 text-suave">Abra um curso para ver as turmas. Clique em uma turma para montar o quadro dela.</p></section>
         {(feitas > 0 || dados.versoes.length > 0) && <Versoes edita={edita} />}
-      </div>
-      <div className="mx-auto grid max-w-[1360px] gap-x-14 gap-y-10 px-4 py-11 md:grid-cols-2 md:px-8">
-        {pendencias.length > 0 && <section className={cargas.length ? "" : "md:col-span-2"}><h2 className="text-2xl font-bold">Para melhorar o resultado</h2>
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {pendencias.length > 0 && <section className={`folha ${cargas.length ? "" : "md:col-span-2"}`}><h2 className="text-2xl font-bold">Para melhorar o resultado</h2>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{pendencias.map((p) => (
             <li key={p.titulo} className="flex items-center justify-between gap-4 py-3"><div><strong className="font-semibold">{p.titulo}</strong><p className="text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
-        {cargas.length > 0 && <section><h2 className="text-2xl font-bold">Horas por professor</h2>
+        {cargas.length > 0 && <section className="folha"><h2 className="text-2xl font-bold">Horas por professor</h2>
           <ul className="mt-3 grid gap-0.5">{cargas.slice(0, 10).map(({ p, c }) => (
             <li key={p.id}><button type="button" onClick={() => setProf(p.id)} className="-mx-2 grid min-h-10 w-[calc(100%+16px)] grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left hover:bg-plano">
               <span className="truncate">{p.nome}</span><Barra valor={c.horas} total={maior} alem={!!c.alerta} /><span className={`min-w-24 text-right ${c.alerta ? "font-semibold text-erro" : "text-suave"}`}>{horas(c.horas)}{p.limite ? ` de ${p.limite}` : ""}</span></button></li>))}</ul>
             <button type="button" className="elo mt-3 min-h-10" onClick={() => abrirRelatorio("professor", { situacao: "com" })}>Ver relatório por professor</button></section>}
+      </div>
       </div>
       {completando && <Completar lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
       {porDisciplina && <PorDisciplina serve={(a) => meus.tem(a.turma.cursoId)} fechar={() => setPorDisciplina(false)} />}
@@ -142,10 +143,11 @@ export function Painel() {
 }
 const FORTE = "min-h-12 rounded-lg bg-manha px-5 font-bold text-na-manha hover:brightness-105";
 const LINK = "elo mt-2 block min-h-10 text-left font-semibold";
-/** Uma casa por aula, na ordem dos cursos e períodos. Acende quando a aula recebe professor. */
-function Mapa({ aulas, ordem }: { aulas: AulaCheia[]; ordem: string[] }) {
-  const l = [...aulas].sort((a, b) => ordem.indexOf(a.turma.cursoId) - ordem.indexOf(b.turma.cursoId) || a.turma.periodo - b.turma.periodo || a.codigo.localeCompare(b.codigo));
-  return <div aria-hidden className="flex max-w-[660px] flex-wrap gap-[3px] sm:gap-1">{l.map((a) => <span key={a.aula.id} className={`size-2 rounded-[2px] sm:size-2.5 sm:rounded-[3px] transition-colors duration-500 motion-reduce:transition-none ${a.alertas.length ? "bg-[#ff9288]" : a.prof ? "bg-manha" : "bg-white/15"}`} />)}</div>;
+/** Uma casa por aula, uma faixa por curso. Acende quando a aula recebe professor. */
+function Mapa({ aulas, cursos }: { aulas: AulaCheia[]; cursos: Curso[] }) {
+  return <div aria-hidden className="grid max-w-[680px] gap-2.5">{cursos.map((c) => {
+    const l = aulas.filter((a) => a.turma.cursoId === c.id).sort((a, b) => a.turma.periodo - b.turma.periodo || a.codigo.localeCompare(b.codigo));
+    return l.length > 0 && <div key={c.id} className="grid grid-cols-[62px_minmax(0,1fr)] gap-2"><span className="text-[14px] leading-none font-semibold opacity-85">{c.sigla}</span><div className="flex flex-wrap gap-[3px]">{l.map((a) => <span key={a.aula.id} className={`size-2 rounded-[2px] transition-colors duration-500 motion-reduce:transition-none sm:size-2.5 ${a.alertas.length ? "bg-[#ff9288]" : a.prof ? "bg-manha" : "bg-white/20"}`} />)}</div></div>; })}</div>;
 }
 const Medida = ({ boas, ruins, total }: { boas: number; ruins: number; total: number }) => <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-linha"><span className="bg-noite dark:bg-manha" style={{ width: `${(boas / (total || 1)) * 100}%` }} /><span className="bg-erro" style={{ width: `${(ruins / (total || 1)) * 100}%` }} /></span>;
 

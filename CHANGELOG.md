@@ -1,5 +1,13 @@
 # Versões
 
+## 0.15.0 (26/12/2026)
+
+- Como usar o sistema: passo a passo em 7 etapas, com a situação atual de cada uma e um botão que leva à tela certa.
+- Visual novo: áreas em folhas sobre fundo claro, título e explicação em cada tela, menu com a tela atual em destaque.
+- Mapa das aulas separado por curso.
+- Menu mostra quando tudo está salvo.
+- Crédito de desenvolvimento no rodapé e na tela de acesso.
+
 ## 0.14.0 (26/12/2026)
 
 - Login com a conta institucional do Google. Só entra quem está na lista de pessoas autorizadas.

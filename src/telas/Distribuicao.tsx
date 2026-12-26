@@ -5,7 +5,7 @@ import { mudar, useLoja } from "../loja";
 import { useMeus } from "../meus";
 import { analisar, codigoTurma, nomeSala, type AulaCheia } from "../regras";
 import { DIAS, MODALIDADES, TURNOS, nomeDia, nomeMatriz, type Turma, type Turno } from "../tipos";
-import { Gaveta, Opcoes, Pergunta } from "../ui/pecas";
+import { Cabecalho, Gaveta, Opcoes, Pergunta } from "../ui/pecas";
 import { tom } from "../ui/tom";
 import { Completar } from "./Completar";
 import { FichaAula } from "./FichaAula";
@@ -33,7 +33,7 @@ export function Distribuicao() {
   };
   const cartao = (a: AulaCheia) => <Cartao key={a.aula.id} a={a} rotulo={porTurma ? "professor" : porSala ? "ambos" : "turma"} abrir={() => setAula(a.aula.id)} arrastar={porTurma ? setArrastando : undefined} />;
 
-  if (!curso) return <div className="mx-auto max-w-[1360px] px-4 py-10 md:px-8"><h1 className="text-3xl font-bold">Cadastre um curso primeiro</h1><p className="mt-2 text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
+  if (!curso) return <div className="pagina"><h1 className="text-3xl font-bold">Cadastre um curso primeiro</h1><p className="mt-2 text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
 
   const turmas = dados.turmas.filter((t) => t.cursoId === curso.id && t.turno === f.turno).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
   const linhas: { id: string; nome: string; sub: string; aulas: AulaCheia[]; turma?: Turma; alerta?: string | null }[] = porTurma
@@ -44,16 +44,17 @@ export function Distribuicao() {
 
   return (
     <>
-      <div className={`faixa ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}><div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-3 px-4 py-5 md:px-8">
-        <h1 className="sr-only">Distribuição</h1>
+      <div className="pagina">
+      <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor. Clique em uma aula para alterar."} />
+      <div className={`faixa mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-4 md:px-6 ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>
         {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
           : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
           <Opcoes<Turno> rotulo="Turno" valor={f.turno} opcoes={TURNOS} mudar={(turno) => filtrar({ turno })} />
           <Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }, { id: "salas", nome: "Salas" }]} mudar={(ver) => filtrar({ ver })} />
         </div>
-      </div></div>
-      <div className="mx-auto max-w-[1360px] px-4 py-5 md:px-8">
+      </div>
+      <div className="folha">
         {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
           {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}
           <button type="button" className="botao" onClick={() => setNova(true)}>Nova turma</button>
@@ -77,7 +78,7 @@ export function Distribuicao() {
             <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
             {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
           : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda{meus.filtra && " nos meus cursos"}.</p>}
-      </div>
+      </div></div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
       {completando && <Completar lugares={[{ nome: `${curso.nome}, ${f.turno === "M" ? "manhã" : "noite"}`, serve: (a) => a.turma.cursoId === curso.id && a.turma.turno === f.turno }, ...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
       {excluir && (() => { const l = linhas.find((x) => x.id === excluir); const com = l?.aulas.filter((a) => a.prof).length ?? 0; return l && <Pergunta titulo={`Excluir a turma ${l.nome}?`} texto={`Saem as ${l.aulas.length} aulas dela${com ? `, ${com} já com professor` : ""}.`} acao="Excluir turma" fechar={() => setExcluir(null)} confirmar={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))} />; })()}

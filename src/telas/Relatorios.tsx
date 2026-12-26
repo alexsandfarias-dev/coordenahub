@@ -6,7 +6,7 @@ import { analisar, chave, horas, nomeSala, type AulaCheia, type Analise } from "
 import { SEM_FILTRO, SEM_SALA, SITUACOES, agrupar, disciplinasDasAulas, filtrarAulas, horasNaCarga, resumir, type FiltroRelatorio, type Grupo, type Visao } from "../relatorio";
 import { DIAS, MODALIDADES, TURNOS } from "../tipos";
 import { PREVIA, entregar } from "../ui/entregar";
-import { Barra } from "../ui/pecas";
+import { Barra, Cabecalho } from "../ui/pecas";
 import { FichaAula } from "./FichaAula";
 import { TODOS, mudarRelatorio, useRelatorio } from "./filtro";
 
@@ -43,10 +43,11 @@ export function Relatorios() {
   const titulo = VISOES.find((v) => v.id === visao)!.titulo;
 
   return (
-    <div className="mx-auto max-w-[1360px] px-4 py-6 md:px-8">
-      <div className="mb-5 flex flex-wrap items-center gap-3"><h1 className="mr-auto text-3xl font-bold"><span className="print:hidden">Relatórios</span><span className="hidden print:inline">{titulo}, {dados.semestre}</span></h1>
+    <div className="pagina">
+      <Cabecalho titulo={<><span className="print:hidden">Relatórios</span><span className="hidden print:inline">{titulo}, {dados.semestre}</span></>} sub="Confira a distribuição por professor, disciplina, turma ou sala, e leve para o papel ou para uma planilha.">
         <button type="button" className="botao print:hidden" disabled={!aulas.length} onClick={() => entregar(`relatorio-${dados.semestre}.csv`, csvAulas(dados, aulas), "text/csv")}>{PREVIA ? "Copiar planilha" : "Baixar planilha"}</button>
-        {!PREVIA && <button type="button" className="botao botao-forte print:hidden" disabled={!aulas.length} onClick={() => print()}>Imprimir ou PDF</button>}</div>
+        {!PREVIA && <button type="button" className="botao botao-forte print:hidden" disabled={!aulas.length} onClick={() => print()}>Imprimir ou PDF</button>}</Cabecalho>
+      <div className="folha">
 
       <div role="group" aria-label="Ver por" className="-mx-4 flex gap-1 overflow-x-auto border-b border-linha px-4 md:mx-0 md:px-0 print:hidden">{VISOES.map((v) => (
         <button key={v.id} type="button" aria-pressed={visao === v.id} onClick={() => mudarRelatorio({ visao: v.id })} className="-mb-px min-h-12 shrink-0 border-b-[3px] border-transparent px-4 font-semibold text-suave hover:text-tinta aria-pressed:border-noite aria-pressed:text-tinta dark:aria-pressed:border-manha">{v.nome}</button>))}</div>
@@ -65,6 +66,7 @@ export function Relatorios() {
       {!aulas.length ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{professor && !an.cargas.get(professor.id)?.aulas.length ? `${professor.nome} ainda não tem aulas em ${dados.semestre}` : "Nenhuma aula com esses filtros"}</h2><p className="mt-1 text-suave">{professor ? "Atribua as aulas em Distribuição ou retire o filtro de professor." : "Retire um dos filtros para ver mais aulas."}</p></div>
         : visao === "resumo" ? <Resumo aulas={aulas} parcial={aulas.length < an.aulas.length} /> : visao === "semana" ? <Semana aulas={aulas} abrir={setAula} />
         : <div className="grid gap-9 print:gap-5">{agrupar(aulas, visao).map((g) => <Bloco key={g.id || "sem"} g={g} visao={visao} cargas={an.cargas} abrir={setAula} />)}</div>}
+      </div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
     </div>
   );

@@ -4,7 +4,7 @@ import { igual } from "../diferenca";
 import { mudar, useLoja } from "../loja";
 import { analisar, chave, horas, semAcento } from "../regras";
 import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Professor } from "../tipos";
-import { Barra, Gaveta, Pergunta } from "../ui/pecas";
+import { Barra, Cabecalho, Gaveta, Pergunta } from "../ui/pecas";
 import { TabelaProfessores } from "./TabelaProfessores";
 import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verTabela, type Pendencia } from "./filtro";
 
@@ -21,12 +21,13 @@ export function Professores() {
   const lista = dados.professores.filter((p) => semAcento(`${p.nome} ${p.disciplinas.join(" ")}`).includes(b) && (!mostrar || falta[mostrar](p))).sort((x, y) => (ordem === "nome" ? 0 : (an.cargas.get(y.id)!.horas - an.cargas.get(x.id)!.horas) * (ordem === "mais" ? 1 : -1)) || x.nome.localeCompare(y.nome));
   const maior = Math.max(20, ...[...an.cargas.values()].map((c) => c.horas));
   return (
-    <div className="mx-auto max-w-[1360px] px-4 py-6 md:px-8">
-      <div className="mb-5 flex flex-wrap items-center gap-3"><h1 className="mr-auto text-3xl font-bold">Professores</h1>
+    <div className="pagina">
+      <Cabecalho titulo="Professores" sub="Disciplinas, limite de horas, dias livres e regras de cada um. Clique no nome para editar.">
         <button type="button" className="botao" aria-pressed={tabela} onClick={() => verTabela(!tabela)}>{tabela ? "Voltar à lista" : "Editar todos"}</button>
         {!tabela && <select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select>}
         <input type="search" className="campo sm:w-60" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <button type="button" className="botao botao-forte" onClick={() => setAberto("novo")}>Novo professor</button></div>
+        <button type="button" className="botao botao-forte" onClick={() => setAberto("novo")}>Novo professor</button></Cabecalho>
+      <div className="folha">
       <div role="group" aria-label="Mostrar" className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0">{abas.map(([id, nome]) => { const n = id ? dados.professores.filter(falta[id]).length : dados.professores.length; return (!id || n > 0 || id === mostrar) && <button key={id} type="button" aria-pressed={mostrar === id} onClick={() => mostrarProfessores(id)} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{n}</span></button>; })}</div>
       {tabela && lista.length ? <TabelaProfessores lista={lista} /> : lista.length ? <ul className="divide-y divide-linha border-y border-linha">{lista.map((p) => { const c = an.cargas.get(p.id)!; return (
         <li key={p.id}><button type="button" onClick={() => setAberto(p.id)} className="group grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-3 text-left hover:bg-plano md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_110px] md:px-2">
@@ -36,6 +37,7 @@ export function Professores() {
         : <p className="border-t border-linha py-8 text-suave">{busca || mostrar ? "Nenhum professor encontrado." : "Cadastre o primeiro professor ou importe uma planilha em Arquivos."}</p>}
       {dados.professores.length > 0 && <fieldset className="mt-8"><legend className="font-semibold">O que conta na carga do professor</legend><div className="mt-2 flex flex-wrap gap-x-6">{CONTAVEIS.map((m) => (
         <label key={m} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={dados.contam.includes(m)} onChange={() => { const sim = dados.contam.includes(m); mudar(`${MODALIDADES[m]} ${sim ? "não conta mais" : "passou a contar"} na carga.`, { ...dados, contam: sim ? dados.contam.filter((x) => x !== m) : [...dados.contam, m] }); }} />{MODALIDADES[m]}</label>))}</div></fieldset>}
+      </div>
       {aberto && <FichaProfessor id={aberto} fechar={() => setAberto(null)} />}
     </div>
   );

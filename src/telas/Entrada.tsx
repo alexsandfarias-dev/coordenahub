@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { DOMINIO } from "../firebase";
+import { Marca } from "../ui/pecas";
 import type { Entrada as Estado } from "../nuvem";
 
 const ERROS: Record<string, string> = {
@@ -31,10 +32,10 @@ export function Entrada({ dentro }: { dentro: () => void }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <div className="flex flex-col justify-between gap-8 bg-noite px-6 py-8 text-na-noite md:px-12 lg:py-12">
-        <p className="text-xl font-extrabold tracking-tight">CoordenaHub</p>
+        <p className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight"><Marca />CoordenaHub</p>
         <div><div aria-hidden className="mb-9 hidden max-w-[420px] grid-flow-col grid-cols-6 grid-rows-4 gap-2 lg:grid">{CASAS.map((c, i) => <span key={i} className={`h-11 rounded-md ${c === "0" ? "bg-white/10" : i % 5 === 1 ? "bg-white" : "bg-manha"}`} />)}</div>
           <h1 className="max-w-[17ch] text-4xl leading-[1.08] font-bold md:text-5xl">Distribuição da carga horária docente</h1><p className="mt-4 max-w-[46ch] text-lg">Planejamento acadêmico dos cursos de computação da Fametro.</p></div>
-        <span className="hidden lg:block" />
+        <p className="opacity-85">Desenvolvimento: <strong className="font-semibold">Dev. Alexsand Farias</strong></p>
       </div>
       <main className="grid place-items-center px-6 py-10 md:px-12"><div className="w-full max-w-[420px]">{e.estado !== "dentro" && corpo[e.estado]}</div></main>
     </div>

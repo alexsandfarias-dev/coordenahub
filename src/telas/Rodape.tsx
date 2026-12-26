@@ -16,23 +16,23 @@ const DUVIDAS: [string, string][] = [
 
 export function Duvidas() {
   return (
-    <section id="duvidas" aria-labelledby="duvidas-t" className="mx-auto mt-6 grid max-w-[1360px] gap-x-14 gap-y-3 px-4 pt-4 md:px-8 lg:grid-cols-[300px_minmax(0,1fr)] print:hidden">
-      <h2 id="duvidas-t" className="text-2xl font-bold">Dúvidas comuns</h2>
+    <section id="duvidas" aria-labelledby="duvidas-t" className="pagina !pt-0 print:hidden"><div className="folha grid gap-x-14 gap-y-3 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div><h2 id="duvidas-t" className="text-2xl font-bold">Dúvidas comuns</h2><p className="mt-1 text-suave">Para o passo a passo completo, veja <a className="elo" href="#como-usar">Como usar o sistema</a>.</p></div>
       <div className="divide-y divide-linha border-y border-linha">{DUVIDAS.map(([p, r]) => (
         <details key={p} className="group"><summary className="flex min-h-13 list-none items-center justify-between gap-4 py-3 font-semibold hover:underline [&::-webkit-details-marker]:hidden">{p}<Seta /></summary><p className="max-w-[68ch] pb-4 text-suave">{r}</p></details>))}</div>
-    </section>
+    </div></section>
   );
 }
 /** Gira quando o <details className="group"> em volta abre. */
 export const Seta = () => <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-suave transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>;
 
-export function Rodape({ abrirArquivos, verGuia }: { abrirArquivos: () => void; verGuia: () => void }) {
+export function Rodape({ abrirArquivos }: { abrirArquivos: () => void }) {
   const { dados } = useLoja();
   return (
-    <footer className="mt-12 border-t border-linha print:hidden"><div className="mx-auto flex max-w-[1360px] flex-wrap items-start justify-between gap-x-14 gap-y-5 px-4 py-8 md:px-8">
+    <footer className="mt-6 border-t border-linha bg-fundo print:hidden"><div className="pagina"><div className="flex flex-wrap items-start justify-between gap-x-14 gap-y-5">
       <div><p className="font-bold">CoordenaHub</p><p className="mt-1 max-w-[46ch] text-suave">Distribuição de aulas dos cursos de computação da Fametro, semestre {dados.semestre}. {SERVIDOR ? `Dados ${NUVEM ? "na nuvem" : "no servidor"}, com acesso por login.` : "Seus dados ficam só neste navegador."}</p></div>
-      <nav aria-label="Rodapé" className="flex flex-wrap gap-x-7"><button type="button" className="elo min-h-11" onClick={verGuia}>Ver como funciona</button><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button>
+      <nav aria-label="Rodapé" className="flex flex-wrap gap-x-7"><a className="elo flex min-h-11 items-center" href="#como-usar">Como usar o sistema</a><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button>
         <a className="elo flex min-h-11 items-center" href={`${REPOSITORIO}/blob/main/CHANGELOG.md`} target="_blank" rel="noreferrer">Novidades da versão {__VERSAO__}</a></nav>
-    </div></footer>
+      </div><p className="mt-6 border-t border-linha pt-5 text-suave">Desenvolvimento: <strong className="font-semibold text-tinta">Dev. Alexsand Farias</strong></p></div></footer>
   );
 }

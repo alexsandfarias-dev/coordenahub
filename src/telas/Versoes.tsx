@@ -25,7 +25,7 @@ export function Versoes({ edita }: { edita: boolean }) {
   const guardada = linhas.some((l) => l.agora), v = pede && dados.versoes.find((x) => x.id === pede.id), cheio = dados.versoes.length >= MAXIMO;
   const melhor = (c: (typeof COLUNAS)[number], l: (typeof linhas)[number]) => { const t = linhas.map((x) => c.valor(x.m)), alvo = c.mais ? Math.max(...t) : Math.min(...t); return new Set(t).size > 1 && c.valor(l.m) === alvo; };
   return (
-    <section id="versoes" className="mt-11"><h2 className="text-2xl font-bold">Versões</h2>
+    <section id="versoes" className="folha scroll-mt-6"><h2 className="text-2xl font-bold">Versões</h2>
       <p className="mt-1 max-w-[70ch] text-suave">{dados.versoes.length ? "Compare e escolha. Em destaque, o melhor de cada coluna. Dias de trabalho soma os dias em que cada professor precisa vir." : "Guarde a distribuição atual antes de testar outra ideia. Depois compare as duas e fique com a melhor."}</p>
       {dados.versoes.length > 0 && <table className="mt-3 w-full border-collapse text-left"><thead className="hidden md:table-header-group"><tr className="border-b border-linha text-suave"><th scope="col" className="py-2 font-normal">Versão</th>{COLUNAS.map((c) => <th key={c.nome} scope="col" className="py-2 pr-4 font-normal">{c.nome}</th>)}<th scope="col"><span className="sr-only">Ações</span></th></tr></thead>
         <tbody>{linhas.map((l) => <tr key={l.id} className="grid grid-cols-2 gap-x-4 gap-y-1 border-b border-linha py-3 md:table-row md:py-0">
