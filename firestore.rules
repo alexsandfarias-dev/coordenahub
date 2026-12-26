@@ -23,6 +23,31 @@ service cloud.firestore {
       allow read: if consulta();
       allow create, update: if edita() && nome in ['config', 'cursos', 'disciplinas', 'professores', 'salas', 'turmas', 'aulas', 'versoes'];
     }
+    // Link individual do formulário. O código do endereço é a chave: abre sem login, até o prazo, e só aquele link.
+    match /convites/{codigo} {
+      allow get: if edita() || resource.data.prazo > request.time;
+      allow list, delete: if edita();
+      allow create, update: if edita() && codigo.matches('[A-Za-z0-9]{24}')
+        && request.resource.data.keys().hasOnly(['professorId', 'nome', 'semestre', 'prazo', 'disponibilidade', 'disciplinas', 'opcoes', 'enviado'])
+        && request.resource.data.prazo is timestamp && request.resource.data.opcoes is list;
+    }
+    // A resposta entra sem login, mas ninguém de fora consegue lê-la nem tocar no cadastro.
+    match /respostas/{codigo} {
+      function convite() { return get(/databases/$(banco)/documents/convites/$(codigo)).data; }
+      function nova() { return request.resource.data; }
+      function valida() {
+        return nova().keys().hasOnly(['disponibilidade', 'disciplinas', 'horas', 'obs', 'quando']) && nova().quando == request.time
+          && nova().disponibilidade is list && nova().disponibilidade.size() > 0 && nova().disponibilidade.size() <= 12
+          && nova().disponibilidade.hasOnly(['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6'])
+          && nova().disciplinas is list && nova().disciplinas.size() <= 60 && nova().disciplinas.hasOnly(convite().opcoes)
+          && (nova().horas == null || (nova().horas is number && nova().horas >= 1 && nova().horas <= 60))
+          && nova().obs is string && nova().obs.size() <= 500;
+      }
+      allow read, delete: if edita();
+      allow create: if convite().prazo > request.time && valida();
+      allow update: if (convite().prazo > request.time && valida())
+        || (edita() && nova().diff(resource.data).affectedKeys().hasOnly(['aplicada']) && nova().aplicada == true);
+    }
     // O histórico só cresce.
     match /historico/{id} {
       allow read: if consulta();

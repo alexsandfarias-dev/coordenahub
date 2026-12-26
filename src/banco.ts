@@ -2,7 +2,8 @@
 import { aplicar, COLECOES, type Colecao, type Mudancas } from "./diferenca";
 import { lerBackup } from "./arquivos";
 import { vazio } from "./exemplo";
-import type { Dados } from "./tipos";
+import { comResposta, type Convite, type Resposta, type RespostaRecebida } from "./formulario";
+import type { Dados, Professor } from "./tipos";
 
 export type Papel = "ADMIN" | "COORD" | "LEITURA";
 export interface Acesso { email: string; nome: string; papel: Papel }
@@ -25,7 +26,23 @@ export interface Banco {
   acessos(): Promise<Acesso[]>;
   salvarAcesso(a: Acesso): Promise<void>;
   retirarAcesso(email: string): Promise<void>;
+  /** Sem login, com o código do link. null: não existe, venceu ou foi cancelado. */
+  convite(id: string): Promise<Convite | null>;
+  responder(id: string, r: Resposta): Promise<void>;
+  observarCorreio(ao: (convites: Convite[], respostas: RespostaRecebida[]) => void, erro: (e: unknown) => void): () => void;
+  salvarConvites(c: Convite[]): Promise<void>;
+  /** Exclui o link e a resposta dele. */
+  excluirConvites(ids: string[]): Promise<void>;
+  /** Passa a resposta para o cadastro, uma vez só, mesmo com várias pessoas usando o sistema. */
+  receber(id: string, calcular: Receber, quem: { email: string; nome: string }): Promise<string | null>;
 }
+
+/** O que gravar no professor, ou null se não há o que receber. */
+export type Receber = (professores: Documento | undefined, convite: Convite | null, resposta: RespostaRecebida | null) => { professorId: string; nome: string; campos: Item } | null;
+export const receberResposta: Receber = (docs, c, r) => {
+  const p = c && (docs?.itens?.[c.professorId] as unknown as Professor | undefined);
+  return !p || !r || r.aplicada ? null : { professorId: p.id, nome: p.nome, campos: { ...comResposta(p, c, r) } };
+};
 
 /** Alguém mudou o mesmo item antes. */
 export class Conflito extends Error {}

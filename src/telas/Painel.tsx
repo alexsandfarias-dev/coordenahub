@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { acrescentar, ehExemplo, foraDosDados, atualizarGrades, inicial, temGradePronta, turmasParaCorrigir, usarGrade } from "../exemplo";
+import { useCorreio } from "../correio";
+import { situacoes } from "../formulario";
 import { dadosDoNavegador, mudar, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
 import { analisar, chave, codigoTurma, horas, planejar, semQuemLecione, type AulaCheia } from "../regras";
+import { NUVEM } from "../servidor";
 import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra, Pergunta } from "../ui/pecas";
@@ -14,7 +17,7 @@ import { PorDisciplina } from "./PorDisciplina";
 import { Seta } from "./Rodape";
 import { Versoes } from "./Versoes";
 import { FichaProfessor } from "./Professores";
-import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verTabela, type Pendencia } from "./filtro";
+import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verEnvios, verTabela, type Pendencia } from "./filtro";
 
 export function Painel() {
   const { dados, semBackup, pessoa } = useLoja();
@@ -68,11 +71,14 @@ export function Painel() {
     { nome: dados.professores.length === 1 ? "professor" : "professores", n: dados.professores.length, ir: rota("professores"), icone: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" },
     { nome: dados.salas.length === 1 ? "sala" : "salas", n: dados.salas.length, ir: () => { filtrar({ ver: "salas" }); location.hash = "distribuicao"; }, icone: "M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
   ];
+  const correio = useCorreio(), envios = situacoes(dados, correio.convites, correio.respostas), enviados = envios.filter((x) => x.convite).length, responderam = envios.filter((x) => x.resposta).length;
+  const abrirEnvios = () => { verEnvios(true); location.hash = "professores"; };
   const pendencias = [
+    ...(NUVEM && edita && enviados > responderam ? [{ titulo: `${responderam} de ${conta(enviados, "professor respondeu", "professores responderam")} ao formulário`, porque: "As respostas entram no cadastro assim que chegam.", acao: "Acompanhar", ir: abrirEnvios }] : []),
     ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
     ...(semBackup >= 10 ? [{ titulo: `${semBackup} alterações sem backup`, porque: "Se os dados do navegador forem limpos, elas se perdem.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
     ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem na distribuição automática.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
-    ...(semDias ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
+    ...(semDias ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", ...(NUVEM && edita && !enviados ? { acao: "Enviar formulário", ir: abrirEnvios } : { acao: "Completar", ir: verProfessores("disponibilidade") }) }] : []),
     ...(semLimite ? [{ titulo: `${conta(semLimite, "professor", "professores")} sem limite de horas`, porque: "Não há aviso quando a carga passa do combinado.", acao: "Completar", ir: verProfessores("limite") }] : []),
   ];
 

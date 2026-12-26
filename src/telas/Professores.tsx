@@ -1,20 +1,25 @@
 import { useMemo, useState } from "react";
 import { excluirProfessor, salvarProfessor } from "../acoes";
+import { useCorreio } from "../correio";
 import { igual } from "../diferenca";
+import { dataCurta, situacoes } from "../formulario";
 import { mudar, useLoja } from "../loja";
 import { analisar, chave, horas, semAcento } from "../regras";
-import { CONTAVEIS, DIAS, MODALIDADES, TURNOS, novoId, type Casa, type Professor } from "../tipos";
+import { CONTAVEIS, DIAS, MODALIDADES, novoId, type Professor } from "../tipos";
+import { NUVEM } from "../servidor";
+import { Horarios } from "../ui/Horarios";
 import { Barra, Cabecalho, Gaveta, Pergunta } from "../ui/pecas";
+import { Envios } from "./Envios";
 import { TabelaProfessores } from "./TabelaProfessores";
-import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verTabela, type Pendencia } from "./filtro";
+import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verEnvios, verTabela, type Pendencia } from "./filtro";
 
 export function Professores() {
-  const { dados } = useLoja();
+  const { dados, pessoa } = useLoja();
   const an = useMemo(() => analisar(dados), [dados]);
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<"nome" | "mais" | "menos">("nome");
   const [aberto, setAberto] = useState<string | null>(null);
-  const { mostrar, tabela } = useProfessores();
+  const { mostrar, tabela, envios } = useProfessores();
   const falta: Record<Exclude<Pendencia, "">, (p: Professor) => boolean> = { disciplina: (p) => !p.disciplinas.length, disponibilidade: (p) => !p.disponibilidade.length, limite: (p) => p.limite === null, acima: (p) => !!an.cargas.get(p.id)!.alerta };
   const abas: [Pendencia, string][] = [["", "Todos"], ["disciplina", "Sem disciplina"], ["disponibilidade", "Sem disponibilidade"], ["limite", "Sem limite"], ["acima", "Acima do limite"]];
   const b = semAcento(busca);
@@ -23,6 +28,7 @@ export function Professores() {
   return (
     <div className="pagina">
       <Cabecalho titulo="Professores" sub="Disciplinas, limite de horas, dias livres e regras de cada um. Clique no nome para editar.">
+        {NUVEM && pessoa?.edita && dados.professores.length > 0 && <button type="button" className="botao" onClick={() => verEnvios(true)}>Enviar formulário</button>}
         <button type="button" className="botao" aria-pressed={tabela} onClick={() => verTabela(!tabela)}>{tabela ? "Voltar à lista" : "Editar todos"}</button>
         {!tabela && <select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select>}
         <input type="search" className="campo sm:w-60" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -38,6 +44,7 @@ export function Professores() {
       {dados.professores.length > 0 && <fieldset className="mt-8"><legend className="font-semibold">O que conta na carga do professor</legend><div className="mt-2 flex flex-wrap gap-x-6">{CONTAVEIS.map((m) => (
         <label key={m} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={dados.contam.includes(m)} onChange={() => { const sim = dados.contam.includes(m); mudar(`${MODALIDADES[m]} ${sim ? "não conta mais" : "passou a contar"} na carga.`, { ...dados, contam: sim ? dados.contam.filter((x) => x !== m) : [...dados.contam, m] }); }} />{MODALIDADES[m]}</label>))}</div></fieldset>}
       </div>
+      {envios && !aberto && <Envios abrirProfessor={setAberto} fechar={() => verEnvios(false)} />}
       {aberto && <FichaProfessor id={aberto} fechar={() => setAberto(null)} />}
     </div>
   );
@@ -53,12 +60,10 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
   const [busca, setBusca] = useState("");
   const [erro, setErro] = useState("");
   const [perguntar, setPerguntar] = useState(false);
-  const carga = original && an.cargas.get(id);
+  const carga = original && an.cargas.get(id), correio = useCorreio(), resposta = situacoes(dados, correio.convites, correio.respostas).find((x) => x.prof.id === id)?.resposta;
   const tem = new Set(p.disciplinas.map(chave));
   const todas = useMemo(() => [...new Map(dados.disciplinas.map((d) => [chave(d.nome), d.nome])).values()].sort((a, b) => a.localeCompare(b)), [dados.disciplinas]);
   const achadas = busca ? todas.filter((n) => !tem.has(chave(n)) && semAcento(n).includes(semAcento(busca))).slice(0, 6) : [];
-  const turnoTodo = (t: string) => { const casas = [1, 2, 3, 4, 5].map((n) => `${t}${n}` as Casa), cheio = casas.every((c) => p.disponibilidade.includes(c)); setP({ ...p, disponibilidade: cheio ? p.disponibilidade.filter((c) => c[0] !== t) : [...new Set([...p.disponibilidade, ...casas])] }); };
-  const alternar = (c: Casa) => setP({ ...p, disponibilidade: p.disponibilidade.includes(c) ? p.disponibilidade.filter((x) => x !== c) : [...p.disponibilidade, c] });
   const salvar = () => {
     const nome = p.nome.trim().replace(/\s+/g, " "), n = limite ? Number(limite) : null;
     if (!igual(aoAbrir, original)) return setErro("Outra pessoa mudou este professor enquanto a ficha estava aberta. Feche e abra de novo.");
@@ -71,12 +76,13 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
   return (
     <Gaveta titulo={original?.nome ?? "Novo professor"} sub={carga ? `${horas(carga.horas)} por semana` : undefined} fechar={fechar}>
       {carga?.alerta && <p className="mb-4 rounded-lg bg-erro-claro px-4 py-3 text-erro">{carga.alerta}</p>}
+      {resposta && <section className="mb-5 rounded-lg bg-plano px-4 py-3"><h3 className="font-semibold">Respondeu ao formulário em {dataCurta(resposta.quando)}</h3>{resposta.obs && <p className="mt-1 whitespace-pre-line">{resposta.obs}</p>}
+        {resposta.horas !== null && <p className="mt-1 text-suave">Gostaria de {horas(resposta.horas)} por semana. {limite !== String(resposta.horas) && <button type="button" className="elo min-h-10 font-semibold text-tinta" onClick={() => setLimite(String(resposta.horas))}>Usar como limite</button>}</p>}</section>}
       <form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
         <div className="mb-5 grid grid-cols-[minmax(0,1fr)_110px] gap-3"><div><label className="rotulo" htmlFor="pf-n">Nome</label><input id="pf-n" className="campo" maxLength={140} value={p.nome} onChange={(e) => setP({ ...p, nome: e.target.value })} /></div>
           <div><label className="rotulo" htmlFor="pf-l">Limite (h)</label><input id="pf-l" className="campo" type="number" min={1} max={60} step="0.5" value={limite} onChange={(e) => setLimite(e.target.value)} /></div></div>
         <fieldset className="mb-5"><legend className="rotulo">Quando pode dar aula</legend>
-          {TURNOS.map((t) => <div key={t.id} className="mb-1.5 grid grid-cols-[60px_repeat(6,minmax(0,1fr))] items-center gap-1.5"><button type="button" className="min-h-11 text-left font-semibold hover:underline" title="Marcar de segunda a sexta" onClick={() => turnoTodo(t.id)}>{t.nome}</button>
-            {DIAS.map((d) => { const c = `${t.id}${d.n}` as Casa, sim = p.disponibilidade.includes(c); return <button key={c} type="button" aria-pressed={sim} aria-label={`${d.nome}, ${t.nome.toLowerCase()}`} onClick={() => alternar(c)} className={`min-h-11 rounded-lg border font-semibold ${sim ? (t.id === "M" ? "border-manha bg-manha text-na-manha" : "border-noite bg-noite text-na-noite") : "border-linha text-suave"}`}>{d.curto}</button>; })}</div>)}
+          <Horarios valor={p.disponibilidade} mudar={(disponibilidade) => setP({ ...p, disponibilidade })} />
           <p className="text-suave">{p.disponibilidade.length ? "Toque em Manhã ou Noite para marcar de segunda a sexta." : "Sem marcação, qualquer horário é aceito."}</p></fieldset>
         <fieldset className="mb-5"><legend className="rotulo">Regras</legend>
           <label className="flex min-h-11 items-center justify-between gap-4">Dias de aula por semana<select className="campo w-auto" value={p.maxDias ?? ""} onChange={(e) => setP({ ...p, maxDias: Number(e.target.value) || null })}><option value="">Sem máximo</option>{DIAS.map((d) => <option key={d.n} value={d.n}>{d.n === 1 ? "No máximo 1 dia" : `No máximo ${d.n} dias`}</option>)}</select></label>

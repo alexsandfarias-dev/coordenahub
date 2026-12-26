@@ -1,7 +1,9 @@
 /** Dados compartilhados no Firebase: login com a conta institucional e gravação em tempo real. */
-import { sessao, type Acesso, type Banco } from "./banco";
+import { receberResposta, sessao, type Acesso, type Banco } from "./banco";
+import { publicarCorreio } from "./correio";
 import type { Mudancas } from "./diferenca";
 import { DOMINIO } from "./firebase";
+import type { Convite, Resposta, RespostaRecebida } from "./formulario";
 import type { Avisar, Pessoa } from "./servidor";
 
 export interface Conta { email: string; nome: string }
@@ -36,11 +38,30 @@ export async function conectar(tela: Avisar): Promise<{ dados: Awaited<ReturnTyp
   const { banco } = await abrir(), a = dono!;
   atual = sessao(banco, a, tela, () => location.reload());
   const dados = await atual.iniciar();
+  if (a.papel !== "LEITURA") acompanharCorreio(banco, a, tela);
   addEventListener("online", () => void atual!.enviar());
   setInterval(() => void atual!.enviar(), 8000);
   addEventListener("beforeunload", (e) => { if (atual!.pendentes()) e.preventDefault(); });
   return { dados, pessoa: { nome: a.nome, login: a.email, edita: a.papel !== "LEITURA", administra: a.papel === "ADMIN" } };
 }
+/** Cada resposta nova passa para o cadastro assim que alguém da coordenação está com o sistema aberto. */
+function acompanharCorreio(banco: Banco, quem: Acesso, tela: Avisar) {
+  let recebendo = false, fila: RespostaRecebida[] = [];
+  const receber = async () => {
+    if (recebendo) return;
+    recebendo = true;
+    const nomes: string[] = [];
+    try { for (let r = fila[0]; r; r = fila[0]) { const n = await banco.receber(r.id, receberResposta, quem); fila = fila.filter((x) => x !== r); if (n) nomes.push(n); } }
+    catch (e) { console.warn("Resposta adiada", e); setTimeout(() => void receber(), 15000); }
+    recebendo = false;
+    if (nomes.length) tela({ aviso: nomes.length === 1 ? `Resposta de ${nomes[0]} recebida.` : `${nomes.length} respostas de professores recebidas.` });
+  };
+  banco.observarCorreio((convites, respostas) => { publicarCorreio({ pronto: true, negado: false, convites, respostas }); fila = respostas.filter((r) => !r.aplicada); void receber(); }, (e) => { console.warn("Formulários indisponíveis", e); publicarCorreio({ negado: true }); });
+}
+export const convite = async (id: string) => (await abrir()).banco.convite(id);
+export const responder = async (id: string, r: Resposta) => (await abrir()).banco.responder(id, r);
+export const salvarConvites = async (c: Convite[]) => (await abrir()).banco.salvarConvites(c);
+export const excluirConvites = async (ids: string[]) => (await abrir()).banco.excluirConvites(ids);
 export const enfileirar = (descricao: string, mudancas: Mudancas) => { void atual!.enfileirar(descricao, mudancas); };
 export const historico = async (antes?: string) => (await abrir()).banco.historico(antes);
 export const acessos = async () => (await abrir()).banco.acessos();

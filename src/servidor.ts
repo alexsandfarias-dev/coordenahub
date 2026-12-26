@@ -10,7 +10,7 @@ export const SERVIDOR = MODE === "servidor" || NUVEM;
 
 export interface Pessoa { nome: string; login: string; edita: boolean; administra: boolean }
 export interface Alteracao { id: string | number; quando: string; quem: string; texto: string }
-export type Avisar = (e: { dados?: Dados; pessoa?: Pessoa; erro?: string; espera?: number }) => void;
+export type Avisar = (e: { dados?: Dados; pessoa?: Pessoa; erro?: string; aviso?: string; espera?: number }) => void;
 
 // O Firebase só é baixado por quem usa.
 const via = () => (NUVEM ? import("./nuvem") : import("./django"));

@@ -32,8 +32,9 @@ export function abrirRelatorio(visao: Visao, f: Partial<FiltroRelatorio> = {}) {
 
 export interface Rascunho { limite: string; disponibilidade: Casa[] }
 export type Pendencia = "" | "disciplina" | "disponibilidade" | "limite" | "acima";
-const professores = memoria<{ mostrar: Pendencia; tabela: boolean; /** Edições da tabela ainda não salvas. */ rascunho: Record<string, Rascunho> }>({ mostrar: "", tabela: false, rascunho: {} });
+const professores = memoria<{ mostrar: Pendencia; tabela: boolean; envios: boolean; /** Edições da tabela ainda não salvas. */ rascunho: Record<string, Rascunho> }>({ mostrar: "", tabela: false, envios: false, rascunho: {} });
 export const mostrarProfessores = (mostrar: Pendencia) => professores.mudar({ mostrar }), useProfessores = professores.usar;
+export const verEnvios = (envios: boolean) => professores.mudar({ envios });
 export const verTabela = (tabela: boolean) => professores.mudar({ tabela }), rascunhar = (rascunho: Record<string, Rascunho>) => professores.mudar({ rascunho });
 
 /** Professor escolhido para cada disciplina sem dono, antes de distribuir. */

@@ -5,7 +5,7 @@ import { analisar } from "../regras";
 import { NUVEM, SERVIDOR } from "../servidor";
 import { Cabecalho } from "../ui/pecas";
 import { MeusCursos } from "./MeusCursos";
-import { abrirRelatorio, filtrar, mostrarProfessores, verTabela } from "./filtro";
+import { abrirRelatorio, filtrar, mostrarProfessores, verEnvios, verTabela } from "./filtro";
 
 const n = (q: number, um: string, varios: string) => (q === 1 ? `1 ${um}` : `${q} ${varios}`);
 interface Etapa { titulo: string; porque: string; como: ReactNode[]; situacao: string; pronta: boolean; acao: string; ir: () => void; figura: ReactNode }
@@ -26,9 +26,9 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
     { titulo: "Escolha os cursos que você coordena", porque: "As telas passam a abrir só com o que é seu.", acao: meus.filtra ? "Mudar meus cursos" : "Escolher meus cursos", ir: () => setEscolhendo(true), pronta: meus.filtra,
       situacao: meus.filtra ? n(meus.cursos.length, "curso escolhido", "cursos escolhidos") : "Mostrando todos os cursos", figura: <Lista />,
       como: [<>Clique no botão abaixo e marque os seus cursos.</>, <>Clique em <B>Mostrar estes</B>. A escolha vale só para você, neste navegador.</>] },
-    { titulo: "Informe os horários e o limite dos professores", porque: "É o que mais melhora o resultado: sem isso, o sistema aceita qualquer dia.", acao: "Editar todos os professores", ir: () => { mostrarProfessores(""); verTabela(true); location.hash = "professores"; }, pronta: !!dados.professores.length && !semLimite && !semDias,
+    { titulo: "Informe os horários e o limite dos professores", porque: "É o que mais melhora o resultado: sem isso, o sistema aceita qualquer dia.", ...(NUVEM && edita ? { acao: "Enviar formulário", ir: () => { verEnvios(true); location.hash = "professores"; } } : { acao: "Editar todos os professores", ir: () => { mostrarProfessores(""); verTabela(true); location.hash = "professores"; } }), pronta: !!dados.professores.length && !semLimite && !semDias,
       situacao: semLimite || semDias ? [semLimite && `${semLimite} sem limite`, semDias && `${semDias} sem dias informados`].filter(Boolean).join(", ") : "Todos informados", figura: <Dias />,
-      como: [<>Em <B>Professores</B>, use <B>Editar todos</B> para ver a lista inteira.</>, <>Digite o limite de horas e marque os dias em que cada um pode.</>, <>Se preferir, preencha a planilha e importe em <B>Arquivos</B>.</>] },
+      como: NUVEM ? [<>Em <B>Professores</B>, use <B>Enviar formulário</B> e crie os links.</>, <>Envie a cada professor o link dele. Os dias e as disciplinas entram no cadastro quando ele responde.</>, <>Em <B>Editar todos</B>, digite o limite de horas de cada um.</>] : [<>Em <B>Professores</B>, use <B>Editar todos</B> para ver a lista inteira.</>, <>Digite o limite de horas e marque os dias em que cada um pode.</>, <>Se preferir, preencha a planilha e importe em <B>Arquivos</B>.</>] },
     { titulo: "Cadastre as salas", porque: "O sistema avisa quando duas turmas caem na mesma sala.", acao: "Abrir salas", ir: () => { filtrar({ ver: "salas" }); location.hash = "distribuicao"; }, pronta: dados.salas.length > 0 && !semSala,
       situacao: !dados.salas.length ? "Nenhuma sala cadastrada" : semSala ? n(semSala, "turma sem sala", "turmas sem sala") : "Todas as turmas têm sala", figura: <Portas />,
       como: [<>Em <B>Distribuição</B>, escolha <B>Salas</B> e cadastre uma por linha.</>, <>Em <B>Salas das turmas</B>, diga qual é a de cada turma.</>] },

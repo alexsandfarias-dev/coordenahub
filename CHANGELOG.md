@@ -1,5 +1,12 @@
 # Versões
 
+## 0.17.0 (26/12/2026)
+
+- Formulário de disponibilidade: em Professores, "Enviar formulário" cria um link individual para cada professor, com mensagem pronta para o WhatsApp.
+- O professor responde pelo celular, sem login: dias e turnos, disciplinas, horas que gostaria e observação. A resposta entra sozinha no cadastro.
+- A coordenação vê quem respondeu e quem falta, define o prazo e pode cancelar um link. O limite de horas continua sendo decisão dela.
+- Exige publicar o novo `firestore.rules` no console do Firebase.
+
 ## 0.16.0 (26/12/2026)
 
 - Etapas do planejamento com um destaque animado que passa por todas. Para com o mouse em cima, tem botão de pausa e respeita quem desativa animações no aparelho.

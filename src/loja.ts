@@ -89,8 +89,9 @@ addEventListener("storage", (e) => {
 
 export async function iniciar() {
   if (!SERVIDOR) return;
-  publicar(await conectar(({ dados, pessoa, erro, espera }) => {
+  publicar(await conectar(({ dados, pessoa, erro, aviso, espera }) => {
     publicar({ ...(dados && { dados }), ...(pessoa && { pessoa }), ...(espera !== undefined && { espera }) });
+    if (aviso) avisar(aviso);
     if (erro) { meus = []; avisar(erro); }
   }));
 }
