@@ -5,6 +5,6 @@
 - `src/formulario.ts`, `src/telas/Formulario.tsx`: formulário do professor, aberto por link individual e sem login. Os links ficam em `convites` e as respostas em `respostas`; só a coordenação as lê e as leva ao cadastro.
 - `src/banco.ts`: conflitos, fila e formato dos dados, sem depender do Firebase. `src/googleFirebase.ts` é a única parte que o conhece.
 
-Pessoas autorizadas ficam na coleção `pessoas`: o ID é o e-mail, com `nome` e `papel` (`ADMIN`, `COORD` ou `LEITURA`). O primeiro administrador é criado no console; os outros, dentro do sistema. O plano gratuito não faz backup: baixe um em Arquivos de vez em quando.
+Os usuários autorizados ficam na coleção `pessoas`: o ID é o e-mail, com `nome` e `papel` (`ADMIN`, `COORD` ou `LEITURA`). O primeiro administrador é criado no console; os outros, dentro do sistema. O plano gratuito não faz backup: baixe um em Arquivos de vez em quando.
 
 Para ver as telas com um banco simulado: `VITE_BANCO=memoria npm run dev`.

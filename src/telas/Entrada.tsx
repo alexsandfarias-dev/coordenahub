@@ -12,7 +12,7 @@ const CALADOS = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "a
 // Desenho do quadro: uma semana de aulas.
 const CASAS = "1101 1011 0111 1110 1011 1101".split(" ").flatMap((l) => [...l]);
 
-/** Só deixa passar quem está na lista de pessoas autorizadas. */
+/** Só deixa passar quem está na lista de usuários autorizados. */
 export function Entrada({ dentro }: { dentro: () => void }) {
   const [e, setE] = useState<Estado>({ estado: "lendo" });
   const [erro, setErro] = useState("");
@@ -25,7 +25,7 @@ export function Entrada({ dentro }: { dentro: () => void }) {
       {erro && <p role="alert" className="mt-5 rounded-lg bg-erro-claro px-4 py-3 text-erro">{erro}</p>}
       <button type="button" className="botao botao-forte mt-7 min-h-13 w-full text-lg" onClick={entrar}>Entrar com o Google</button>
       <p className="mt-5 text-suave">O CoordenaHub não vê nem guarda a sua senha.</p></>,
-    negado: <><h2 className="text-3xl font-bold">Conta sem acesso</h2><p className="mt-3 text-lg text-suave"><strong className="text-tinta">{e.estado === "negado" && e.email}</strong> {e.estado === "negado" && !e.email.endsWith(`@${DOMINIO}`) ? `não é uma conta @${DOMINIO}. Entre com a conta institucional.` : "ainda não está na lista de pessoas autorizadas. Peça acesso ao administrador do sistema."}</p>
+    negado: <><h2 className="text-3xl font-bold">Conta sem acesso</h2><p className="mt-3 text-lg text-suave"><strong className="text-tinta">{e.estado === "negado" && e.email}</strong> {e.estado === "negado" && !e.email.endsWith(`@${DOMINIO}`) ? `não é uma conta @${DOMINIO}. Entre com a conta institucional.` : "ainda não está na lista de usuários autorizados. Peça acesso ao administrador do sistema."}</p>
       <button type="button" className="botao mt-7 min-h-13 w-full text-lg" onClick={trocar}>Entrar com outra conta</button></>,
     erro: <><h2 className="text-3xl font-bold">Não foi possível abrir</h2><p className="mt-3 text-lg text-suave">Confira a sua conexão e tente de novo.</p><button type="button" className="botao botao-forte mt-7 min-h-13 w-full text-lg" onClick={() => location.reload()}>Tentar de novo</button></>,
   };

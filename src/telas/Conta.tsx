@@ -15,7 +15,7 @@ export function Conta({ fechar }: { fechar: () => void }) {
   return (
     <Gaveta titulo={pessoa.nome} sub={pessoa.administra ? "Administrador" : pessoa.edita ? "Coordenador" : "Somente leitura"} fechar={fechar}>
       {NUVEM ? <><p className="mb-3 break-all text-suave">{pessoa.login}</p><button type="button" className="botao mb-8" onClick={() => void import("../nuvem").then((n) => n.sair())}>Sair</button></>
-      : <div className="mb-8 flex flex-wrap gap-3"><a className="botao" href="/senha/">Trocar senha</a>{pessoa.administra && <a className="botao" href="/admin/contas/usuario/">Pessoas</a>}
+      : <div className="mb-8 flex flex-wrap gap-3"><a className="botao" href="/senha/">Trocar senha</a>{pessoa.administra && <a className="botao" href="/admin/contas/usuario/">Usuários</a>}
         <form method="post" action="/sair/"><input type="hidden" name="csrfmiddlewaretoken" value={cookie("csrftoken")} /><button className="botao">Sair</button></form></div>}
       <h3 className="text-lg font-bold">Últimas alterações</h3>
       <ul className="divide-y divide-linha">{itens.map((a) => <li key={a.id} className="py-2.5"><p>{a.texto}</p><p className="text-suave">{a.quem || "Alguém"}, {new Date(a.quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</p></li>)}</ul>

@@ -35,7 +35,7 @@ export function Pessoas() {
         <label className="rotulo" htmlFor="ps-e">E-mail institucional</label><div className="mb-3 flex items-center gap-2"><input id="ps-e" className="campo min-w-0" autoComplete="off" autoCapitalize="none" placeholder="nome.sobrenome" value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} /><span className="shrink-0 text-suave">@{DOMINIO}</span></div>
         <div className="flex gap-2"><select className="campo" aria-label="Tipo de acesso" value={novo.papel} onChange={(e) => setNovo({ ...novo, papel: e.target.value as Papel })}>{papeis}</select><button className="botao botao-forte">Dar acesso</button></div></form>
       {erro && <p role="alert" className="mt-3 text-erro">{erro}</p>}
-      {sai && <Pergunta titulo={`Retirar o acesso de ${sai.nome}?`} texto="A pessoa deixa de ver e alterar a distribuição. O que ela já fez continua." acao="Retirar acesso" fechar={() => setSai(null)} confirmar={() => void fazer(`${sai.nome} não entra mais.`, (n) => n.retirarAcesso(sai.email))} />}
+      {sai && <Pergunta titulo={`Retirar o acesso de ${sai.nome}?`} texto="O usuário deixa de ver e alterar a distribuição. O que ele já fez continua." acao="Retirar acesso" fechar={() => setSai(null)} confirmar={() => void fazer(`${sai.nome} não entra mais.`, (n) => n.retirarAcesso(sai.email))} />}
     </section>
   );
 }

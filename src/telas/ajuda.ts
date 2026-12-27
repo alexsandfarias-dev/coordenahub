@@ -38,8 +38,8 @@ export const TAREFAS: Tarefa[] = [
     passos: ["Em Distribuição, escolha Salas e clique em Cadastrar salas. Escreva uma por linha.", "Em Salas das turmas, diga qual é a de cada turma.", "O sistema avisa se duas turmas caírem na mesma sala."] },
   { grupo: "Sistema", nome: "Importar planilhas ou baixar um backup", tambem: "excel csv cópia segurança arquivo", tela: "painel", onde: ["arquivos", "menu"], dica: "Traga professores e disciplinas do Excel ou baixe uma cópia de tudo.",
     passos: ["Clique em Arquivos, no menu.", "Baixe a planilha, preencha e importe de volta.", "Em Backup, use Baixar backup uma vez por semana e guarde o arquivo no computador.", "O navegador também guarda uma cópia por dia. Se algo der errado, use Restaurar: a troca vale para todos os coordenadores."] },
-  { grupo: "Sistema", nome: "Dar acesso a outra pessoa", tambem: "usuário coordenador login permissão", quem: "administra", tela: "painel", onde: ["pessoas", "menu"], dica: "Inclua quem pode entrar com a conta da Fametro.",
-    passos: ["Clique em Pessoas, no menu.", "Escreva o nome e o e-mail da Fametro e escolha o tipo de acesso.", "A pessoa entra com a conta Google da instituição. Não há senha para combinar."] },
+  { grupo: "Sistema", nome: "Dar acesso a outro usuário", tambem: "pessoa coordenador login permissão", quem: "administra", tela: "painel", onde: ["pessoas", "menu"], dica: "Inclua quem pode entrar com a conta da Fametro.",
+    passos: ["Clique em Usuários, no menu.", "Escreva o nome e o e-mail da Fametro e escolha o tipo de acesso.", "O usuário entra com a conta Google da instituição. Não há senha para combinar."] },
 ];
 
 /** Abre a tela da tarefa e ilumina o lugar certo. */

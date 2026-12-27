@@ -69,7 +69,7 @@ export function App() {
   const itensMenu: ItemMenu[] = [
     { nome: "Como usar", sub: "Passo a passo e dúvidas comuns", icone: <Icone d={AJUDA} />, ir: () => { location.hash = "como-usar"; } },
     { nome: "Arquivos", sub: "Importar planilhas e baixar backup", icone: <Icone d={PASTA} />, ir: () => setArquivos(true) },
-    ...(administra ? [{ nome: "Pessoas com acesso", sub: "Quem pode entrar no sistema", icone: <Icone d={PESSOAS} />, ir: () => setPessoas(true) }] : []),
+    ...(administra ? [{ nome: "Usuários", sub: "Quem pode entrar no sistema", icone: <Icone d={PESSOAS} />, ir: () => setPessoas(true) }] : []),
     { nome: escuro ? "Modo claro" : "Modo escuro", sub: "Muda as cores neste aparelho", icone: <Icone d={escuro ? SOL : LUA} />, ir: trocarTema },
     ...(pessoa ? [{ nome: pessoa.nome, sub: "Sua conta, últimas alterações e sair", icone: <Icone d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" />, ir: () => setConta(true) }] : []),
   ];
@@ -88,7 +88,7 @@ export function App() {
         <div className="hidden lg:flex lg:flex-col lg:items-stretch lg:gap-1 lg:pt-3">
           <a href="#como-usar" aria-label="Como usar" title={dica("Como usar")} aria-current={tela === "como-usar" ? "page" : undefined} className={`${ACAO} hidden lg:inline-flex lg:aria-[current]:bg-noite lg:aria-[current]:text-na-noite`}><Icone d={AJUDA} /><span className="curto:hidden">Como usar</span></a>
           <button type="button" className={ACAO} data-guia="arquivos" onClick={() => setArquivos(true)} aria-label="Arquivos" title={dica("Arquivos")}><Icone d={PASTA} /><span className="hidden lg:inline curto:hidden">Arquivos</span></button>
-          {administra && <button type="button" data-guia="pessoas" className={ACAO} onClick={() => setPessoas(true)} aria-label="Pessoas com acesso" title={dica("Pessoas com acesso")}><Icone d={PESSOAS} /><span className="curto:hidden">Pessoas</span></button>}
+          {administra && <button type="button" data-guia="pessoas" className={ACAO} onClick={() => setPessoas(true)} aria-label="Usuários" title={dica("Usuários")}><Icone d={PESSOAS} /><span className="curto:hidden">Usuários</span></button>}
           <button type="button" className={ACAO} onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"} title={dica(escuro ? "Modo claro" : "Modo escuro")}><Icone d={escuro ? SOL : LUA} /><span className="hidden lg:inline curto:hidden">{escuro ? "Modo claro" : "Modo escuro"}</span></button>
           {pessoa && <button type="button" className={ACAO} onClick={() => setConta(true)} aria-label={`Conta de ${pessoa.nome}`} title={dica(pessoa.nome)}><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-manha text-[14px] font-bold text-na-manha">{pessoa.nome[0].toUpperCase()}</span><span className="hidden truncate lg:inline curto:hidden">{pessoa.nome}</span></button>}
           <button type="button" className={`${ACAO} hidden lg:inline-flex`} onClick={recolher} aria-expanded={!curto} aria-label={curto ? "Expandir o menu" : "Recolher o menu"} title={dica("Expandir o menu")}><Icone d={curto ? "M6 6l6 6-6 6M13 6l6 6-6 6" : "M18 6l-6 6 6 6M11 6l-6 6 6 6"} /><span className="curto:hidden">Recolher menu</span></button>
@@ -103,7 +103,7 @@ export function App() {
       {buscando && <Busca abrirProfessor={setProf} fechar={() => setBuscando(false)} />}
       {prof && <FichaProfessor key={prof} id={prof} fechar={() => setProf(null)} />}
       {menu && <MenuCelular itens={itensMenu} fechar={() => setMenu(false)} />}
-      {pessoas && <Gaveta titulo="Pessoas com acesso" sub="Quem pode entrar no CoordenaHub e o que cada um pode fazer." fechar={() => setPessoas(false)}><Pessoas /></Gaveta>}
+      {pessoas && <Gaveta titulo="Usuários" sub="Quem pode entrar no CoordenaHub e o que cada um pode fazer." fechar={() => setPessoas(false)}><Pessoas /></Gaveta>}
       {arquivos && <Arquivos fechar={() => setArquivos(false)} />}
       {SERVIDOR && conta && <Conta fechar={() => setConta(false)} />}
       <div aria-live="polite">

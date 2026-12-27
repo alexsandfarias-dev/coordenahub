@@ -1,5 +1,9 @@
 # Versões
 
+## 0.25.1 (26/12/2026)
+
+- O item Pessoas passou a se chamar Usuários. Continua visível só para o administrador.
+
 ## 0.25.0 (26/12/2026)
 
 - Backup local automático: o navegador guarda uma cópia por dia, antes da primeira alteração, e outra antes de cada importação ou substituição. Ficam as 10 mais recentes.
