@@ -9,7 +9,7 @@ import { analisar, chave, codigoTurma, semQuemLecione, type AulaCheia } from "..
 import { NUVEM, SERVIDOR } from "../servidor";
 import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
-import { Barra, Pergunta } from "../ui/pecas";
+import { Barra, Cabecalho, Pergunta } from "../ui/pecas";
 import { aConfirmar } from "../cenarios";
 import { Cenarios } from "./Cenarios";
 import { Confirmar } from "./Confirmar";
@@ -92,15 +92,14 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   );
   return (
     <>
-      <div className="pagina grid gap-6">
-      <section className="folha md:p-8"><div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-        <div><h1 className="titulo-pagina">Distribuição da carga horária docente</h1>
-          <p className="mt-2 text-sm text-suave">{resumo.join(" · ")}</p>
-          <div className="mt-4 flex flex-wrap gap-3"><a href="#como-usar" className="botao"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>{edita && !simulacao && <button type="button" className="botao" onClick={simular}>Simular</button>}</div></div>
+      <div className="pagina">
+      <Cabecalho titulo="Distribuição da carga horária docente" sub={resumo.join(" · ")}><a href="#como-usar" className="botao"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>{edita && !simulacao && <button type="button" className="botao" onClick={simular}>Simular</button>}</Cabecalho>
+      <div className="grid gap-6">
+      {(total > 0 || demo) && <section className="folha folha-topo grid gap-4">
         {total > 0 && <Progresso aulas={minhas} cursos={meus.cursos} />}
-        {demo && <p className="lg:col-span-2">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-medium underline decoration-linha underline-offset-4 hover:decoration-current" onClick={() => mudar("Cursos e turmas de 2027.1 carregados.", inicial())}>Usar os cursos e turmas reais</button></p>}</div>
-      </section>
-      <section data-guia="passos" className="folha">{!edita ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="titulo-cartao">Consulta</h2><p className="mt-1 text-sm text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p></div><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></div>
+        {demo && <p className="text-sm">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-medium underline decoration-linha underline-offset-4 hover:decoration-current" onClick={() => mudar("Cursos e turmas de 2027.1 carregados.", inicial())}>Usar os cursos e turmas reais</button></p>}
+      </section>}
+      <section data-guia="passos" className="folha folha-topo">{!edita ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="titulo-cartao">Consulta</h2><p className="mt-1 text-sm text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p></div><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></div>
             : atual ? <Etapas atual={atual} semDono={semDono.length} escolherDonos={() => setPorDisciplina(true)} etapas={passos.map((p) => ({ ...p, pronta: !quanto[p.id] && (p.id === "cadastro" || feitas > 0), aberta: quanto[p.id] > 0 && (p.id === "cadastro" || feitas > 0) }))}
                 extra={atual === "cadastro" && !erradas.length && !semProfessores && restam ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button> : null} />
             : total > 0 && provisoria ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="titulo-cartao">Distribuição provisória</h2><p className="mt-1 max-w-[62ch] text-sm text-suave">Todas as aulas têm professor, mas {provisoria === 1 ? "1 professor com aula ainda não informou os dias" : `${provisoria} professores com aula ainda não informaram os dias`} em que pode{provisoria === 1 ? "" : "m"} lecionar. Os horários ainda podem mudar.</p></div><div className="flex flex-wrap items-center gap-x-5 gap-y-2"><button type="button" className={LINK} onClick={() => abrirRelatorio("resumo")}>Ver indicadores</button><button type="button" className={FORTE} onClick={formulario ? abrirEnvios : verProfessores("disponibilidade")}>{formulario ? (enviados ? "Acompanhar respostas" : "Enviar formulário") : "Marcar os dias"}</button></div></div>
@@ -139,6 +138,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
             <li key={p.titulo} className="flex items-center justify-between gap-4 py-2"><div><strong className="font-medium">{p.titulo}</strong><p className="text-sm text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
       </div>
       </div>
+      </div>
       {resolvendo && <ResolverConflitos escopo={(a) => meus.tem(a.turma.cursoId)} nosCursos={(c) => c.cursos.some(meus.tem)} fechar={() => setResolvendo(false)} />}
       {completando && <Cenarios lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
       {confirmando && <Confirmar serve={(a) => meus.tem(a.turma.cursoId)} fechar={() => setConfirmando(false)} />}
@@ -163,7 +163,7 @@ function Indicador({ n, rotulo, acao, ir }: { n: number; rotulo: string; acao: s
 }
 /** Uma barra por curso: quantas aulas já têm professor. */
 function Progresso({ aulas, cursos }: { aulas: AulaCheia[]; cursos: Curso[] }) {
-  return <ul aria-label="Aulas com professor por curso" className="grid grid-cols-2 gap-x-8 gap-y-4">{cursos.map((c) => {
+  return <ul aria-label="Aulas com professor por curso" className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 min-[75rem]:grid-cols-3">{cursos.map((c) => {
     const l = aulas.filter((a) => a.turma.cursoId === c.id), com = l.filter((a) => a.prof).length;
     return l.length > 0 && <li key={c.id}><span className="mb-1 flex justify-between gap-3 text-xs"><span className="font-medium">{c.sigla}</span><span className="font-medium">{Math.floor((com / l.length) * 100)}%</span></span><Barra valor={com} total={l.length} rotulo={`${c.nome}: ${com} de ${l.length} aulas com professor`} /><span className="mt-1 block text-xs text-suave">{com} de {l.length} {l.length === 1 ? "aula" : "aulas"}</span></li>; })}</ul>;
 }
