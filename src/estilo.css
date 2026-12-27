@@ -17,7 +17,7 @@
   color-scheme: dark;
   --pagina: #0f131c; --lateral: #131824; --fundo: #1a2030; --cartao: #1a2030; --plano: #232a3b; --borda: rgb(255 255 255 / 0.06); --linha: rgb(255 255 255 / 0.05); --borda-botao: rgb(255 255 255 / 0.12); --trilho: #2c3446;
   --tinta: #e7e9ef; --suave: #a9b0c0; --desativado: #6e7689; --icone: #8d95a7; --menu: #c4c9d4;
-  --principal: #5468d4; --principal-hover: #6276e0; --na-principal: #ffffff; --principal-claro: #222b47; --na-principal-claro: #a9b7f5; --link: #a9b7f5; --ativo: #232a3b; --na-ativo: #e7e9ef;
+  --principal: #5468d4; --principal-hover: #4a5dc4; --na-principal: #ffffff; --principal-claro: #222b47; --na-principal-claro: #a9b7f5; --link: #a9b7f5; --ativo: #232a3b; --na-ativo: #e7e9ef;
   --aviso: #3a3120; --na-aviso: #f0c46b;
   --certo-claro: #1c3229; --certo: #4cc38a; --atencao: #f0c46b; --erro: #f08a80; --erro-claro: #3a2224;
   --sombra: 0 0 #0000;
