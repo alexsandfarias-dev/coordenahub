@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useLoja } from "../loja";
 import { cookie } from "../django";
 import { NUVEM, historico, type Alteracao } from "../servidor";
-import { Pessoas } from "./Pessoas";
 import { Gaveta } from "../ui/pecas";
 
 export function Conta({ fechar }: { fechar: () => void }) {
@@ -15,7 +14,7 @@ export function Conta({ fechar }: { fechar: () => void }) {
   if (!pessoa) return null;
   return (
     <Gaveta titulo={pessoa.nome} sub={pessoa.administra ? "Administrador" : pessoa.edita ? "Coordenador" : "Somente leitura"} fechar={fechar}>
-      {NUVEM ? <><p className="mb-3 break-all text-suave">{pessoa.login}</p><button type="button" className="botao mb-8" onClick={() => void import("../nuvem").then((n) => n.sair())}>Sair</button>{pessoa.administra && <Pessoas />}</>
+      {NUVEM ? <><p className="mb-3 break-all text-suave">{pessoa.login}</p><button type="button" className="botao mb-8" onClick={() => void import("../nuvem").then((n) => n.sair())}>Sair</button></>
       : <div className="mb-8 flex flex-wrap gap-3"><a className="botao" href="/senha/">Trocar senha</a>{pessoa.administra && <a className="botao" href="/admin/contas/usuario/">Pessoas</a>}
         <form method="post" action="/sair/"><input type="hidden" name="csrfmiddlewaretoken" value={cookie("csrftoken")} /><button className="botao">Sair</button></form></div>}
       <h3 className="text-lg font-bold">Últimas alterações</h3>

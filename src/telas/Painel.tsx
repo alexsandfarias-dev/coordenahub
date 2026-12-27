@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { acrescentar, ehExemplo, foraDosDados, atualizarGrades, inicial, temGradePronta, turmasParaCorrigir, usarGrade } from "../exemplo";
+import { diasSemBaixar } from "../copias";
 import { useCorreio } from "../correio";
 import { situacoes } from "../formulario";
 import { dadosDoNavegador, mudar, useLoja } from "../loja";
@@ -78,9 +79,10 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const correio = useCorreio(), envios = situacoes(dados, correio.convites, correio.respostas), enviados = envios.filter((x) => x.convite).length, responderam = envios.filter((x) => x.resposta).length, aEnviar = envios.filter((x) => x.situacao === "enviar").length;
   const formulario = NUVEM && edita && dados.professores.length > 0;
   const abrirEnvios = () => { verEnvios(true); location.hash = "professores"; };
+  const semBaixar = diasSemBaixar();
   const pendencias = [
     ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
-    ...(semBackup >= 10 ? [{ titulo: `${semBackup} alterações sem backup`, porque: "Se os dados do navegador forem limpos, elas se perdem.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
+    ...(edita && (semBackup >= 10 || (feitas > 0 && (semBaixar === null || semBaixar >= 7))) ? [{ titulo: semBaixar === null ? "Nenhum backup baixado neste computador" : semBaixar >= 7 ? `Último backup há ${semBaixar} dias` : `${semBackup} alterações sem backup`, porque: "O navegador guarda uma cópia por dia. O arquivo no computador é a sua garantia.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
     ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem na distribuição automática.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
     ...(semDias && !formulario ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
   ];

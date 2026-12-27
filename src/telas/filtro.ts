@@ -26,9 +26,12 @@ export function irPara(f: Partial<Filtro>, turma?: string) {
 
 /** Nos relatórios, curso vazio quer dizer "meus cursos"; este valor abre para todos. */
 export const TODOS = "todos";
-const relatorio = memoria<{ visao: Visao; f: FiltroRelatorio }>({ visao: "professor", f: SEM_FILTRO });
+const relatorio = memoria<{ f: FiltroRelatorio }>({ f: SEM_FILTRO });
 export const mudarRelatorio = relatorio.mudar, useRelatorio = relatorio.usar;
-export function abrirRelatorio(visao: Visao, f: Partial<FiltroRelatorio> = {}) { mudarRelatorio({ visao, f: { ...SEM_FILTRO, ...f } }); location.hash = "relatorios"; }
+export function abrirRelatorio(visao: Visao, f: Partial<FiltroRelatorio> = {}) { mudarRelatorio({ f: { ...SEM_FILTRO, ...f } }); location.hash = `relatorios/${visao}`; }
+/** O relatório aberto está no endereço: Voltar do navegador leva à escolha. */
+const ouvirEndereco = (f: () => void) => { addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); };
+export const useParteDoEndereco = () => useSyncExternalStore(ouvirEndereco, () => location.hash.split("/")[1] ?? "");
 
 export interface Rascunho { limite: string; disponibilidade: Casa[] }
 export type Pendencia = "" | "disciplina" | "disponibilidade" | "acima";
@@ -42,3 +45,8 @@ export const verTabela = (tabela: boolean) => professores.mudar({ tabela }), ras
 const donos = memoria<{ m: Record<string, string> }>({ m: {} });
 export const useDonos = () => donos.usar().m, limparDonos = () => donos.mudar({ m: {} });
 export const escolherDono = (chave: string, professorId: string) => donos.mudar((x) => ({ m: { ...x.m, [chave]: professorId } }));
+
+/** Um lugar da tela para iluminar, pedido em Como usar. */
+export interface Destaque { onde: string; titulo: string; texto: string }
+const ajuda = memoria<{ d: Destaque | null }>({ d: null });
+export const pedirAjuda = (d: Destaque | null) => ajuda.mudar({ d }), useAjuda = () => ajuda.usar().d;

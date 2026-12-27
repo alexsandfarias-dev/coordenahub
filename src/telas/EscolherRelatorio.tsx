@@ -1,0 +1,38 @@
+import { useMemo } from "react";
+import { useLoja } from "../loja";
+import { useMeus } from "../meus";
+import { analisar } from "../regras";
+import { SEM_FILTRO, type FiltroRelatorio, type Visao } from "../relatorio";
+import { Cabecalho } from "../ui/pecas";
+import { abrirRelatorio } from "./filtro";
+
+interface Opcao { nome: string; texto: string; icone: string; visao: Visao; f?: Partial<FiltroRelatorio>; n?: number }
+const FOLHA = "M4 5h16v15H4zM4 10h16M9 10v10M15 10v10", PESSOA = "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6", LIVRO = "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11", TURMA = "M12 5 2 10l10 5 10-5zM6 12.5V17c2 2 10 2 12 0v-4.5", ALERTA = "M12 3 2 20h20zM12 10v4.5M12 17.5v.1", BARRAS = "M5 20V10M12 20V4M19 20v-7", SEMANA = "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4";
+
+/** Entrada de Relatórios: pergunta pelo objetivo, não pelo nome da tabela. */
+export function EscolherRelatorio() {
+  const { dados } = useLoja();
+  const meus = useMeus(dados.cursos), an = useMemo(() => analisar(dados), [dados]);
+  const minhas = an.aulas.filter((a) => meus.tem(a.turma.cursoId)), sem = minhas.filter((a) => !a.prof).length, conflitos = minhas.filter((a) => a.alertas.length).length;
+  const grupos: { nome: string; opcoes: Opcao[] }[] = [
+    { nome: "Para imprimir e divulgar", opcoes: [
+      { nome: "Mapa de turmas", texto: "Uma folha por curso e turno, com disciplina, professor e sala.", icone: FOLHA, visao: "mapa" },
+      { nome: "Horários dos professores", texto: "A semana de cada professor, para entregar ou arquivar.", icone: SEMANA, visao: "horarios" }] },
+    { nome: "Para conferir", opcoes: [
+      ...(sem ? [{ nome: "Aulas sem professor", texto: "O que ainda falta atribuir, por disciplina.", icone: ALERTA, visao: "disciplina" as const, f: { situacao: "sem" as const }, n: sem }] : []),
+      ...(conflitos ? [{ nome: "Aulas em conflito", texto: "Choques de horário ou carga, por turma.", icone: ALERTA, visao: "turma" as const, f: { situacao: "conflito" as const }, n: conflitos }] : []),
+      { nome: "Aulas por professor", texto: "Lista de aulas e horas de cada um.", icone: PESSOA, visao: "professor" },
+      { nome: "Aulas por disciplina", texto: "Quem leciona cada disciplina, em todas as turmas.", icone: LIVRO, visao: "disciplina" },
+      { nome: "Aulas por turma", texto: "As disciplinas de cada turma.", icone: TURMA, visao: "turma" }] },
+    { nome: "Visão geral", opcoes: [
+      { nome: "Resumo por curso", texto: "Totais dos cursos e horas de cada professor.", icone: BARRAS, visao: "resumo" },
+      { nome: "Semana completa", texto: "Todas as aulas de cada dia, de manhã e à noite.", icone: SEMANA, visao: "semana" }] },
+  ];
+  return (
+    <div className="pagina"><Cabecalho titulo="Relatórios" sub="O que você quer ver ou imprimir? Todos saem em papel, PDF e planilha." />
+      <div className="grid gap-7">{grupos.map((g) => <section key={g.nome}><h2 className="mb-3 text-xl font-bold">{g.nome}</h2>
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{g.opcoes.map((o) => <li key={o.nome}><button type="button" data-guia={o.visao === "horarios" ? "horarios-professores" : o.visao} onClick={() => abrirRelatorio(o.visao, { ...SEM_FILTRO, ...o.f })} className="folha flex h-full w-full items-start gap-4 !p-4 text-left hover:border-tinta md:!p-5">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-plano"><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={o.icone} /></svg></span>
+          <span><strong className="text-lg leading-snug font-semibold">{o.nome}{o.n ? <span className="ml-2 rounded-md bg-manha px-2 text-[15px] text-na-manha">{o.n}</span> : null}</strong><span className="mt-0.5 block text-suave">{o.texto}</span></span></button></li>)}</ul></section>)}</div></div>
+  );
+}

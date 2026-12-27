@@ -1,6 +1,7 @@
 /** Estado da aplicação: guarda no navegador ou no servidor, avisa as telas e permite desfazer. */
 import { useSyncExternalStore } from "react";
 import { lerBackup } from "./arquivos";
+import { copiaDoDia, marcarBaixado } from "./copias";
 import { aplicar, diferenca, intacta, vazia, type Mudancas } from "./diferenca";
 import { inicial, vazio } from "./exemplo";
 import { SERVIDOR, conectar, enfileirar, type Pessoa } from "./servidor";
@@ -13,7 +14,7 @@ interface Estado { dados: Dados; aviso: Aviso | null; salva: boolean; /** Altera
 
 const pendentes = () => { try { return Number(localStorage.getItem(SEM_BACKUP)) || 0; } catch { return 0; } };
 const guardarPendentes = (n: number) => { try { localStorage.setItem(SEM_BACKUP, String(n)); } catch { /* sem armazenamento */ } publicar({ semBackup: n }); };
-export const backupFeito = () => guardarPendentes(0);
+export const backupFeito = () => { marcarBaixado(); guardarPendentes(0); };
 
 function carregar(): Estado {
   if (SERVIDOR) return { dados: vazio(), aviso: null, salva: true, semBackup: 0 };
@@ -53,6 +54,7 @@ export function avisar(texto: string, extra: Partial<Aviso> = {}) {
 export const fecharAviso = () => publicar({ aviso: null });
 export function mudar(texto: string, novo: Dados) {
   if (novo === estado.dados) return;
+  if (!SERVIDOR || estado.pessoa?.edita) copiaDoDia(estado.dados);
   if (SERVIDOR) {
     if (!estado.pessoa?.edita) return avisar("Seu acesso é só de leitura.");
     const fez = diferenca(estado.dados, novo);
@@ -88,12 +90,13 @@ addEventListener("storage", (e) => {
 });
 
 export async function iniciar() {
-  if (!SERVIDOR) return;
+  if (!SERVIDOR) return copiaDoDia(estado.dados);
   publicar(await conectar(({ dados, pessoa, erro, aviso, espera }) => {
     publicar({ ...(dados && { dados }), ...(pessoa && { pessoa }), ...(espera !== undefined && { espera }) });
     if (aviso) avisar(aviso);
     if (erro) { meus = []; avisar(erro); }
   }));
+  if (estado.pessoa?.edita) copiaDoDia(estado.dados);
 }
 
 export const useLoja = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, () => estado);

@@ -1,5 +1,23 @@
 # Versões
 
+## 0.25.0 (26/12/2026)
+
+- Backup local automático: o navegador guarda uma cópia por dia, antes da primeira alteração, e outra antes de cada importação ou substituição. Ficam as 10 mais recentes.
+- Backup passou para o alto de Arquivos, com a data do último arquivo baixado. Restaurar agora mostra a diferença e pede confirmação.
+- O Painel lembra de baixar o arquivo quando passam sete dias.
+
+## 0.24.0 (26/12/2026)
+
+- Como usar refeito: uma busca para o que você quer fazer, tarefas do dia a dia e o passo a passo do semestre em uma lista que abre uma etapa por vez.
+- Mostrar na tela: abre o lugar certo e ilumina o botão. Clicar nele já faz a ação.
+- O guia completo pode ser impresso, para treinar outra pessoa.
+
+## 0.23.0 (26/12/2026)
+
+- Relatórios abre com a pergunta "O que você quer ver ou imprimir?" e separa o que é para divulgar, conferir ou ter visão geral. O botão Voltar do navegador leva de volta à escolha.
+- Pessoas com acesso ganhou item próprio no menu, só para o administrador.
+- No celular, um botão Menu reúne ajuda, arquivos, pessoas, cores e conta, cada um com nome e explicação.
+
 ## 0.22.0 (26/12/2026)
 
 - Correção: o relatório impresso cortava listas com mais de 12 aulas. Agora o papel traz todas.

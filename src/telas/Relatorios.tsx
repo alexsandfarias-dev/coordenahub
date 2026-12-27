@@ -12,17 +12,25 @@ import { gerarXlsx } from "../xlsxSaida";
 import { tom } from "../ui/tom";
 import { Barra, Cabecalho } from "../ui/pecas";
 import { FichaAula } from "./FichaAula";
-import { TODOS, mudarRelatorio, useRelatorio } from "./filtro";
+import { EscolherRelatorio } from "./EscolherRelatorio";
+import { TODOS, abrirRelatorio, mudarRelatorio, useParteDoEndereco, useRelatorio } from "./filtro";
 
 const PRINCIPAIS: (keyof FiltroRelatorio)[] = ["professor", "curso", "turno"], POR_VEZ = 6;
-const VISOES: { id: Visao; nome: string; titulo: string }[] = [
-  { id: "professor", nome: "Professor", titulo: "Aulas por professor" }, { id: "disciplina", nome: "Disciplina", titulo: "Aulas por disciplina" },
-  { id: "turma", nome: "Turma", titulo: "Aulas por turma" }, { id: "mapa", nome: "Mapa de turmas", titulo: "Mapa de turmas" }, { id: "horarios", nome: "Horários dos professores", titulo: "Horários dos professores" }, { id: "semana", nome: "Semana", titulo: "Aulas na semana" }, { id: "resumo", nome: "Resumo", titulo: "Resumo por curso" },
+const VISOES: { id: Visao; titulo: string; sub: string }[] = [
+  { id: "professor", titulo: "Aulas por professor", sub: "Lista de aulas e horas de cada professor. Clique em uma aula para alterar." }, { id: "disciplina", titulo: "Aulas por disciplina", sub: "Quem leciona cada disciplina, em todas as turmas. Clique em uma aula para alterar." },
+  { id: "turma", titulo: "Aulas por turma", sub: "As disciplinas de cada turma. Clique em uma aula para alterar." }, { id: "mapa", titulo: "Mapa de turmas", sub: "Uma folha por curso e turno. Escolha um curso ou imprima todos." },
+  { id: "horarios", titulo: "Horários dos professores", sub: "A semana de cada professor. Escolha um ou imprima todos." }, { id: "semana", titulo: "Semana completa", sub: "Todas as aulas de cada dia, de manhã e à noite." }, { id: "resumo", titulo: "Resumo por curso", sub: "Totais dos cursos e horas de cada professor." },
 ];
 
 export function Relatorios() {
+  const pedida = useParteDoEndereco(), v = VISOES.find((x) => x.id === pedida);
+  return v ? <Relatorio key={v.id} visao={v.id} titulo={v.titulo} sub={v.sub} /> : <EscolherRelatorio />;
+}
+
+function Relatorio({ visao, titulo: padrao, sub }: { visao: Visao; titulo: string; sub: string }) {
   const { dados } = useLoja();
-  const { visao, f: pedido } = useRelatorio();
+  const { f: pedido } = useRelatorio();
+  const titulo = pedido.situacao === "sem" ? "Aulas sem professor" : pedido.situacao === "conflito" ? "Aulas em conflito" : padrao;
   const meus = useMeus(dados.cursos), f = pedido.curso === TODOS && !meus.filtra ? { ...pedido, curso: "" } : pedido;
   const an = useMemo(() => analisar(dados), [dados]);
   const [aula, setAula] = useState<string | null>(null);
@@ -49,7 +57,6 @@ export function Relatorios() {
   const sem = aulas.filter((a) => !a.prof).length, profs = new Set(aulas.flatMap((a) => a.prof?.id ?? [])).size, conflitos = aulas.filter((a) => a.alertas.length).length;
   const fatos = [[aulas.length, aulas.length === 1 ? "aula" : "aulas"], [horas(horasNaCarga(dados, aulas)), "por semana na carga"], [profs, profs === 1 ? "professor" : "professores"], [sem, "sem professor"], [conflitos, "em conflito"]] as const;
   const professor = f.professor ? dados.professores.find((p) => p.id === f.professor) : undefined;
-  const titulo = VISOES.find((v) => v.id === visao)!.titulo;
 
   const mapa = visao === "mapa", horarios = visao === "horarios", folhas = mapa || horarios;
   // O papel deitado vale para o documento inteiro: em só uma parte, sobraria uma página em branco.
@@ -65,15 +72,13 @@ export function Relatorios() {
 
   return (
     <div className="pagina">
-      <Cabecalho titulo={<><span className="print:hidden">Relatórios</span>{!folhas && <span className="hidden print:inline">{titulo}, {dados.semestre}</span>}</>} sub="Confira a distribuição por professor, disciplina, turma ou sala, e leve para o papel ou para uma planilha.">
+      <a href="#relatorios" className="mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-suave hover:text-tinta print:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 6-6 6 6 6" /></svg>Todos os relatórios</a>
+      <Cabecalho titulo={folhas ? <span className="print:hidden">{titulo}</span> : <>{titulo}<span className="hidden print:inline">, {dados.semestre}</span></>} sub={sub}>
         <button type="button" className="botao print:hidden" disabled={!aulas.length} onClick={() => folhas && !PREVIA ? excel() : entregar(`relatorio-${dados.semestre}.csv`, csvAulas(dados, aulas), "text/csv")}>{PREVIA ? "Copiar planilha" : folhas ? "Baixar Excel" : "Baixar planilha"}</button>
         {!PREVIA && <button type="button" className="botao botao-forte print:hidden" disabled={!aulas.length} onClick={() => print()}>Imprimir ou PDF</button>}</Cabecalho>
       <div className="folha">
 
-      <div role="group" aria-label="Ver por" className="-mx-4 flex gap-1 overflow-x-auto border-b border-linha px-4 md:mx-0 md:px-0 print:hidden">{VISOES.map((v) => (
-        <button key={v.id} type="button" aria-pressed={visao === v.id} onClick={() => mudarRelatorio({ visao: v.id })} className="-mb-px min-h-12 shrink-0 border-b-[3px] border-transparent px-4 font-semibold text-suave hover:text-tinta aria-pressed:border-noite aria-pressed:text-tinta dark:aria-pressed:border-manha">{v.nome}</button>))}</div>
-
-      <div className="py-5 print:hidden"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">{principais.map(campoFiltro)}
+      <div className="pb-5 print:hidden"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">{principais.map(campoFiltro)}
         {!outros.some((x) => f[x.campo]) && <button type="button" className="botao self-end" aria-expanded={todosFiltros} onClick={() => setAbrirFiltros(!abrirFiltros)}>{todosFiltros ? "Menos filtros" : "Mais filtros"}</button>}</div>
         {todosFiltros && <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{outros.map(campoFiltro)}</div>}</div>
       {ativos.length > 0 && <><div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">{ativos.map((a) => <button key={a.campo} type="button" className="min-h-10 rounded-lg bg-plano px-3 font-semibold hover:line-through" aria-label={`Retirar filtro ${a.nome}`} onClick={() => por({ [a.campo]: "" })}>{a.nome} <span aria-hidden className="text-suave">✕</span></button>)}
@@ -170,7 +175,7 @@ function Resumo({ aulas, parcial }: { aulas: AulaCheia[]; parcial: boolean }) {
   const { f } = useRelatorio();
   const linhas = resumir(dados, aulas), grupos = agrupar(aulas, "professor").filter((g) => !g.pendente).map((g) => ({ g, h: horasNaCarga(dados, g.aulas) })).sort((a, b) => b.h - a.h);
   const maior = Math.max(1, ...grupos.map((x) => x.h));
-  const ver = (visao: Visao, m: Partial<FiltroRelatorio>) => mudarRelatorio({ visao, f: { ...f, ...m } });
+  const ver = (visao: Visao, m: Partial<FiltroRelatorio>) => abrirRelatorio(visao, { ...f, ...m });
   return (
     <div className="grid gap-10">
       <section><h2 className="mb-1 text-xl font-bold">Cursos</h2><ul className="divide-y divide-linha border-y border-linha">{linhas.map((l) => (

@@ -49,20 +49,20 @@ export function Distribuicao() {
   return (
     <>
       <div className="pagina">
-      <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor. Clique em uma aula para alterar."}><button type="button" className="botao" onClick={() => abrirRelatorio("mapa", { curso: curso.id })}>Mapa de turmas</button>{comVersoes && <button type="button" className="botao" onClick={() => document.getElementById("versoes")?.scrollIntoView({ behavior: "smooth" })}>Versões{dados.versoes.length > 0 && <span className="font-normal text-suave">{dados.versoes.length}</span>}</button>}</Cabecalho>
+      <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor. Clique em uma aula para alterar."}><button type="button" className="botao" onClick={() => abrirRelatorio("mapa", { curso: curso.id })}>Mapa de turmas</button>{comVersoes && <button type="button" data-guia="versoes" className="botao" onClick={() => document.getElementById("versoes")?.scrollIntoView({ behavior: "smooth" })}>Versões{dados.versoes.length > 0 && <span className="font-normal text-suave">{dados.versoes.length}</span>}</button>}</Cabecalho>
       <div className={`faixa mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-4 md:px-6 ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>
         {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
           : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
           <Opcoes<Turno> rotulo="Turno" valor={f.turno} opcoes={TURNOS} mudar={(turno) => filtrar({ turno })} />
-          <Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }, { id: "salas", nome: "Salas" }]} mudar={(ver) => filtrar({ ver })} />
+          <span data-guia="ver-por"><Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }, { id: "salas", nome: "Salas" }]} mudar={(ver) => filtrar({ ver })} /></span>
         </div>
       </div>
       <div className="folha">
         {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
           {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}
-          <button type="button" className="botao" onClick={() => setNova(true)}>Nova turma</button>
-          {pendentes > 0 && <button type="button" aria-pressed={soPendentes} className="botao aria-pressed:border-tinta aria-pressed:bg-plano md:ml-auto" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="font-normal text-suave">{pendentes}</span></>}</button>}
+          <button type="button" data-guia="nova-turma" className="botao" onClick={() => setNova(true)}>Nova turma</button>
+          {pendentes > 0 && <button type="button" data-guia="pendentes" aria-pressed={soPendentes} className="botao aria-pressed:border-tinta aria-pressed:bg-plano md:ml-auto" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="font-normal text-suave">{pendentes}</span></>}</button>}
           {dados.salas.length > 0 && <button type="button" className="botao" onClick={() => setSalas("turmas")}>Salas das turmas</button>}
           </div>}
         {porSala && dados.salas.length > 0 && <div className="mb-5 flex flex-wrap items-center gap-3"><button type="button" className="botao botao-forte" onClick={() => setSalas("turmas")}>Salas das turmas</button><button type="button" className="botao" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>}
@@ -111,7 +111,7 @@ function Alvo({ ativo, soltar, className, children }: { ativo: boolean; soltar: 
 function Cartao({ a, rotulo, apagado, abrir, arrastar }: { a: AulaCheia; /** Já resolvida, enquanto só interessam as pendentes. */ apagado: boolean; rotulo: "professor" | "turma" | "ambos"; abrir: () => void; arrastar?: (id: string | null) => void }) {
   const erro = a.alertas.length > 0;
   return (
-    <button type="button" onClick={abrir} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
+    <button type="button" data-guia="aula" onClick={abrir} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
       className={`w-full rounded-lg border px-2.5 py-2 text-left text-[15px] leading-snug hyphens-auto wrap-anywhere hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
       <span className="block font-semibold">{a.disc.nome}</span>

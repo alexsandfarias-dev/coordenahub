@@ -1,11 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLoja } from "../loja";
 import { incompleta, useMeus } from "../meus";
-import { LIMITE, LIMITE_TURNO, analisar } from "../regras";
+import { LIMITE, LIMITE_TURNO, analisar, semAcento } from "../regras";
 import { NUVEM, SERVIDOR } from "../servidor";
 import { Cabecalho } from "../ui/pecas";
 import { MeusCursos } from "./MeusCursos";
-import { abrirRelatorio, filtrar, mostrarProfessores, verEnvios, verTabela } from "./filtro";
+import { DUVIDAS, Duvidas, Seta } from "./Rodape";
+import { TAREFAS, mostrarNaTela } from "./ajuda";
+import { filtrar, mostrarProfessores, verEnvios, verTabela } from "./filtro";
 
 const n = (q: number, um: string, varios: string) => (q === 1 ? `1 ${um}` : `${q} ${varios}`);
 interface Etapa { titulo: string; porque: string; como: ReactNode[]; situacao: string; pronta: boolean; acao: string; ir: () => void; figura: ReactNode }
@@ -14,6 +16,8 @@ interface Etapa { titulo: string; porque: string; como: ReactNode[]; situacao: s
 export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void; verGuia: () => void }) {
   const { dados, pessoa } = useLoja();
   const [escolhendo, setEscolhendo] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [tudo, setTudo] = useState(false); // todas abertas, para o papel
   const an = useMemo(() => analisar(dados), [dados]);
   const meus = useMeus(dados.cursos), edita = !pessoa || pessoa.edita;
   const minhas = an.aulas.filter((a) => meus.tem(a.turma.cursoId)), feitas = minhas.filter((a) => a.prof).length, restam = minhas.filter(incompleta).length;
@@ -47,21 +51,33 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
       como: [<>Em <B>Distribuição</B>, na parte <B>Versões</B>, clique em <B>Guardar versão atual</B>.</>, <>Mude o que quiser e compare. Clique em <B>Usar</B> para voltar a uma versão.</>] },
   ];
   const agora = etapas.findIndex((e, i) => i > 0 && !e.pronta), prontas = etapas.filter((e) => e.pronta).length;
+  const palavras = semAcento(busca).split(/\s+/).filter(Boolean), tem = (...t: string[]) => { const x = semAcento(t.join(" ")); return palavras.every((p) => x.includes(p)); };
+  const tarefas = TAREFAS.filter((t) => (!t.quem || (t.quem === "edita" ? edita : NUVEM && !!pessoa?.administra)) && (t.onde[0] !== "formulario" || NUVEM) && tem(t.nome, t.tambem ?? "", t.passos.join(" "))), duvidas = DUVIDAS.filter((d) => tem(...d));
+  const grupos = [...new Set(tarefas.map((t) => t.grupo))];
+  const imprimir = () => { setBusca(""); setTudo(true); setTimeout(() => { print(); setTudo(false); }, 150); };
   return (
     <div className="pagina">
-      <Cabecalho titulo="Como usar o sistema" sub="Siga as etapas na ordem. Cada uma mostra a situação atual e leva direto à tela certa."><button type="button" className="botao" onClick={verGuia}>Ver apresentação na tela</button></Cabecalho>
-      <div className="folha mb-4 flex flex-wrap items-center gap-x-6 gap-y-3"><p className="text-lg"><strong className="text-2xl">{prontas}</strong> de {etapas.length} etapas concluídas</p>
+      <Cabecalho titulo="Como usar o sistema" sub="Procure o que você quer fazer e veja, na própria tela, onde clicar."><button type="button" className="botao" onClick={verGuia}>Ver apresentação</button><button type="button" className="botao" onClick={imprimir}>Imprimir guia</button></Cabecalho>
+      <div className="folha mb-4 print:hidden"><label htmlFor="cu-b" className="text-xl font-bold">O que você quer fazer?</label>
+        <input id="cu-b" type="search" className="campo mt-3 min-h-13 text-lg" placeholder="Por exemplo: imprimir, trocar professor, sala" autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+      {!palavras.length && <section className="folha mb-4"><div className="flex flex-wrap items-center gap-x-6 gap-y-3"><h2 className="text-2xl font-bold">Planejar o semestre</h2><p className="text-suave"><strong className="text-tinta">{prontas}</strong> de {etapas.length} etapas concluídas</p>
         <div className="h-2.5 min-w-40 flex-1 overflow-hidden rounded-full bg-plano" aria-hidden><div className="h-full rounded-full bg-noite dark:bg-manha" style={{ width: `${(prontas / etapas.length) * 100}%` }} /></div></div>
-      <ol className="grid gap-4">{etapas.map((e, i) => (
-        <li key={e.titulo} aria-current={i === agora ? "step" : undefined} className={`folha grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-5 md:gap-x-7 xl:grid-cols-[auto_minmax(0,1fr)_260px] ${i === agora ? "border-2 border-noite dark:border-manha" : ""}`}>
-          <span aria-hidden className={`grid size-9 place-items-center rounded-full text-lg md:size-11 md:text-xl font-bold ${e.pronta ? "bg-noite text-na-noite" : i === agora ? "bg-manha text-na-manha" : "bg-plano text-suave"}`}>{e.pronta ? "✓" : i + 1}</span>
-          <div className="min-w-0"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="text-xl leading-snug font-bold">{e.titulo}</h2><span className={`rounded-md px-2.5 py-0.5 text-[15px] font-semibold ${e.pronta ? "bg-certo/12 text-certo" : "bg-plano text-suave"}`}>{e.situacao}</span></div>
-            <p className="mt-1 max-w-[68ch] text-suave">{e.porque}</p>
-            <ol className="mt-4 grid max-w-[68ch] gap-2">{e.como.map((c, j) => <li key={j} className="grid grid-cols-[22px_minmax(0,1fr)] gap-2 text-suave"><span aria-hidden className="font-semibold text-tinta">{"abc"[j]})</span><span>{c}</span></li>)}</ol>
-            {(edita || i === 0) && <button type="button" className={`botao mt-5 ${i === agora ? "botao-forte" : ""}`} onClick={e.ir}>{e.acao}</button>}</div>
-          <div aria-hidden className="hidden items-center justify-center rounded-xl bg-plano p-5 xl:flex">{e.figura}</div></li>))}
-        <li className="folha"><div><h2 className="text-xl font-bold">Por fim, confira e entregue</h2><p className="mt-1 max-w-[68ch] text-suave">Em Relatórios, filtre por professor, turma ou sala e use Imprimir ou PDF. Em Arquivos, baixe o backup de vez em quando{SERVIDOR ? ", mesmo com os dados " + (NUVEM ? "na nuvem" : "no servidor") : ", porque os dados ficam só neste navegador"}.</p>
-            <div className="mt-5 flex flex-wrap gap-3"><button type="button" className="botao" onClick={() => abrirRelatorio("professor")}>Abrir relatórios</button><button type="button" className="botao" onClick={abrirArquivos}>Abrir arquivos</button></div></div></li></ol>
+        <ol className="mt-4 divide-y divide-linha border-y border-linha">{etapas.map((e, i) => (
+          <li key={e.titulo} aria-current={i === agora ? "step" : undefined}><details name={tudo ? undefined : "etapas"} open={tudo || i === agora} className="group">
+            <summary className="flex min-h-16 list-none items-center gap-4 py-3 hover:bg-plano md:px-2 [&::-webkit-details-marker]:hidden"><span aria-hidden className={`grid size-9 shrink-0 place-items-center rounded-full text-lg font-bold ${e.pronta ? "bg-noite text-na-noite" : i === agora ? "bg-manha text-na-manha" : "bg-plano text-suave"}`}>{e.pronta ? "✓" : i + 1}</span>
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5"><h3 className={`text-lg leading-snug ${i === agora ? "font-bold" : "font-semibold"}`}>{e.titulo}</h3><span className={`text-[15px] ${e.pronta ? "text-certo" : "text-suave"}`}>{e.situacao}</span></span><Seta /></summary>
+            <div className="grid gap-x-10 gap-y-5 pb-6 md:pl-15 xl:grid-cols-[minmax(0,1fr)_260px]"><div><p className="max-w-[68ch] text-suave">{e.porque}</p>
+                <ol className="mt-4 grid max-w-[68ch] gap-2">{e.como.map((c, j) => <li key={j} className="grid grid-cols-[22px_minmax(0,1fr)] gap-2 text-suave"><span aria-hidden className="font-semibold text-tinta">{"abc"[j]})</span><span>{c}</span></li>)}</ol>
+                {(edita || i === 0) && <button type="button" className={`botao mt-5 print:hidden ${i === agora ? "botao-forte" : ""}`} onClick={e.ir}>{e.acao}</button>}</div>
+              <div aria-hidden className="hidden items-center justify-center rounded-xl bg-plano p-5 xl:flex print:hidden">{e.figura}</div></div></details></li>))}</ol>
+        <p className="mt-4 max-w-[75ch] text-suave">No fim, confira e entregue: em <a className="elo" href="#relatorios">Relatórios</a> estão o mapa de turmas e os horários dos professores. Baixe também um backup em <button type="button" className="elo" onClick={abrirArquivos}>Arquivos</button>{SERVIDOR ? "" : ", porque os dados ficam só neste navegador"}.</p></section>}
+      {tarefas.length > 0 && <section className="folha mb-4"><h2 className="text-2xl font-bold">{palavras.length ? "Tarefas" : "Tarefas do dia a dia"}</h2>
+        <div className="mt-3 grid gap-x-12 gap-y-6 lg:grid-cols-2">{grupos.map((g) => <div key={g}><h3 className="mb-1 font-semibold text-suave">{g}</h3><ul className="divide-y divide-linha border-y border-linha">{tarefas.filter((t) => t.grupo === g).map((t) => (
+          <li key={t.nome}><details open={tudo || (palavras.length > 0 && tarefas.length <= 3)} className="group"><summary className="flex min-h-13 list-none items-center justify-between gap-4 py-3 font-semibold hover:underline [&::-webkit-details-marker]:hidden">{t.nome}<Seta /></summary>
+            <ol className="grid gap-2 pb-4">{t.passos.map((p, j) => <li key={j} className="grid grid-cols-[22px_minmax(0,1fr)] gap-2 text-suave"><span aria-hidden className="font-semibold text-tinta">{j + 1}.</span><span>{p}</span></li>)}</ol>
+            <button type="button" className="botao mb-5 print:hidden" onClick={() => mostrarNaTela(t)}>Mostrar na tela</button></details></li>))}</ul></div>)}</div></section>}
+      {duvidas.length > 0 && <Duvidas lista={duvidas} abertas={tudo || (palavras.length > 0 && duvidas.length <= 2)} />}
+      {!tarefas.length && !duvidas.length && <div className="folha"><h2 className="text-xl font-bold">Nada encontrado para “{busca.trim()}”</h2><p className="mt-1 text-suave">Tente uma palavra só, como professor, sala ou imprimir. Se não achar, fale com o administrador do sistema.</p><button type="button" className="botao mt-4" onClick={() => setBusca("")}>Limpar busca</button></div>}
       {escolhendo && <MeusCursos fechar={() => setEscolhendo(false)} />}
     </div>
   );

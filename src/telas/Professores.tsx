@@ -28,10 +28,10 @@ export function Professores() {
   return (
     <div className="pagina">
       <Cabecalho titulo="Professores" sub="Disciplinas, limite de horas, dias livres e regras de cada um. Clique no nome para editar.">
-        {NUVEM && pessoa?.edita && dados.professores.length > 0 && <button type="button" className="botao botao-forte" onClick={() => verEnvios(true)}>Enviar formulário</button>}
-        {dados.aulas.some((a) => a.professorId) && <button type="button" className="botao" onClick={() => verQuadros("")}>Enviar horários</button>}
+        {NUVEM && pessoa?.edita && dados.professores.length > 0 && <button type="button" data-guia="formulario" className="botao botao-forte" onClick={() => verEnvios(true)}>Enviar formulário</button>}
+        {dados.aulas.some((a) => a.professorId) && <button type="button" data-guia="horarios" className="botao" onClick={() => verQuadros("")}>Enviar horários</button>}
         <button type="button" className="botao" aria-pressed={tabela} onClick={() => verTabela(!tabela)}>{tabela ? "Voltar à lista" : "Editar todos"}</button>
-        <button type="button" className="botao" onClick={() => setAberto("novo")}>Novo professor</button></Cabecalho>
+        <button type="button" data-guia="novo-professor" className="botao" onClick={() => setAberto("novo")}>Novo professor</button></Cabecalho>
       <div className="folha">
       <div className="mb-3 flex flex-wrap gap-3">{!tabela && <select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select>}<input type="search" className="campo order-first sm:w-72" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
       <div role="group" aria-label="Mostrar" className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0">{abas.map(([id, nome]) => { const n = id ? dados.professores.filter(falta[id]).length : dados.professores.length; return (!id || n > 0 || id === mostrar) && <button key={id} type="button" aria-pressed={mostrar === id} onClick={() => mostrarProfessores(id)} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{n}</span></button>; })}</div>
