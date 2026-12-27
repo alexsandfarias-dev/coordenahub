@@ -58,9 +58,9 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
   return (
     <div className="pagina">
       <Cabecalho titulo="Como usar o sistema" sub="Procure o que você quer fazer e veja, na própria tela, onde clicar."><button type="button" className="botao" onClick={verGuia}>Ver tutorial</button><button type="button" className="botao" onClick={imprimir}>Imprimir guia</button></Cabecalho>
-      <div className="folha mb-4 print:hidden"><label htmlFor="cu-b" className="text-xl font-medium">O que você quer fazer?</label>
+      <div className="folha mb-6 print:hidden"><label htmlFor="cu-b" className="text-xl font-medium">O que você quer fazer?</label>
         <input id="cu-b" data-guia="procurar" type="search" className="campo mt-3 min-h-13 text-lg" placeholder="Por exemplo: imprimir, trocar professor, sala" autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
-      {!palavras.length && <section className="folha mb-4"><div className="flex flex-wrap items-center gap-x-6 gap-y-3"><h2 className="text-2xl font-semibold">Planejar o semestre</h2><p className="text-suave"><strong className="text-tinta">{prontas}</strong> de {etapas.length} etapas concluídas</p>
+      {!palavras.length && <section className="folha mb-6"><div className="flex flex-wrap items-center gap-x-6 gap-y-3"><h2 className="text-2xl font-semibold">Planejar o semestre</h2><p className="text-suave"><strong className="text-tinta">{prontas}</strong> de {etapas.length} etapas concluídas</p>
         <div className="h-2.5 min-w-40 flex-1 overflow-hidden rounded-full bg-plano" aria-hidden><div className="h-full rounded-full bg-principal" style={{ width: `${(prontas / etapas.length) * 100}%` }} /></div></div>
         <ol className="mt-4 divide-y divide-linha border-y border-linha">{etapas.map((e, i) => (
           <li key={e.titulo} aria-current={i === agora ? "step" : undefined}><details name={tudo ? undefined : "etapas"} open={tudo || i === agora} className="group">
@@ -71,7 +71,7 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
                 {(edita || i === 0) && <button type="button" className={`botao mt-5 print:hidden ${i === agora ? "botao-forte" : ""}`} onClick={e.ir}>{e.acao}</button>}</div>
               <div aria-hidden className="hidden items-center justify-center rounded-xl bg-plano p-5 xl:flex print:hidden">{e.figura}</div></div></details></li>))}</ol>
         <p className="mt-4 max-w-[75ch] text-suave">Para testar sem mudar nada, use Simular. No fim, confira e entregue: em <a className="elo" href="#relatorios">Relatórios</a> estão o mapa de turmas e os horários dos professores. Baixe também um backup em <button type="button" className="elo" onClick={abrirArquivos}>Arquivos</button>{SERVIDOR ? "" : ", porque os dados ficam só neste navegador"}.</p></section>}
-      {tarefas.length > 0 && <section className="folha mb-4"><h2 className="text-2xl font-semibold">{palavras.length ? "Tarefas" : "Tarefas do dia a dia"}</h2>
+      {tarefas.length > 0 && <section className="folha mb-6"><h2 className="text-2xl font-semibold">{palavras.length ? "Tarefas" : "Tarefas do dia a dia"}</h2>
         <div className="mt-3 grid gap-x-12 gap-y-6 lg:grid-cols-2">{grupos.map((g) => <div key={g}><h3 className="mb-1 font-semibold text-suave">{g}</h3><ul className="divide-y divide-linha border-y border-linha">{tarefas.filter((t) => t.grupo === g).map((t) => (
           <li key={t.nome}><details open={tudo || (palavras.length > 0 && tarefas.length <= 3)} className="group"><summary className="flex min-h-13 list-none items-center justify-between gap-4 py-3 font-medium hover:underline [&::-webkit-details-marker]:hidden">{t.nome}<Seta /></summary>
             <ol className="grid gap-2 pb-4">{t.passos.map((p, j) => <li key={j} className="grid grid-cols-[22px_minmax(0,1fr)] gap-2 text-suave"><span aria-hidden className="font-semibold text-tinta">{j + 1}.</span><span>{p}</span></li>)}</ol>

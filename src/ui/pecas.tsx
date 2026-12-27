@@ -49,7 +49,7 @@ export function Pergunta({ titulo, texto, acao, cancelar = "Cancelar", confirmar
 
 /** Título da tela, o que se faz nela e as ações principais. */
 export function Cabecalho({ titulo, sub, children }: { titulo: ReactNode; sub?: ReactNode; children?: ReactNode }) {
-  return <div className="mb-5 flex flex-wrap items-end gap-x-6 gap-y-4"><div className="mr-auto min-w-0"><h1 className="text-3xl leading-tight font-semibold">{titulo}</h1>{sub && <p className="mt-1 max-w-[70ch] text-suave print:hidden">{sub}</p>}</div>{children && <div className="flex flex-wrap items-center gap-3 print:hidden">{children}</div>}</div>;
+  return <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4"><div className="mr-auto min-w-0"><h1 className="text-3xl leading-tight font-semibold">{titulo}</h1>{sub && <p className="mt-1 max-w-[70ch] text-suave print:hidden">{sub}</p>}</div>{children && <div className="flex flex-wrap items-center gap-3 print:hidden">{children}</div>}</div>;
 }
 
 /** O mesmo desenho do ícone da aba. */

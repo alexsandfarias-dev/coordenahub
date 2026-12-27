@@ -72,7 +72,7 @@ export function Distribuicao() {
           ...(edita ? [{ nome: "Remover distribuição", texto: "Tira professor e dia das aulas.", perigo: true, parado: !dados.aulas.some((a) => a.professorId || a.dia), ir: () => setRemovendo(true) }] : []),
         ]} />
         {edita && <button type="button" data-guia="gerar" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}</Cabecalho>
-      <div className="folha mb-4 flex flex-wrap items-center gap-3 !p-3">
+      <div className="folha mb-6 flex flex-wrap items-center gap-3">
         {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="campo w-auto max-w-full min-w-0 text-lg! font-semibold">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
           : <p className="flex min-h-11 items-center px-2 text-lg font-semibold">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
@@ -100,7 +100,7 @@ export function Distribuicao() {
             <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
             {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
           : null}
-      </div>{comVersoes && <div className="mt-4"><Versoes edita={edita} /></div>}</div>
+      </div>{comVersoes && <div className="mt-6"><Versoes edita={edita} /></div>}</div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
       {prof && <FichaProfessor id={prof} fechar={() => setProf(null)} />}
       {removendo && <RemoverDistribuicao lugares={[...lugares].reverse()} fechar={() => setRemovendo(false)} />}

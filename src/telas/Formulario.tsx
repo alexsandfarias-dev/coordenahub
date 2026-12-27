@@ -61,7 +61,7 @@ function Preencher({ c }: { c: Convite }) {
   );
   return (
     <Pagina titulo="Disponibilidade docente" sub={<>{c.nome}, semestre {c.semestre}. Responda até {dataCurta(c.prazo)}.</>}>
-      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
+      <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
         <fieldset id="dias" className="folha min-w-0"><legend className="sr-only">Dias e turnos</legend><h2 className="text-xl font-semibold">Quando você pode dar aula?</h2><p className="mt-1 mb-4 text-suave">As aulas são das {horarioDe("M")} pela manhã e das {horarioDe("N")} à noite. Para marcar de segunda a sexta, toque em Manhã ou Noite.</p>
           <Horarios alto valor={r.disponibilidade} mudar={(disponibilidade) => { setR({ ...r, disponibilidade }); setErro(""); }} /></fieldset>
         <fieldset className="folha min-w-0"><legend className="sr-only">Disciplinas</legend><h2 className="text-xl font-semibold">Quais disciplinas você leciona?</h2><p className="mt-1 mb-3 text-suave">{lista.length ? "Desmarque as que não leciona mais e acrescente as que faltam." : "Busque pelo nome e acrescente."}</p>
