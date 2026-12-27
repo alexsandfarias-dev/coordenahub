@@ -32,10 +32,10 @@ const daUrl = (): Tela => location.hash === "#como-usar" || location.hash === "#
 
 const AJUDA = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1", PASTA = "M4 6h6l2 2h8v11H4z", SOL = "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.5 1.5M18.5 18.5 20 20M4 20l1.5-1.5M18.5 5.5 20 4", LUA = "M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z", PESSOAS = "M16 11a3.5 3.5 0 1 0 0-7M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 2.8-5.5 6.5-5.5s6.5 2 6.5 5.5M17.5 14.7c2.4.6 4 2.4 4 5.3";
 /** Só o ícone no celular; ícone e nome no menu lateral. */
-const ACAO = "botao px-3 lg:justify-start lg:gap-3 lg:border-transparent lg:bg-transparent lg:text-suave lg:hover:border-transparent lg:hover:bg-plano lg:hover:text-tinta curto:justify-center";
+const ACAO = "botao px-3 lg:min-h-11 lg:justify-start lg:gap-3 lg:border-transparent lg:bg-transparent lg:font-normal lg:text-menu lg:hover:bg-plano curto:justify-center";
 const MENU = "coordenahub:menu";
 const menuCurto = () => { try { return localStorage.getItem(MENU) === "curto"; } catch { return false; } };
-const Icone = ({ d, forte = false }: { d: string; forte?: boolean }) => <svg viewBox="0 0 24 24" className="size-6 shrink-0 lg:size-5" fill="none" stroke="currentColor" strokeWidth={forte ? 2.4 : 1.8} strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={d} /></svg>;
+const Icone = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" className="size-6 shrink-0 text-icone lg:size-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={d} /></svg>;
 
 export function App() {
   const { dados, aviso, salva, pessoa, espera, simulacao } = useLoja();
@@ -81,13 +81,13 @@ export function App() {
         <button type="button" data-guia="buscar" onClick={() => setBuscando(true)} aria-label="Buscar professor, turma ou disciplina" title={curto ? "Buscar (Ctrl+K)" : "Ctrl+K"} className="botao px-3 lg:mb-3 lg:justify-start lg:font-normal lg:text-suave curto:justify-center"><Icone d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" /><span className="hidden lg:inline curto:hidden">Buscar</span><kbd className="ml-auto hidden font-sans text-sm lg:inline curto:hidden">Ctrl K</kbd></button>
         <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-linha bg-fundo pb-[env(safe-area-inset-bottom)] print:hidden lg:static lg:flex lg:flex-col lg:gap-1 lg:border-0 lg:pb-0">
           {TELAS.map((t) => (
-            <a key={t.id} data-guia={t.id === "cursos" ? undefined : t.id} href={`#${t.id}`} aria-label={t.nome} title={dica(t.nome)} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium text-suave hover:text-tinta aria-[current]:text-tinta lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:hover:bg-plano lg:aria-[current]:bg-principal lg:aria-[current]:text-na-principal curto:justify-center"><Icone d={t.icone} forte={tela === t.id} /><span className="curto:hidden">{t.nome}</span></a>
+            <a key={t.id} data-guia={t.id === "cursos" ? undefined : t.id} href={`#${t.id}`} aria-label={t.nome} title={dica(t.nome)} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-menu aria-[current]:font-medium aria-[current]:text-principal aria-[current]:[&>svg]:text-current lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:hover:bg-plano lg:aria-[current]:bg-principal-claro lg:aria-[current]:font-medium lg:aria-[current]:text-na-principal-claro lg:aria-[current]:[&>svg]:text-current curto:justify-center"><Icone d={t.icone} /><span className="curto:hidden">{t.nome}</span></a>
           ))}
         </nav>
         <Andamento />
         <button type="button" data-guia="menu" className="botao px-4 lg:hidden" onClick={() => setMenu(true)}><Icone d="M4 7h16M4 12h16M4 17h16" />Menu</button>
         <div className="hidden lg:flex lg:flex-col lg:items-stretch lg:gap-1 lg:pt-3">
-          <a href="#como-usar" aria-label="Como usar" title={dica("Como usar")} aria-current={tela === "como-usar" ? "page" : undefined} className={`${ACAO} hidden lg:inline-flex lg:aria-[current]:bg-principal lg:aria-[current]:text-na-principal`}><Icone d={AJUDA} /><span className="curto:hidden">Como usar</span></a>
+          <a href="#como-usar" aria-label="Como usar" title={dica("Como usar")} aria-current={tela === "como-usar" ? "page" : undefined} className={`${ACAO} hidden lg:inline-flex lg:aria-[current]:bg-principal-claro lg:aria-[current]:font-medium lg:aria-[current]:text-na-principal-claro lg:aria-[current]:[&>svg]:text-current`}><Icone d={AJUDA} /><span className="curto:hidden">Como usar</span></a>
           <button type="button" className={ACAO} data-guia="arquivos" onClick={() => setArquivos(true)} aria-label="Arquivos" title={dica("Arquivos")}><Icone d={PASTA} /><span className="hidden lg:inline curto:hidden">Arquivos</span></button>
           {administra && <button type="button" data-guia="pessoas" className={ACAO} onClick={() => setPessoas(true)} aria-label="Usuários" title={dica("Usuários")}><Icone d={PESSOAS} /><span className="curto:hidden">Usuários</span></button>}
           <button type="button" className={ACAO} onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"} title={dica(escuro ? "Modo claro" : "Modo escuro")}><Icone d={escuro ? SOL : LUA} /><span className="hidden lg:inline curto:hidden">{escuro ? "Modo claro" : "Modo escuro"}</span></button>
