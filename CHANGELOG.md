@@ -1,5 +1,15 @@
 # Versões
 
+## 0.37.0 (27/12/2026)
+
+- Pesos um degrau mais leves: só o título da tela usa 600.
+- Bordas e divisórias suaves nos dois temas, sem sombra pesada e sem borda dentro de borda.
+- Moldes iguais em todas as telas: cabeçalho, cartão, botão, lista, tabela e abas. No celular, botões e campos passam de 44 para 36 px de altura.
+- Painel: título e ações fora do cartão, barras dos cursos em três colunas e destaque da etapa atual do tamanho do conteúdo.
+- Modo escuro: o botão principal mantém contraste AA ao passar o mouse.
+- Novidades da 0.36 e da 0.37 dentro do sistema.
+- Publicação: GitHub Actions em versões com Node 24.
+
 ## 0.36.0 (27/12/2026)
 
 - Visual mais leve: pesos e tamanhos menores, novas cores e modo escuro mais suave. O amarelo ficou só para aviso.
