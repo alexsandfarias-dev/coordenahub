@@ -78,7 +78,7 @@ function Enviar({ q, enviado, marcar }: { q: Quadro; enviado: boolean; marcar: (
         <button type="button" className="elo min-h-11 text-left" disabled={!img} onClick={() => void entregar(nome, img!.blob, "image/png")}>Baixar imagem</button>
         <button type="button" className="elo min-h-11 text-left" onClick={() => imprimir(q.id)}>Imprimir ou salvar em PDF</button></div>
       {enviado && <p className="mt-2 text-certo">Marcado como enviado.</p>}
-      {falhou ? <p className="mt-4 text-sm text-suave">Não foi possível montar a imagem. A mensagem funciona normalmente.</p> : img ? <img src={img.url} alt={`Quadro de horários de ${q.nome}`} className="mt-4 w-full rounded-xl border border-linha" /> : <p role="status" className="mt-4 text-sm text-suave">Montando a imagem…</p>}
+      {falhou ? <p className="mt-4 text-sm text-suave">Não foi possível montar a imagem. A mensagem funciona normalmente.</p> : img ? <img src={img.url} alt={`Quadro de horários de ${q.nome}`} className="mt-4 w-full rounded-xl border border-borda" /> : <p role="status" className="mt-4 text-sm text-suave">Montando a imagem…</p>}
       <details className="mt-4"><summary className="min-h-11 content-center font-medium">Ver a mensagem</summary><p className="rounded-lg bg-plano p-4 whitespace-pre-line">{texto.replace(/\*/g, "")}</p></details>
     </>
   );

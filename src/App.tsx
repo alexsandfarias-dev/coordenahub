@@ -125,7 +125,7 @@ function Situacao() {
 /** Popover nativo: fica acima da gaveta aberta. */
 function Aviso({ texto, desfaz }: { texto: string; desfaz: boolean }) {
   return (
-    <div popover="manual" ref={(e) => { if (e && !e.matches(":popover-open")) e.showPopover(); }} className="fixed inset-x-4 top-auto bottom-44 mx-auto my-0 lg:left-64 w-fit max-w-[calc(100vw-32px)] rounded-xl border border-borda-botao bg-cartao text-tinta shadow-lg lg:bottom-24">
+    <div popover="manual" ref={(e) => { if (e && !e.matches(":popover-open")) e.showPopover(); }} className="fixed inset-x-4 top-auto bottom-44 mx-auto my-0 lg:left-64 w-fit max-w-[calc(100vw-32px)] rounded-xl border border-borda-botao bg-cartao text-tinta shadow-cartao lg:bottom-24">
       <div className="flex items-center gap-4 py-2 pr-2 pl-5"><span className="py-2">{texto}</span>
         {desfaz && <button type="button" className="min-h-11 rounded-lg px-3 font-medium underline underline-offset-4" onClick={desfazer}>Desfazer</button>}
         <button type="button" className="min-h-11 min-w-11 rounded-lg" aria-label="Dispensar aviso" onClick={fecharAviso}>✕</button></div>

@@ -6,19 +6,21 @@
 /* Os dois temas seguem as mesmas camadas: página, menu lateral, cartão e elevado (--plano: hover, etapa atual). */
 :root {
   color-scheme: light;
-  --pagina: #e9ecf1; --lateral: #f9fafc; --fundo: #ffffff; --cartao: #ffffff; --plano: #f4f6f9; --linha: #dce0e8; --linha-forte: #cbd2de; --borda-botao: #dce0e8; --trilho: #dce0e8;
+  --pagina: #edf0f4; --lateral: #f9fafc; --fundo: #ffffff; --cartao: #ffffff; --plano: #f6f7fa; --borda: rgb(15 23 42 / 0.08); --linha: rgb(15 23 42 / 0.06); --borda-botao: rgb(15 23 42 / 0.14); --trilho: #dce0e8;
   --tinta: #1f2a44; --suave: #5b6478; --desativado: #9aa2b1; --icone: #6b7385; --menu: #3e465a;
   --principal: #3b4fa0; --principal-hover: #33458c; --na-principal: #ffffff; --principal-claro: #eef1fa; --na-principal-claro: #3b4fa0; --link: #3b4fa0; --ativo: #eef1fa; --na-ativo: #3b4fa0;
   --aviso: #fff4d6; --na-aviso: #7a5600;
-  --certo-claro: #e7f5ee; --certo: #1e7a4c; --atencao: #b45309; --erro: #b42318; --erro-claro: #fdecea; --foco: #3b4fa0;
+  --certo-claro: #e7f5ee; --certo: #1e7a4c; --atencao: #b45309; --erro: #b42318; --erro-claro: #fdecea;
+  --sombra: 0 1px 2px rgb(15 23 42 / 0.04); --veu: rgb(10 12 25 / 0.5);
 }
 .escuro {
   color-scheme: dark;
-  --pagina: #0f131c; --lateral: #131824; --fundo: #1a2030; --cartao: #1a2030; --plano: #232a3b; --linha: #2c3446; --linha-forte: #363f54; --borda-botao: #363f54; --trilho: #2c3446;
+  --pagina: #0f131c; --lateral: #131824; --fundo: #1a2030; --cartao: #1a2030; --plano: #232a3b; --borda: rgb(255 255 255 / 0.06); --linha: rgb(255 255 255 / 0.05); --borda-botao: rgb(255 255 255 / 0.12); --trilho: #2c3446;
   --tinta: #e7e9ef; --suave: #a9b0c0; --desativado: #6e7689; --icone: #8d95a7; --menu: #c4c9d4;
   --principal: #5468d4; --principal-hover: #6276e0; --na-principal: #ffffff; --principal-claro: #222b47; --na-principal-claro: #a9b7f5; --link: #a9b7f5; --ativo: #232a3b; --na-ativo: #e7e9ef;
   --aviso: #3a3120; --na-aviso: #f0c46b;
-  --certo-claro: #1c3229; --certo: #4cc38a; --atencao: #f0c46b; --erro: #f08a80; --erro-claro: #3a2224; --foco: #a9b7f5;
+  --certo-claro: #1c3229; --certo: #4cc38a; --atencao: #f0c46b; --erro: #f08a80; --erro-claro: #3a2224;
+  --sombra: 0 0 #0000;
 }
 @theme inline {
   /* Escala de texto. Pesos: 400 no texto e no apoio, 500 em títulos, botões, abas e números, 600 só no título da página. */
@@ -44,7 +46,8 @@
   --color-cartao: var(--cartao);
   --color-plano: var(--plano);
   --color-linha: var(--linha);
-  --color-linha-forte: var(--linha-forte);
+  --color-borda: var(--borda);
+  --color-veu: var(--veu);
   --color-borda-botao: var(--borda-botao);
   --color-trilho: var(--trilho);
   --color-tinta: var(--tinta);
@@ -63,20 +66,21 @@
   --color-atencao: var(--atencao);
   --color-erro: var(--erro);
   --color-erro-claro: var(--erro-claro);
-  --shadow-cartao: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-cartao: var(--sombra);
 }
 @layer base {
   body { @apply bg-pagina text-tinta font-sans text-base; font-variant-numeric: tabular-nums; }
   button, summary, select { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--principal); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
   b, strong, th { font-weight: 500; }
   dialog { color: inherit; }
 }
 @layer components {
   .pagina { @apply mx-auto w-full max-w-[1420px] px-4 py-5 md:px-6 md:py-6; }
-  .folha { @apply rounded-xl border border-linha bg-fundo p-5 shadow-cartao md:p-6; }
+  .folha { @apply rounded-xl border border-borda bg-fundo p-5 shadow-cartao; }
+  .folha-topo { @apply md:p-6; }
   .titulo-pagina { @apply text-3xl font-semibold; }
   .titulo-secao { @apply text-xl font-medium; }
   .titulo-cartao { @apply text-lg font-medium; }
@@ -86,14 +90,14 @@
   .botao-forte { @apply border-principal bg-principal text-na-principal hover:border-principal-hover hover:bg-principal-hover; }
   .campo { @apply min-h-11 w-full rounded-lg border border-borda-botao bg-cartao px-3 text-lg md:text-base; }
   .rotulo { @apply mb-1 block text-xs; }
-  .cor { border-color: oklch(0.8 0.09 var(--tom)); background: oklch(0.93 0.055 var(--tom)); }
-  .escuro .cor { border-color: oklch(0.45 0.055 var(--tom)); background: oklch(0.32 0.04 var(--tom)); }
+  .cor { border-color: transparent; background: oklch(0.93 0.055 var(--tom)); }
+  .escuro .cor { background: oklch(0.32 0.04 var(--tom)); }
   .elo { @apply font-medium text-link underline-offset-4 hover:underline focus-visible:underline; }
 }
 .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(460px, 100vw); max-width: none; border: 0; padding: 0; background: var(--fundo); }
 @media (min-width: 640px) { .gaveta-larga { width: min(1120px, 100vw); } }
-.gaveta::backdrop { background: rgb(10 12 25 / 0.45); }
-@media (max-width: 639px) { .gaveta { inset: auto 0 0 0; width: 100vw; height: auto; max-height: 90dvh; border-radius: 18px 18px 0 0; } }
+.gaveta::backdrop { background: var(--veu); }
+@media (max-width: 639px) { .gaveta { inset: auto 0 0 0; width: 100vw; height: auto; max-height: 90dvh; border-radius: 12px 12px 0 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .gaveta[open] { animation: entra 0.18s ease-out; }
   @keyframes entra { from { transform: translateX(24px); opacity: 0; } }
@@ -121,7 +125,7 @@
   @page deitada { size: A4 landscape; margin: 9mm; }
   .deitada { page: deitada; }
   .folha-mapa + .folha-mapa { break-before: page; }
-  :root, .escuro { --pagina: #fff; --fundo: #fff; --plano: #fff; --cartao: #fff; --tinta: #000; --suave: #444; --linha: #bbb; --trilho: #ddd; --link: #24306b; --lateral: #fff; --linha-forte: #999; --erro-claro: #fff; --erro: #a00; --principal: #24306b; --na-principal: #fff; --principal-claro: #e8eaf4; --na-principal-claro: #000; --aviso: #fff; --na-aviso: #000; }
+  :root, .escuro { --pagina: #fff; --fundo: #fff; --plano: #fff; --cartao: #fff; --tinta: #000; --suave: #444; --linha: #bbb; --borda: #bbb; --borda-botao: #999; --sombra: 0 0 #0000; --trilho: #ddd; --link: #24306b; --lateral: #fff; --erro-claro: #fff; --erro: #a00; --principal: #24306b; --na-principal: #fff; --principal-claro: #e8eaf4; --na-principal-claro: #000; --aviso: #fff; --na-aviso: #000; }
   .pagina { padding: 0; max-width: none; } .folha { border: 0; padding: 0; }
   body { font-size: 12px; print-color-adjust: exact; }
   [popover] { display: none !important; }

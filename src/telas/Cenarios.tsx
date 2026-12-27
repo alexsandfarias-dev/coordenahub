@@ -59,7 +59,7 @@ export function Cenarios({ lugares, fechar }: { lugares: Lugar[]; fechar: () => 
       </div>
       {falha ? <p role="alert" className="mb-5 rounded-lg bg-erro-claro px-4 py-3 text-erro">Não foi possível montar os cenários. Recarregue a página e tente de novo.</p>
         : <fieldset className="grid gap-3 lg:grid-cols-3"><legend className="sr-only">Cenário</legend>{MODOS.map((c) => { const x = resumo[c.id], sim = c.id === modo; return (
-          <label key={c.id} data-cenario={c.id} className={`flex cursor-pointer flex-col rounded-2xl border-2 p-4 has-focus-visible:outline-3 has-focus-visible:outline-foco ${sim ? "border-principal bg-plano dark:border-principal" : "border-linha hover:border-suave"}`}>
+          <label key={c.id} data-cenario={c.id} className={`flex cursor-pointer flex-col rounded-xl border p-4 has-focus-visible:outline-2 has-focus-visible:outline-principal ${sim ? "border-principal bg-plano dark:border-principal" : "border-borda hover:border-principal"}`}>
             <span className="flex items-center gap-3"><input type="radio" name="cenario" className="size-5 shrink-0 accent-principal outline-none dark:accent-manha" checked={sim} onChange={() => setModo(c.id)} /><strong className="text-lg leading-tight">{c.nome}</strong></span>
             <span className="mt-1.5 text-sm text-suave lg:min-h-18">{c.texto}</span>
             {x ? <><span className="mt-3 flex items-baseline gap-2"><strong className="numero">{x.m.com}</strong><span>de {x.m.total} aulas com professor</span></span>
@@ -93,5 +93,5 @@ function Cargas({ valores }: { valores: number[] }) {
   const com = valores.filter((h) => h > 0), media = com.reduce((a, b) => a + b, 0) / (com.length || 1);
   return <span role="img" aria-label={`Carga de cada professor. Média de ${meia(media)} entre os ${com.length} com carga.`} className="mt-4 block">
     <span className="mb-1 flex justify-between text-sm text-suave"><span>Carga de cada professor</span><span>{LIMITE} h</span></span>
-    <span className="flex h-20 items-end gap-px border-t border-b border-t-linha border-b-suave">{valores.map((h, i) => <span key={i} title={horas(h)} className="min-w-0 flex-1 rounded-t-[2px] bg-principal" style={{ height: `${Math.min(100, (h / LIMITE) * 100)}%` }} />)}</span></span>;
+    <span className="flex h-20 items-end gap-px border-t border-b border-t-linha border-b-suave">{valores.map((h, i) => <span key={i} title={horas(h)} className="min-w-0 flex-1 rounded-t-sm bg-principal" style={{ height: `${Math.min(100, (h / LIMITE) * 100)}%` }} />)}</span></span>;
 }

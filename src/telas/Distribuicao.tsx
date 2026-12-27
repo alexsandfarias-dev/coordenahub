@@ -89,7 +89,7 @@ export function Distribuicao() {
               <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="titulo-cartao">{l.nome}</h2>{l.sub && <p className="text-xs text-suave">{l.sub}</p>}</div>
                 {l.turma && <details className="text-right md:text-left"><summary className="min-h-10 list-none content-center text-sm text-suave underline decoration-linha underline-offset-4 hover:decoration-current [&::-webkit-details-marker]:hidden" aria-label={`Opções da turma ${l.nome}`}>Opções</summary><div className="flex gap-3 md:block">{matrizes.length > 1 && <button type="button" className="elo block min-h-10 text-left text-suave" aria-label={`Trocar a matriz da turma ${l.nome}`} onClick={() => setTrocando(l.id)}>Trocar matriz</button>}<button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => setExcluir(l.id)}>Excluir turma</button></div></details>}</div>
               {dias.map((d) => { const aqui = l.aulas.filter((a) => a.aula.dia === d.n); const daLinha = !!arrastando && l.aulas.some((a) => a.aula.id === arrastando); return (
-                <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-18 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden border-linha md:flex md:border md:border-dashed"}`}>
+                <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-18 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden md:flex"}`}>
                   <span className="pt-2.5 font-medium text-sm text-suave md:hidden">{d.curto}</span><div className="grid w-full grid-cols-1 gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
               {(soltas.length > 0 || (arrastando && porTurma && l.aulas.some((a) => a.aula.id === arrastando))) && <Alvo ativo={porTurma && !!arrastando && l.aulas.some((a) => a.aula.id === arrastando)} soltar={(id) => mover(id, null)} className="mt-1 rounded-xl md:col-start-2 md:-col-end-1">
                 <SemDia rotulo="Sem dia definido" aulas={soltas} texto={(a) => `${a.prof?.nome ?? "Escolher professor"}${a.disc.modalidade !== "PRE" ? ` (${MODALIDADES[a.disc.modalidade]})` : ""}${a.junto ? `, junto de ${a.junto}` : ""}${a.sala && a.aula.salaId ? `, ${nomeSala(a.sala).toLowerCase()}` : ""}`} abrir={setAula} apagado={(a) => filtrando && !pede(a)} arrastar={porTurma ? setArrastando : undefined} /></Alvo>}
@@ -121,7 +121,7 @@ const opcao = (c: { id: string; nome: string }) => <option key={c.id} value={c.i
 function Alvo({ ativo, soltar, className, children }: { ativo: boolean; soltar: (id: string) => void; className: string; children: ReactNode }) {
   const [sobre, setSobre] = useState(false);
   return (
-    <div className={`${className} ${sobre && ativo ? "outline-3 outline-principal" : ""}`} onDragOver={(e) => { if (ativo) { e.preventDefault(); setSobre(true); } }}
+    <div className={`${className} ${sobre && ativo ? "outline-2 outline-principal" : ""}`} onDragOver={(e) => { if (ativo) { e.preventDefault(); setSobre(true); } }}
       onDragLeave={(e: DragEvent<HTMLDivElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSobre(false); }}
       onDrop={(e) => { setSobre(false); if (ativo) { e.preventDefault(); soltar(e.dataTransfer.getData("text/plain")); } }}>{children}</div>
   );
@@ -132,7 +132,7 @@ function Cartao({ a, rotulo, apagado, abrir, arrastar }: { a: AulaCheia; /** Já
   return (
     <button type="button" data-guia="aula" onClick={abrir} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
-      className={`w-full rounded-lg border px-2.5 py-2 text-left text-base leading-snug hyphens-auto wrap-anywhere hover:border-principal ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
+      className={`w-full rounded-lg border px-2.5 py-2 text-left text-base leading-snug hyphens-auto wrap-anywhere hover:border-principal ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-transparent bg-plano" : "border-dashed border-borda-botao"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
       <span className="block font-medium">{a.disc.nome}</span>
       <span className={`mt-0.5 block ${erro ? "text-erro" : "text-sm text-suave"}`}>{rotulo === "professor" ? a.prof?.nome ?? "Escolher professor" : `${a.codigo}, ${a.prof?.nome ?? "sem professor"}`}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{a.sala && rotulo === "professor" && a.aula.salaId && `, ${nomeSala(a.sala).toLowerCase()}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
     </button>

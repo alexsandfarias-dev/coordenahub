@@ -62,7 +62,7 @@ export function TabelaProfessores({ lista, an, edita, abrir, aoMarcar }: { lista
                 <span className="text-xs text-suave">{t.nome}</span>
                 {DIAS.map((d) => { const casa = `${t.id}${d.n}` as Casa, sim = tem.includes(casa), aula = comAula.has(casa); return (
                   <button key={casa} type="button" disabled={!edita} aria-pressed={sim} aria-label={`${nomeDia(d.n)}${aula ? ", já há aula" : ""}`} onClick={() => marcar(p, sim ? tem.filter((x) => x !== casa) : [...tem, casa])}
-                    className={`relative h-7 rounded-md text-xs disabled:cursor-default ${sim ? "bg-principal font-medium text-na-principal" : `${aula && tem.length ? "bg-erro-claro text-erro" : "bg-plano text-suave"} enabled:hover:bg-principal-claro enabled:hover:text-na-principal-claro`}`}>{d.curto}{aula && <span aria-hidden className="absolute top-0.5 right-0.5 size-1 rounded-full bg-current" />}</button>); })}</div>))}</div>
+                    className={`relative h-7 rounded-lg text-xs disabled:cursor-default ${sim ? "bg-principal font-medium text-na-principal" : `${aula && tem.length ? "bg-erro-claro text-erro" : "bg-plano text-suave"} enabled:hover:bg-principal-claro enabled:hover:text-na-principal-claro`}`}>{d.curto}{aula && <span aria-hidden className="absolute top-0.5 right-0.5 size-1 rounded-full bg-current" />}</button>); })}</div>))}</div>
           </li>); })}</ul>
     </>
   );

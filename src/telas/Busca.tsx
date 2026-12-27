@@ -29,7 +29,7 @@ export function Busca({ abrirProfessor, fechar }: { abrirProfessor: (id: string)
   };
   const ir = (a: Achado) => { fechar(); a.ir(); };
   return (
-    <dialog ref={ref} aria-label="Buscar" onKeyDown={andar} onCancel={(e) => { e.preventDefault(); fechar(); }} onMouseDown={(e) => { if (e.target === ref.current) fechar(); }} className="mx-auto mt-[8dvh] mb-auto w-[min(600px,calc(100vw-24px))] rounded-2xl bg-fundo p-0 backdrop:bg-black/50">
+    <dialog ref={ref} aria-label="Buscar" onKeyDown={andar} onCancel={(e) => { e.preventDefault(); fechar(); }} onMouseDown={(e) => { if (e.target === ref.current) fechar(); }} className="mx-auto mt-[8dvh] mb-auto w-[min(600px,calc(100vw-24px))] rounded-xl bg-fundo p-0 backdrop:bg-veu">
       <form className="flex gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (grupos[0]) ir(grupos[0].itens[0]); }}>
         <input type="search" autoFocus className="campo min-h-12 text-lg" placeholder="Professor, turma ou disciplina" aria-label="Buscar professor, turma ou disciplina" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} />
         <button type="button" className="botao min-h-12" onClick={fechar}>Fechar</button></form>

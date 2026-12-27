@@ -29,7 +29,7 @@ export function Opcoes<T extends string>({ rotulo, valor, opcoes, mudar, classNa
   return (
     <div role="group" aria-label={rotulo} className={`inline-flex rounded-lg bg-plano p-1 ${className}`}>
       {opcoes.map((o) => (
-        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => mudar(o.id)} className={`min-h-9 rounded-md px-4 font-medium ${valor === o.id ? "bg-principal-claro text-na-principal-claro ring-1 ring-principal/45" : "hover:bg-cartao"}`}>{o.nome}</button>
+        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => mudar(o.id)} className={`min-h-9 rounded-lg px-4 font-medium ${valor === o.id ? "bg-principal-claro text-na-principal-claro ring-1 ring-principal/45" : "hover:bg-cartao"}`}>{o.nome}</button>
       ))}
     </div>
   );
@@ -40,7 +40,7 @@ export function Pergunta({ titulo, texto, acao, cancelar = "Cancelar", confirmar
   const ref = useRef<HTMLDialogElement>(null), id = useId();
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   return (
-    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); fechar(); }} className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl bg-fundo p-6 backdrop:bg-black/50">
+    <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); fechar(); }} className="m-auto w-[min(440px,calc(100vw-32px))] rounded-xl bg-fundo p-6 backdrop:bg-veu">
       <h2 id={id} className="titulo-secao">{titulo}</h2><p className="mt-2 mb-6">{texto}</p>
       <div className="flex flex-wrap justify-end gap-3"><button type="button" autoFocus className="botao" onClick={fechar}>{cancelar}</button><button type="button" className="botao border-erro text-erro" onClick={() => { fechar(); confirmar(); }}>{acao}</button></div>
     </dialog>

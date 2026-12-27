@@ -132,7 +132,7 @@ const LARGURA: Record<string, string> = { Disciplina: "", Turma: "w-[23%]", Turn
 /** Uma folha por curso e turno. Impressa, cada uma começa em página nova, com o papel deitado. */
 function Mapa({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => void }) {
   const { dados } = useLoja();
-  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} style={tom(a.disc.nome)} className={`w-full rounded-md border px-2 py-1.5 text-left text-sm leading-tight hover:border-principal print:px-1.5 print:py-1 print:text-papel ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "cor" : "border-dashed border-suave"}`}><span className="block font-medium hyphens-auto">{a.disc.nome}</span><span className="block text-sm text-suave">{detalhe(a)}</span></button>;
+  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} style={tom(a.disc.nome)} className={`w-full rounded-lg border px-2 py-1.5 text-left text-sm leading-tight hover:border-principal print:px-1.5 print:py-1 print:text-papel ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "cor" : "border-dashed border-borda-botao"}`}><span className="block font-medium hyphens-auto">{a.disc.nome}</span><span className="block text-sm text-suave">{detalhe(a)}</span></button>;
   return (
     <div className="grid grid-cols-1 gap-10 print:block">{montarMapa(dados, aulas).map((f) => { const semDia = f.linhas.some((l) => l.semDia.length); return (
       <section key={f.id} className="folha-mapa"><h2 className="titulo-cartao mb-2">{f.curso}, {f.turno === "M" ? "manhã" : "noite"}<span className="font-normal text-sm text-suave">, {horarioDe(f.turno)}, {dados.semestre}</span></h2>
@@ -144,7 +144,7 @@ function Mapa({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => voi
 /** O quadro de cada professor. Impresso, nenhum é cortado entre duas páginas. */
 function Horarios({ quadros }: { quadros: Quadro[] }) {
   const [separados, setSeparados] = useState(false);
-  const itens = (l: ItemQuadro[]) => <div className="grid gap-1.5">{l.map((i, k) => <div key={k} style={tom(i.disciplina)} className="cor rounded-md border px-2 py-1.5 text-sm leading-tight print:px-1.5 print:py-1 print:text-papel"><span className="block font-medium hyphens-auto">{i.disciplina}</span><span className="block text-sm text-suave">{[i.turmas.join(" e "), i.sala, i.tipo].filter(Boolean).join(", ")}</span></div>)}</div>;
+  const itens = (l: ItemQuadro[]) => <div className="grid gap-1.5">{l.map((i, k) => <div key={k} style={tom(i.disciplina)} className="cor rounded-lg border px-2 py-1.5 text-sm leading-tight print:px-1.5 print:py-1 print:text-papel"><span className="block font-medium hyphens-auto">{i.disciplina}</span><span className="block text-sm text-suave">{[i.turmas.join(" e "), i.sala, i.tipo].filter(Boolean).join(", ")}</span></div>)}</div>;
   if (!quadros.length) return <p>Nenhum professor nestas aulas ainda. Gere a distribuição ou retire um filtro.</p>;
   return (
     <>
@@ -159,7 +159,7 @@ function Horarios({ quadros }: { quadros: Quadro[] }) {
 }
 
 function Semana({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => void }) {
-  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-base leading-snug hover:border-principal ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "border-linha bg-cartao" : "border-dashed border-suave"}`}>
+  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-base leading-snug hover:border-principal ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "border-transparent bg-cartao" : "border-dashed border-borda-botao"}`}>
     <span className="block font-medium hyphens-auto">{a.disc.nome}</span><span className="block text-sm text-suave">{a.codigo}</span><span className="block text-sm text-suave">{a.prof?.nome ?? "Sem professor"}</span></button>;
   const semDia = aulas.filter((a) => !a.aula.dia);
   const naSemana = aulas.length - semDia.length;

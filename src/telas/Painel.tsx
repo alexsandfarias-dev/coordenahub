@@ -173,7 +173,7 @@ function Bloco({ t, aulas, codigo, varias }: { t: Turma; aulas: AulaCheia[]; cod
   const com = aulas.filter((a) => a.prof).length, ruins = aulas.filter((a) => a.alertas.length).length;
   const texto = `${codigo}, ${t.periodo}º período: ${com} de ${aulas.length} aulas com professor${ruins ? `, ${ruins} em conflito` : ""}`;
   return (
-    <button type="button" title={texto} aria-label={texto} onClick={() => irPara({ curso: t.cursoId, turno: t.turno }, t.id)} className="grid min-h-13 gap-2 rounded-lg border border-linha bg-cartao px-3 py-2.5 text-left text-base leading-tight font-medium hover:border-principal">
+    <button type="button" title={texto} aria-label={texto} onClick={() => irPara({ curso: t.cursoId, turno: t.turno }, t.id)} className="grid min-h-13 gap-2 rounded-lg bg-plano px-3 py-2 text-left text-base leading-tight font-medium hover:bg-principal-claro">
       {t.periodo}º {varias ? `turma ${t.numero}` : "período"}<Medida boas={aulas.filter((a) => a.prof && !a.alertas.length).length} ruins={ruins} total={aulas.length} /></button>
   );
 }
