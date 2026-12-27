@@ -26,8 +26,8 @@ export function Pessoas() {
   const papeis = PAPEIS.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>);
   return (
     <section>
-      <ul className="divide-y divide-linha">{lista?.map((a) => { const eu = a.email === pessoa?.login; return (
-        <li key={a.email} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5"><span className="mr-auto min-w-0"><strong className="font-medium">{a.nome}</strong><span className="block break-all text-sm text-suave">{a.email}</span></span>
+      <ul className="lista divide-y divide-linha">{lista?.map((a) => { const eu = a.email === pessoa?.login; return (
+        <li key={a.email} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"><span className="mr-auto min-w-0"><strong className="font-medium">{a.nome}</strong><span className="block break-all text-sm text-suave">{a.email}</span></span>
           {eu ? <span className="text-sm text-suave">Você</span> : <><select className="campo w-auto" aria-label={`Acesso de ${a.nome}`} value={a.papel} onChange={(e) => void fazer("Acesso atualizado.", (n) => n.salvarAcesso({ ...a, papel: e.target.value as Papel }))}>{papeis}</select><button type="button" className="elo min-h-11 text-suave" aria-label={`Retirar acesso de ${a.nome}`} onClick={() => setSai(a)}>Retirar</button></>}</li>); })}</ul>
       {!lista && !erro && <p className="py-3 text-sm text-suave">Lendo…</p>}
       <form className="mt-4 rounded-xl bg-plano p-4" onSubmit={(e) => { e.preventDefault(); incluir(); }}>

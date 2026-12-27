@@ -14,8 +14,8 @@ export function Menu({ rotulo, itens, guia }: { rotulo: string; itens: ItemMenu[
   return (
     <div ref={ref} className="relative" onBlur={(e) => { if (e.relatedTarget && !ref.current!.contains(e.relatedTarget as Node)) setAberto(false); }}>
       <button ref={botao} type="button" data-guia={guia} className="botao aria-expanded:border-principal" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>{rotulo}<svg viewBox="0 0 24 24" className={`size-5 transition-transform motion-reduce:transition-none ${aberto ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg></button>
-      {aberto && <ul className="absolute left-0 z-20 mt-2 w-[min(320px,calc(100vw-32px))] rounded-xl border border-borda bg-fundo p-1.5 shadow-cartao sm:right-0 sm:left-auto">{itens.map((i) => (
-        <li key={i.nome} className={i.perigo ? "mt-1.5 border-t border-linha pt-1.5" : ""}><button type="button" disabled={i.parado} onClick={() => { setAberto(false); i.ir(); }} className="min-h-11 w-full rounded-lg px-3 py-2 text-left hover:bg-plano disabled:opacity-50"><span className={`block leading-snug font-medium ${i.perigo ? "text-erro" : ""}`}>{i.nome}</span>{i.texto && <span className="block text-sm leading-snug text-suave">{i.texto}</span>}</button></li>))}</ul>}
+      {aberto && <ul className="absolute left-0 z-20 mt-2 w-[min(320px,calc(100vw-32px))] rounded-xl border border-borda bg-fundo p-2 shadow-cartao sm:right-0 sm:left-auto">{itens.map((i) => (
+        <li key={i.nome} className={i.perigo ? "mt-2 border-t border-linha pt-2" : ""}><button type="button" disabled={i.parado} onClick={() => { setAberto(false); i.ir(); }} className="min-h-11 w-full rounded-lg px-3 py-2 text-left hover:bg-plano disabled:opacity-50"><span className={`block leading-snug font-medium ${i.perigo ? "text-erro" : ""}`}>{i.nome}</span>{i.texto && <span className="block text-sm leading-snug text-suave">{i.texto}</span>}</button></li>))}</ul>}
     </div>
   );
 }

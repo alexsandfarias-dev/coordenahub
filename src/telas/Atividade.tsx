@@ -20,7 +20,7 @@ export function Atividade({ verTudo }: { verTudo: () => void }) {
   return (
     <section data-guia="atividade" className="folha"><h2 className="titulo-cartao">Atividade recente</h2>
       {erro && !itens ? <p className="mt-2 text-sm text-suave">Não foi possível ler as alterações agora.</p> : !itens ? <p role="status" className="mt-2 text-sm text-suave">Lendo…</p> : !itens.length ? <p className="mt-2 text-sm text-suave">Ninguém alterou nada ainda.</p> : <>
-        <ul className="mt-2 divide-y divide-linha">{itens.map((a) => <li key={a.id} className="py-2.5"><p className="leading-snug">{a.texto}</p><p className="text-sm text-suave">{a.quem || "Alguém"}, <time dateTime={a.quando} title={new Date(a.quando).toLocaleString("pt-BR")}>{haQuanto(a.quando)}</time></p></li>)}</ul>
+        <ul className="mt-2 lista divide-y divide-linha">{itens.map((a) => <li key={a.id} className="py-2"><p className="leading-snug">{a.texto}</p><p className="text-sm text-suave">{a.quem || "Alguém"}, <time dateTime={a.quando} title={new Date(a.quando).toLocaleString("pt-BR")}>{haQuanto(a.quando)}</time></p></li>)}</ul>
         <button type="button" className="elo mt-1 min-h-11" onClick={verTudo}>Ver todas</button></>}
     </section>
   );

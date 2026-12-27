@@ -27,9 +27,9 @@ export function Barra({ valor, total, alem = false, meta = false, fina = false, 
 
 export function Opcoes<T extends string>({ rotulo, valor, opcoes, mudar, className = "" }: { rotulo: string; valor: T; opcoes: { id: T; nome: string }[]; mudar: (v: T) => void; className?: string }) {
   return (
-    <div role="group" aria-label={rotulo} className={`inline-flex rounded-lg bg-plano p-1 ${className}`}>
+    <div role="group" aria-label={rotulo} className={`abas ${className}`}>
       {opcoes.map((o) => (
-        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => mudar(o.id)} className={`min-h-9 rounded-lg px-4 font-medium ${valor === o.id ? "bg-principal-claro text-na-principal-claro ring-1 ring-principal/45" : "hover:bg-cartao"}`}>{o.nome}</button>
+        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => mudar(o.id)} className="aba">{o.nome}</button>
       ))}
     </div>
   );
@@ -49,7 +49,7 @@ export function Pergunta({ titulo, texto, acao, cancelar = "Cancelar", confirmar
 
 /** Título da tela, o que se faz nela e as ações principais. */
 export function Cabecalho({ titulo, sub, children }: { titulo: ReactNode; sub?: ReactNode; children?: ReactNode }) {
-  return <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4"><div className="mr-auto min-w-0"><h1 className="titulo-pagina">{titulo}</h1>{sub && <p className="mt-1 max-w-[70ch] text-sm text-suave print:hidden">{sub}</p>}</div>{children && <div className="flex flex-wrap items-center gap-3 print:hidden">{children}</div>}</div>;
+  return <div className="mb-6 flex flex-wrap items-start gap-x-6 gap-y-4"><div className="mr-auto min-w-0"><h1 className="titulo-pagina">{titulo}</h1>{sub && <p className="mt-1 max-w-[70ch] text-sm text-suave print:hidden">{sub}</p>}</div>{children && <div className="flex flex-wrap items-center gap-3 print:hidden">{children}</div>}</div>;
 }
 
 /** O mesmo desenho do ícone da aba. */

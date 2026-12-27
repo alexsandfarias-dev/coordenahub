@@ -43,11 +43,11 @@ export function Quadros({ id, fechar }: { id: string; fechar: () => void }) {
   return (
     <Gaveta titulo="Quadros de horários" sub="Envie a cada professor o horário dele, em imagem e mensagem prontas para o WhatsApp." fechar={fechar}>
       {!lista.length ? <p>Nenhum professor tem aula ainda. Gere a distribuição primeiro.</p> : <>
-        <div role="group" aria-label="Mostrar" className="-mx-5 flex gap-1 overflow-x-auto px-5">{abas.map(([i, nome, q]) => (!i || q > 0 || i === aba) && <button key={i} type="button" aria-pressed={aba === i} onClick={() => setAba(i)} className="min-h-11 shrink-0 rounded-lg px-3 font-medium hover:bg-plano aria-pressed:bg-principal-claro aria-pressed:text-na-principal-claro">{nome} <span className="font-normal opacity-80">{q}</span></button>)}</div>
+        <div role="group" aria-label="Mostrar" className="abas flex-nowrap p-1 overflow-x-auto">{abas.map(([i, nome, q]) => (!i || q > 0 || i === aba) && <button key={i} type="button" aria-pressed={aba === i} onClick={() => setAba(i)} className="aba">{nome} <span className="font-normal opacity-80">{q}</span></button>)}</div>
         <button type="button" className="botao mt-3 w-full" onClick={() => imprimir()}>Imprimir todos os horários</button>
         <input type="search" className="campo mt-3" placeholder="Buscar professor" aria-label="Buscar professor" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <ul className="mt-3 divide-y divide-linha border-y border-linha">{vistos.map((q) => { const s = situacao(q), e = envios[q.id]; return (
-          <li key={q.id}><button type="button" onClick={() => verQuadros(q.id)} className="-mx-2 flex min-h-14 w-[calc(100%+16px)] items-center justify-between gap-4 rounded-lg px-2 py-2 text-left hover:bg-plano"><span className="min-w-0"><strong className="block truncate font-medium">{q.nome}</strong><span className={s === "mudou" ? "text-erro" : s === "enviado" ? "text-certo" : "text-suave"}>{s === "enviar" ? "Ainda não enviado" : s === "mudou" ? `Mudou depois do envio de ${dataCurta(e.quando)}` : `Enviado em ${dataCurta(e.quando)}`}</span></span><span className="shrink-0 text-sm text-suave">{horas(q.horas)}</span></button></li>); })}</ul>
+        <ul className="mt-3 lista divide-y divide-linha border-y border-linha">{vistos.map((q) => { const s = situacao(q), e = envios[q.id]; return (
+          <li key={q.id}><button type="button" onClick={() => verQuadros(q.id)} className="-mx-2 flex min-h-11 w-[calc(100%+16px)] items-center justify-between gap-4 rounded-lg px-2 py-2 text-left hover:bg-plano"><span className="min-w-0"><strong className="block truncate font-medium">{q.nome}</strong><span className={s === "mudou" ? "text-erro" : s === "enviado" ? "text-certo" : "text-suave"}>{s === "enviar" ? "Ainda não enviado" : s === "mudou" ? `Mudou depois do envio de ${dataCurta(e.quando)}` : `Enviado em ${dataCurta(e.quando)}`}</span></span><span className="shrink-0 text-sm text-suave">{horas(q.horas)}</span></button></li>); })}</ul>
         {!vistos.length && <p className="py-4 text-sm text-suave">Nenhum professor encontrado.</p>}
         <p className="mt-4 text-sm text-suave">A marca de enviado fica só neste navegador.</p></>}
     </Gaveta>
@@ -72,9 +72,9 @@ function Enviar({ q, enviado, marcar }: { q: Quadro; enviado: boolean; marcar: (
     <>
       {q.conflito && <p className="mb-4 rounded-lg bg-erro-claro px-4 py-3 text-erro">Este horário tem conflito para resolver. Confira antes de enviar.</p>}
       <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-principal" checked={provisorio} onChange={(e) => setProvisorio(e.target.checked)} />Avisar que ainda pode mudar</label>
-      <div className="grid gap-2.5">
-        {compartilha ? <button type="button" className="botao botao-forte min-h-12" onClick={compartilhar}>Compartilhar imagem</button> : <button type="button" className="botao botao-forte min-h-12" disabled={!img} onClick={copiar}>1. Copiar imagem</button>}
-        <a className="botao min-h-12" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer" onClick={marcar}>{compartilha ? "Enviar só a mensagem" : "2. Abrir no WhatsApp com a mensagem"}</a>
+      <div className="grid gap-3">
+        {compartilha ? <button type="button" className="botao botao-forte" onClick={compartilhar}>Compartilhar imagem</button> : <button type="button" className="botao botao-forte" disabled={!img} onClick={copiar}>1. Copiar imagem</button>}
+        <a className="botao" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer" onClick={marcar}>{compartilha ? "Enviar só a mensagem" : "2. Abrir no WhatsApp com a mensagem"}</a>
         <button type="button" className="elo min-h-11 text-left" disabled={!img} onClick={() => void entregar(nome, img!.blob, "image/png")}>Baixar imagem</button>
         <button type="button" className="elo min-h-11 text-left" onClick={() => imprimir(q.id)}>Imprimir ou salvar em PDF</button></div>
       {enviado && <p className="mt-2 text-certo">Marcado como enviado.</p>}

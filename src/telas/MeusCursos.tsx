@@ -12,7 +12,7 @@ export function MeusCursos({ fechar }: { fechar: () => void }) {
   return (
     <Gaveta titulo="Quais cursos você coordena?" sub="O Painel, a Distribuição e os Relatórios passam a abrir neles." fechar={fechar}>
       <form onSubmit={(e) => { e.preventDefault(); usar(ids); }}>
-        <ul className="mb-5 divide-y divide-linha border-y border-linha">{dados.cursos.map((c) => (
+        <ul className="mb-5 lista divide-y divide-linha border-y border-linha">{dados.cursos.map((c) => (
           <li key={c.id}><label className="flex min-h-12 cursor-pointer items-center gap-3 py-2"><input type="checkbox" className="size-5 shrink-0 accent-principal" checked={ids.includes(c.id)} onChange={() => setIds(ids.includes(c.id) ? ids.filter((x) => x !== c.id) : [...ids, c.id])} />{c.nome}</label></li>))}</ul>
         <div className="flex flex-wrap gap-3"><button className="botao botao-forte" disabled={!ids.length}>Mostrar estes</button>{meus.filtra && <button type="button" className="botao" onClick={() => usar([])}>Mostrar todos</button>}</div>
       </form>

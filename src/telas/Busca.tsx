@@ -31,8 +31,8 @@ export function Busca({ abrirProfessor, fechar }: { abrirProfessor: (id: string)
   return (
     <dialog ref={ref} aria-label="Buscar" onKeyDown={andar} onCancel={(e) => { e.preventDefault(); fechar(); }} onMouseDown={(e) => { if (e.target === ref.current) fechar(); }} className="mx-auto mt-[8dvh] mb-auto w-[min(600px,calc(100vw-24px))] rounded-xl bg-fundo p-0 backdrop:bg-veu">
       <form className="flex gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (grupos[0]) ir(grupos[0].itens[0]); }}>
-        <input type="search" autoFocus className="campo min-h-12 text-lg" placeholder="Professor, turma ou disciplina" aria-label="Buscar professor, turma ou disciplina" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <button type="button" className="botao min-h-12" onClick={fechar}>Fechar</button></form>
+        <input type="search" autoFocus className="campo" placeholder="Professor, turma ou disciplina" aria-label="Buscar professor, turma ou disciplina" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button type="button" className="botao" onClick={fechar}>Fechar</button></form>
       {palavras.length > 0 && <div aria-live="polite" className="max-h-[65dvh] overflow-y-auto px-3 pb-3">{grupos.length ? grupos.map((g) => (
         <section key={g.nome}><h2 className="px-3 pt-3 pb-1 text-sm text-suave">{g.nome}</h2><ul>{g.itens.map((i) => <li key={i.id}><button type="button" onClick={() => ir(i)} className="min-h-11 w-full rounded-lg px-3 py-2 text-left hover:bg-plano focus:bg-plano"><span className="font-medium">{i.nome}</span>{i.sub && <span className="ml-2 text-sm text-suave">{i.sub}</span>}</button></li>)}</ul></section>))
         : <p className="px-3 py-4 text-sm text-suave">Nada encontrado com “{texto.trim()}”.</p>}</div>}

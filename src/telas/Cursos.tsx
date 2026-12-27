@@ -23,14 +23,14 @@ export function Cursos() {
       <Cabecalho titulo="Cursos" sub="Matrizes, períodos e carga horária das disciplinas. Clique em uma disciplina para editar."><button type="button" className="botao" onClick={() => setCurso({ id: novoId(), sigla: "", nome: "", periodos: 8 })}>Novo curso</button></Cabecalho>
       {c ? <>
         <select aria-label="Curso" className="campo mb-6 font-medium md:hidden" value={c.id} onChange={(e) => filtrar({ curso: e.target.value })}>{dados.cursos.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
-        <nav aria-label="Cursos" className="mb-6 hidden gap-1 overflow-x-auto p-1 md:flex">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} aria-label={`${x.sigla}, ${x.nome}`} title={x.nome} onClick={() => filtrar({ curso: x.id })} className="min-h-10 shrink-0 rounded-lg px-4 font-medium hover:bg-plano aria-pressed:bg-principal-claro aria-pressed:text-na-principal-claro">{x.sigla}</button>)}</nav>
+        <nav aria-label="Cursos" className="abas flex-nowrap p-1 mb-6 hidden overflow-x-auto md:flex">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} aria-label={`${x.sigla}, ${x.nome}`} title={x.nome} onClick={() => filtrar({ curso: x.id })} className="aba">{x.sigla}</button>)}</nav>
         <div className="mb-6 flex flex-wrap items-center gap-3"><h2 className="titulo-secao mr-auto">{c.nome}</h2>
           <button type="button" className="botao" onClick={() => setCurso(c)}>Editar curso</button><button type="button" className="botao botao-forte" onClick={() => setDisc({ id: novoId(), cursoId: c.id, periodo: 1, nome: "", ch: 66, modalidade: "PRE", matriz })}>Nova disciplina</button></div>
         {matrizes.length > 1 && <Opcoes className="mb-6" rotulo="Matriz" valor={matriz} opcoes={matrizes.map((m) => ({ id: m, nome: nomeMatriz(m) }))} mudar={setPedida} />}
         <dl className="mb-6 grid grid-cols-3 gap-3">{([[c.periodos, "períodos"], [lista.length, "disciplinas"], [`${totalCh(lista)} h`, "carga total"]] as const).map(([n, nome]) => <div key={nome} className="folha flex flex-col-reverse"><dt className="text-sm text-suave">{nome}</dt><dd className="numero">{n}</dd></div>)}</dl>
         {lista.length ? <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">{Array.from({ length: c.periodos }, (_, i) => i + 1).map((n) => { const l = lista.filter((d) => d.periodo === n); return l.length > 0 && (
-          <section key={n} className="folha"><div className="mb-1 flex items-baseline justify-between gap-3"><h3 className="titulo-cartao">{n}º período</h3><span className="text-sm text-suave">{totalCh(l)} h</span></div><ul className="divide-y divide-linha border-t border-linha">{l.map((d) => (
-            <li key={d.id}><button type="button" onClick={() => setDisc(d)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-1.5 text-left hover:bg-plano"><span>{d.nome}{d.modalidade !== "PRE" && <span className="text-sm text-suave"> ({MODALIDADES[d.modalidade]})</span>}</span><span className="text-right text-sm text-suave">{d.ch} h</span></button></li>))}</ul></section>); })}</div>
+          <section key={n} className="folha"><div className="mb-1 flex items-baseline justify-between gap-3"><h3 className="titulo-cartao">{n}º período</h3><span className="text-sm text-suave">{totalCh(l)} h</span></div><ul className="lista divide-y divide-linha border-t border-linha">{l.map((d) => (
+            <li key={d.id}><button type="button" onClick={() => setDisc(d)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2 text-left hover:bg-plano"><span>{d.nome}{d.modalidade !== "PRE" && <span className="text-sm text-suave"> ({MODALIDADES[d.modalidade]})</span>}</span><span className="text-right text-sm text-suave">{d.ch} h</span></button></li>))}</ul></section>); })}</div>
           : <div className="folha"><h3 className="titulo-secao">{c.nome} ainda não tem disciplinas</h3><p className="mt-1 max-w-prose text-sm text-suave">Cadastre uma a uma ou importe a grade inteira em Arquivos, com uma planilha do Excel.</p>{temGradePronta(dados, c) && <button type="button" className="botao botao-forte mt-4" onClick={() => mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c))}>Usar a grade pronta</button>}</div>}
       </> : <p className="folha text-sm text-suave">Cadastre o primeiro curso para montar a grade.</p>}
       {curso && <FichaCurso inicial={curso} fechar={() => setCurso(null)} />}
@@ -62,7 +62,7 @@ function FichaCurso({ inicial, fechar }: { inicial: Curso; fechar: () => void })
         <div><label className="rotulo" htmlFor="c-p">Períodos</label><input id="c-p" className="campo" type="number" min={1} max={20} value={c.periodos || ""} onChange={(e) => setC({ ...c, periodos: Math.trunc(Number(e.target.value)) })} /></div></div>
       {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
       <button className="botao botao-forte">Salvar</button></form>
-      {existe && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir curso</button></div>}
+      {existe && <div className="mt-8 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir curso</button></div>}
       {perguntar && <Pergunta titulo={`Excluir ${inicial.nome}?`} texto={`Saem também ${dados.disciplinas.filter((d) => d.cursoId === c.id).length} disciplinas e ${dados.turmas.filter((t) => t.cursoId === c.id).length} turmas, com tudo o que foi distribuído nelas.`} acao="Excluir curso" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${inicial.nome} excluído.`, excluirCurso(dados, c.id)); fechar(); }} />}</Gaveta>
   );
 }
@@ -91,7 +91,7 @@ function FichaDisciplina({ inicial, periodos, fechar }: { inicial: Disciplina; p
       <p className="mb-5 text-sm text-suave">{d.ch > 0 && `${horas(horasDe(d))} por semana. `}{turmas > 0 && `Vale para ${turmas === 1 ? "a turma" : `as ${turmas} turmas`} do ${d.periodo}º período.`}</p>
       {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
       <button className="botao botao-forte">Salvar</button></form>
-      {existe && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir disciplina</button></div>}
+      {existe && <div className="mt-8 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir disciplina</button></div>}
       {perguntar && <Pergunta titulo={`Excluir ${inicial.nome}?`} texto={`Ela sai da grade e de ${dados.aulas.filter((a) => a.disciplinaId === d.id).length} turmas, com o professor e o dia já definidos.`} acao="Excluir disciplina" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${inicial.nome} excluída.`, excluirDisciplina(dados, d.id)); fechar(); }} />}</Gaveta>
   );
 }

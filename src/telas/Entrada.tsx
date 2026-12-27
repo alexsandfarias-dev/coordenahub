@@ -25,21 +25,21 @@ export function Entrada({ dentro }: { dentro: () => void }) {
     lendo: <p role="status" className="text-lg text-suave">Abrindo o CoordenaHub…</p>,
     fora: <><h2 className="titulo-pagina">Acesso da coordenação</h2><p className="mt-3 text-lg text-suave">Entre com a sua conta institucional da Fametro, terminada em @{DOMINIO}.</p>
       {erro && <p role="alert" className="mt-5 rounded-lg bg-erro-claro px-4 py-3 text-erro">{erro}</p>}
-      <button type="button" className="botao botao-forte mt-7 min-h-13 w-full text-lg" onClick={entrar}>Entrar com o Google</button>
+      <button type="button" className="botao botao-forte mt-8 w-full" onClick={entrar}>Entrar com o Google</button>
       <p className="mt-5 text-sm text-suave">O CoordenaHub não vê nem guarda a sua senha. Ao entrar, você concorda com os <LinkLegal qual="termos">Termos de Uso</LinkLegal> e declara que leu a <LinkLegal qual="privacidade">Política de Privacidade</LinkLegal>.</p></>,
     negado: <><h2 className="titulo-pagina">Conta sem acesso</h2><p className="mt-3 text-lg text-suave"><strong className="text-tinta">{e.estado === "negado" && e.email}</strong> {e.estado === "negado" && !e.email.endsWith(`@${DOMINIO}`) ? `não é uma conta @${DOMINIO}. Entre com a conta institucional.` : "ainda não está na lista de usuários autorizados. Peça acesso ao administrador do sistema."}</p>
-      <button type="button" className="botao mt-7 min-h-13 w-full text-lg" onClick={trocar}>Entrar com outra conta</button></>,
-    erro: <><h2 className="titulo-pagina">Não foi possível abrir</h2><p className="mt-3 text-lg text-suave">Confira a sua conexão e tente de novo.</p><button type="button" className="botao botao-forte mt-7 min-h-13 w-full text-lg" onClick={() => location.reload()}>Tentar de novo</button></>,
+      <button type="button" className="botao mt-8 w-full" onClick={trocar}>Entrar com outra conta</button></>,
+    erro: <><h2 className="titulo-pagina">Não foi possível abrir</h2><p className="mt-3 text-lg text-suave">Confira a sua conexão e tente de novo.</p><button type="button" className="botao botao-forte mt-8 w-full" onClick={() => location.reload()}>Tentar de novo</button></>,
   };
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="flex flex-col justify-between gap-8 bg-principal px-6 py-8 text-na-principal md:px-12 lg:py-12">
-        <p className="flex items-center gap-2.5 text-xl font-medium tracking-tight"><Marca />CoordenaHub</p>
-        <div><div aria-hidden className="mb-9 hidden max-w-[420px] grid-flow-col grid-cols-6 grid-rows-4 gap-2 lg:grid">{CASAS.map((c, i) => <span key={i} className={`h-11 rounded-lg ${c === "0" ? "bg-white/10" : i % 5 === 1 ? "bg-white" : "bg-principal-claro"}`} />)}</div>
+      <div className="flex flex-col justify-between gap-8 bg-principal px-6 py-8 text-na-principal md:px-8 lg:py-8">
+        <p className="flex items-center gap-3 text-xl font-medium tracking-tight"><Marca />CoordenaHub</p>
+        <div><div aria-hidden className="mb-8 hidden max-w-[420px] grid-flow-col grid-cols-6 grid-rows-4 gap-2 lg:grid">{CASAS.map((c, i) => <span key={i} className={`h-11 rounded-lg ${c === "0" ? "bg-white/10" : i % 5 === 1 ? "bg-white" : "bg-principal-claro"}`} />)}</div>
           <h1 className="titulo-pagina max-w-[17ch]">Distribuição da carga horária docente</h1><p className="mt-4 max-w-[46ch] text-lg">Planejamento acadêmico dos cursos de computação da Fametro.</p></div>
         <p className="opacity-85"><Autoria /></p>
       </div>
-      <main className="grid place-items-center px-6 py-10 md:px-12"><div className="w-full max-w-[420px]">{e.estado !== "dentro" && corpo[e.estado]}</div></main>
+      <main className="grid place-items-center px-6 py-8 md:px-8"><div className="w-full max-w-[420px]">{e.estado !== "dentro" && corpo[e.estado]}</div></main>
     </div>
   );
 }

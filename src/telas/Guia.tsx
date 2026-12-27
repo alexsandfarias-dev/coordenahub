@@ -74,7 +74,7 @@ export function Guia({ um, edita = true, fechar }: { um?: { onde: string; titulo
     addEventListener("resize", medir); addEventListener("scroll", medir, true);
     return () => { cancelAnimationFrame(quadro); o.disconnect(); removeEventListener("hashchange", trocou); removeEventListener("resize", medir); removeEventListener("scroll", medir, true); };
   }, [i]);
-  const SIMPLES = "min-h-11 rounded-lg px-3 font-medium hover:bg-plano", MOVE = "motion-safe:transition-[left,top,width,height] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(.3,.9,.4,1)]";
+  const SIMPLES = "botao botao-fantasma", MOVE = "motion-safe:transition-[left,top,width,height] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(.3,.9,.4,1)]";
   return (
     <dialog ref={ref} onClick={(e) => clicar(e.clientX, e.clientY)} aria-labelledby="guia-t" aria-describedby="guia-d" onCancel={(e) => { e.preventDefault(); sair(); }}
       onKeyDown={(e) => { if (um || i < 0) return; if (e.key === "ArrowRight") ir(i + 1); if (e.key === "ArrowLeft") ir(i - 1); }} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent">

@@ -34,7 +34,7 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
   const sugestao = a.prof ? undefined : candidatos(dados, an, a).filter((c) => c.leciona && !c.excesso).map((c) => ({ c, dia: diaPara(a, c) })).find((x) => x.dia !== undefined);
   if (espaco) { const p = dados.professores.find((x) => x.id === espaco.p)!, dia = (n: number | null) => (n ? nomeDia(n) : "sem dia"), nome = (x: string | null) => dados.professores.find((y) => y.id === x)?.nome ?? "sem professor"; return (
     <Gaveta titulo={espaco.s ? `Abrir espaço para ${p.nome}` : "Não há como abrir espaço"} sub={`${a.disc.nome}, ${a.codigo}`} fechar={fechar}>
-      {espaco.s ? <><p className="mb-3 text-sm text-suave">Estas aulas mudam para tudo caber sem conflito.</p><ul className="mb-5 divide-y divide-linha border-y border-linha">{espaco.s.ajustes.map((x) => { const y = an.porId.get(x.aulaId)!; return <li key={x.aulaId} className="py-3"><strong className="font-medium">{y.disc.nome}</strong> <span className="text-sm text-suave">{y.codigo}</span><p>{x.antes.professorId !== x.depois.professorId && <>{nome(x.antes.professorId)} → <strong className="font-medium">{nome(x.depois.professorId)}</strong>, </>}{x.antes.dia !== x.depois.dia ? <>{dia(x.antes.dia)} → <strong className="font-medium">{dia(x.depois.dia)}</strong></> : dia(x.depois.dia)}</p></li>; })}</ul>
+      {espaco.s ? <><p className="mb-3 text-sm text-suave">Estas aulas mudam para tudo caber sem conflito.</p><ul className="mb-5 lista divide-y divide-linha border-y border-linha">{espaco.s.ajustes.map((x) => { const y = an.porId.get(x.aulaId)!; return <li key={x.aulaId} className="py-2"><strong className="font-medium">{y.disc.nome}</strong> <span className="text-sm text-suave">{y.codigo}</span><p>{x.antes.professorId !== x.depois.professorId && <>{nome(x.antes.professorId)} → <strong className="font-medium">{nome(x.depois.professorId)}</strong>, </>}{x.antes.dia !== x.depois.dia ? <>{dia(x.antes.dia)} → <strong className="font-medium">{dia(x.depois.dia)}</strong></> : dia(x.depois.dia)}</p></li>; })}</ul>
         <button type="button" className="botao botao-forte mb-3 w-full" onClick={() => { mudar(`${a.disc.nome}: ${p.nome}.`, espaco.s!.dados); fechar(); }}>{espaco.s.ajustes.length === 1 ? "Confirmar" : `Confirmar as ${espaco.s.ajustes.length} mudanças`}</button></> : <p className="mb-5">Nenhuma troca de dia faz esta aula caber na semana de {p.nome}. Escolha outro professor ou marque mais dias para ele.</p>}
       <button type="button" className="botao w-full" onClick={() => setEspaco(null)}>Voltar</button></Gaveta>); }
   const linha = (c: Candidato) => <Linha key={c.prof.id} c={c} a={a} atribuir={atribuir} abrir={() => setEspaco({ p: c.prof.id, s: abrirEspaco(dados, id, c.prof.id) })} />;
@@ -69,12 +69,12 @@ const ESTILO = {
 };
 function Linha({ c, a, atribuir, abrir }: { /** Procura trocas de dia que façam a aula caber. */ abrir: () => void; c: Candidato; a: AulaCheia; atribuir: (p: string | null, d: number | null) => void }) {
   return (
-    <li className={`border-t border-linha py-3 ${c.atual ? "-mx-5 border-transparent bg-plano px-5" : ""}`}>
+    <li className={`border-t border-linha py-2 ${c.atual ? "-mx-5 border-transparent bg-plano px-5" : ""}`}>
       <div className="flex items-baseline justify-between gap-3"><strong className="font-medium">{c.prof.nome}</strong>
         <span className={c.excesso ? "text-erro" : "text-suave"}>{horas(c.horas)} de {limiteDe(c.prof)}</span></div>
       {c.parecida && <p className="text-sm text-suave">Leciona {c.parecida}</p>}
       {(c.atual || c.excesso) && <p className={`text-sm ${c.excesso ? "text-erro" : "text-suave"}`}>{c.excesso ? `${c.atual ? "Está em" : "Iria a"} ${c.excesso}` : "Professor atual"}</p>}
-      {(a.disc.modalidade === "PRE" || a.aula.dia) && <div className="mt-2 grid grid-cols-6 gap-1.5">
+      {(a.disc.modalidade === "PRE" || a.aula.dia) && <div className="mt-2 grid grid-cols-6 gap-2">
         {c.dias.map((d) => { const aqui = c.atual && a.aula.dia === d.n; return (
           <button key={d.n} type="button" disabled={d.estado !== "livre" || aqui} title={d.motivo} aria-label={`${c.prof.nome}, ${aqui ? `${nomeDia(d.n)}: dia atual` : d.motivo}`} onClick={() => atribuir(c.prof.id, d.n)}
             className={`min-h-11 rounded-lg border font-medium ${aqui ? "border-principal bg-principal text-na-principal" : ESTILO[d.estado]}`}>{DIAS[d.n - 1].curto}</button>); })}

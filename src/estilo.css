@@ -86,14 +86,26 @@
   .titulo-cartao { @apply text-lg font-medium; }
   .numero { @apply text-4xl font-medium tabular-nums; }
   .selo { @apply inline-block rounded-full px-2 text-selo font-medium; }
-  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borda-botao bg-cartao px-4 text-sm font-medium whitespace-nowrap hover:bg-plano disabled:border-linha disabled:bg-plano disabled:text-desativado md:min-h-10; }
+  .botao { @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-borda-botao bg-cartao px-3.5 text-sm font-medium whitespace-nowrap hover:bg-plano disabled:border-linha disabled:bg-plano disabled:text-desativado; }
+  .botao-fantasma { @apply border-transparent bg-transparent; }
   .botao-forte { @apply border-principal bg-principal text-na-principal hover:border-principal-hover hover:bg-principal-hover; }
-  .campo { @apply min-h-11 w-full rounded-lg border border-borda-botao bg-cartao px-3 text-lg md:text-base; }
+  .campo { @apply min-h-9 w-full rounded-lg border border-borda-botao bg-cartao px-3 text-lg md:text-base; }
   .rotulo { @apply mb-1 block text-xs; }
+  /* Abas e controles segmentados. */
+  .abas { @apply flex flex-wrap gap-1; }
+  .aba { @apply inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap hover:bg-plano; }
+  .aba[aria-pressed="true"] { @apply bg-principal-claro text-na-principal-claro; }
+  /* Listas e tabelas: linha de 44, divisória fina, texto 14. */
+  .lista > li { @apply min-h-11 text-sm; }
+  .tabela { @apply text-sm; }
+  @media screen and (width >= 48rem) { .tabela th, .tabela td { height: 2.75rem; } }
   .cor { border-color: transparent; background: oklch(0.93 0.055 var(--tom)); }
   .escuro .cor { background: oklch(0.32 0.04 var(--tom)); }
   .elo { @apply font-medium text-link underline-offset-4 hover:underline focus-visible:underline; }
 }
+/* Fora das camadas, para valer sobre as utilidades: ícone de botão e o espaço abaixo do título do cartão. */
+.botao:not(.item-menu) > svg { width: 18px; height: 18px; }
+.folha:not(.grid) > .titulo-cartao + *, .folha:not(.grid) > div:has(> .titulo-cartao) + * { margin-top: 0.75rem; }
 .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(460px, 100vw); max-width: none; border: 0; padding: 0; background: var(--fundo); }
 @media (min-width: 640px) { .gaveta-larga { width: min(1120px, 100vw); } }
 .gaveta::backdrop { background: var(--veu); }

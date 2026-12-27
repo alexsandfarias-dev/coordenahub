@@ -88,12 +88,12 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
   if (!an.aulas.length) return (
     <div className="pagina"><h1 className="titulo-pagina">Nada para distribuir ainda</h1>
-      <p className="mt-2 max-w-prose text-sm text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{antigos && <button type="button" className="botao botao-forte" onClick={() => mudar("Dados deste navegador enviados.", antigos)}>Enviar os dados deste navegador</button>}{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className={`botao ${antigos ? "" : "botao-forte"}`} onClick={() => mudar("Cursos e turmas de 2027.1 carregados.", inicial())}>Carregar cursos e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
+      <p className="mt-2 max-w-prose text-sm text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{antigos && <button type="button" className="botao botao-forte" onClick={() => mudar("Dados deste navegador enviados.", antigos)}>Enviar os dados deste navegador</button>}{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className={`botao ${antigos ?"" :"botao-forte"}`} onClick={() => mudar("Cursos e turmas de 2027.1 carregados.", inicial())}>Carregar cursos e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
   );
   return (
     <>
       <div className="pagina grid gap-6">
-      <section className="folha md:p-7"><div className="grid items-start gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <section className="folha md:p-8"><div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <div><h1 className="titulo-pagina">Distribuição da carga horária docente</h1>
           <p className="mt-2 text-sm text-suave">{resumo.join(" · ")}</p>
           <div className="mt-4 flex flex-wrap gap-3"><a href="#como-usar" className="botao"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>{edita && !simulacao && <button type="button" className="botao" onClick={simular}>Simular</button>}</div></div>
@@ -108,16 +108,16 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
       <section aria-label="O que pede decisão"><ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{decisoes.map((x) => <Indicador key={x.acao} n={x.n} rotulo={x.n === 1 ? x.um : (!x.n && x.zero) || x.varios} acao={x.acao} ir={x.ir} />)}</ul>
         {!dados.salas.length && <p className="mt-3 rounded-lg bg-principal-claro px-4 py-2 text-sm">Nenhuma sala cadastrada · <button type="button" className="elo min-h-8" onClick={verSalas}>Cadastrar salas</button></p>}</section>
         {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><h2 className="titulo-cartao">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>{edita && <button type="button" data-guia="resolver" className="botao botao-forte" onClick={() => setResolvendo(true)}>Resolver automaticamente</button>}</div>
-          <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
+          <ul className="mt-3 lista divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
       <div className={`grid items-start gap-6 ${formulario || SERVIDOR ? "xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]" : ""}`}>
         <section data-guia="cursos" className="folha"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"><h2 className="titulo-cartao">{meus.filtra ? "Meus cursos" : "Cursos"}</h2><button type="button" className="elo min-h-11" onClick={() => setEscolhendo(true)}>{meus.filtra ? "Mudar meus cursos" : "Ver só os meus cursos"}</button></div>
-          <div className="mt-2 divide-y divide-linha border-y border-linha">{meus.cursos.map((c) => {
+          <div className="mt-2 lista divide-y divide-linha border-y border-linha">{meus.cursos.map((c) => {
             const turmas = dados.turmas.filter((t) => t.cursoId === c.id).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
             const l = minhas.filter((a) => a.turma.cursoId === c.id), com = l.filter((a) => a.prof).length, ruins = l.filter((a) => a.alertas.length).length;
-            if (!l.length) return <div key={c.id} className="flex min-h-16 flex-wrap items-center gap-x-5 gap-y-2 py-3 md:px-2"><h3 className="titulo-cartao">{c.nome}</h3><p className="mr-auto text-sm text-suave">{!semGrade.includes(c) ? "Sem turmas abertas" : turmas.length ? `${conta(turmas.length, "turma espera", "turmas esperam")} a grade` : "Sem grade cadastrada"}</p>{edita && semGrade.includes(c) && <button type="button" className="botao" onClick={cadastrarGrade(c)}>{temGradePronta(dados, c) ? "Usar a grade pronta" : "Cadastrar grade"}</button>}</div>;
+            if (!l.length) return <div key={c.id} className="flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2 py-2 md:px-2"><h3 className="titulo-cartao">{c.nome}</h3><p className="mr-auto text-sm text-suave">{!semGrade.includes(c) ? "Sem turmas abertas" : turmas.length ? `${conta(turmas.length, "turma espera", "turmas esperam")} a grade` : "Sem grade cadastrada"}</p>{edita && semGrade.includes(c) && <button type="button" className="botao" onClick={cadastrarGrade(c)}>{temGradePronta(dados, c) ? "Usar a grade pronta" : "Cadastrar grade"}</button>}</div>;
             return <details key={c.id} className="group" open={abertos.includes(c.id)} onToggle={(e) => abrirCurso(c.id, e.currentTarget.open)}>
-              <summary className="grid min-h-16 list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-3 hover:bg-plano md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_160px_auto] md:px-2 [&::-webkit-details-marker]:hidden">
+              <summary className="grid min-h-11 list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-2 hover:bg-plano md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_160px_auto] md:px-2 [&::-webkit-details-marker]:hidden">
                 <h3 className="titulo-cartao">{c.nome}</h3><span className="justify-self-end md:order-last"><Seta /></span>
                 <span className="self-center"><Medida boas={com - l.filter((a) => a.prof && a.alertas.length).length} ruins={ruins} total={l.length} /></span>
                 <span className="text-right whitespace-nowrap text-sm text-suave">{com === l.length ? <span className="text-certo">Completo</span> : <><strong className="font-medium text-tinta">{l.length - com}</strong> {l.length - com === 1 ? "pendente" : "pendentes"} de {l.length}</>}{ruins > 0 && <span className="block text-erro">{ruins} em conflito</span>}</span></summary>
@@ -135,8 +135,8 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
       <div className={`grid items-start gap-6 ${pendencias.length && feitas ? "lg:grid-cols-2" : ""}`}>
         {feitas > 0 && <Equilibrio an={an} abrir={setProf} largo={!pendencias.length} />}
         {pendencias.length > 0 && <section className="folha"><h2 className="titulo-cartao">Para melhorar o resultado</h2>
-          <ul className="mt-3 divide-y divide-linha border-y border-linha">{pendencias.map((p) => (
-            <li key={p.titulo} className="flex items-center justify-between gap-4 py-3"><div><strong className="font-medium">{p.titulo}</strong><p className="text-sm text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
+          <ul className="mt-3 lista divide-y divide-linha border-y border-linha">{pendencias.map((p) => (
+            <li key={p.titulo} className="flex items-center justify-between gap-4 py-2"><div><strong className="font-medium">{p.titulo}</strong><p className="text-sm text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
       </div>
       </div>
       {resolvendo && <ResolverConflitos escopo={(a) => meus.tem(a.turma.cursoId)} nosCursos={(c) => c.cursos.some(meus.tem)} fechar={() => setResolvendo(false)} />}
