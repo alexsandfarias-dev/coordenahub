@@ -9,6 +9,13 @@
 - Cursos: abas com a sigla, resumo do curso e um cartão por período. Os quadrados coloridos saíram.
 - Distribuição: barra clara no lugar da faixa azul, dias mais baixos e aulas sem dia em pílulas.
 - Professores: lista mais compacta, com os dias em uma grade pequena.
+- Painel: no lugar dos quadrados, uma barra de progresso por curso. O semestre e os totais aparecem abaixo do título.
+- Painel: as etapas não se movem mais sozinhas. O aviso das disciplinas sem professor no cadastro fica na etapa 4.
+- Painel: os quatro indicadores têm o mesmo formato, com Pendente ou Tudo certo e um link. Aviso quando não há sala cadastrada.
+- Menu lateral: no rodapé, só a situação da gravação.
+- Relatórios: nenhum cartão sozinho numa linha.
+- Modo escuro: tons mais neutros, em camadas.
+- Correção: o tutorial voltou a destacar o lugar indicado e o quadro Aulas por dia voltou a ter cor.
 
 ## 0.35.0 (27/12/2026)
 
