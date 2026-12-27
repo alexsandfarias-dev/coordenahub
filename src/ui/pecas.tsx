@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /** Painel lateral no computador, folha inferior no celular. */
-export function Gaveta({ titulo, sub, fechar, children }: { titulo: string; sub?: ReactNode; fechar: () => void; children: ReactNode }) {
+export function Gaveta({ titulo, sub, fechar: sair, mudou = false, children }: { titulo: string; sub?: ReactNode; fechar: () => void; /** Há algo digitado e não salvo: pergunta antes de fechar. */ mudou?: boolean; children: ReactNode }) {
+  const [perguntar, setPerguntar] = useState(false), fechar = () => (mudou ? setPerguntar(true) : sair());
   const ref = useRef<HTMLDialogElement>(null), id = useId();
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   return (
@@ -13,6 +14,7 @@ export function Gaveta({ titulo, sub, fechar, children }: { titulo: string; sub?
         </header>
         <div className="px-5 pb-8">{children}</div>
       </div>
+      {perguntar && <Pergunta titulo="Sair sem salvar?" texto="O que você mudou nesta ficha será perdido." acao="Sair sem salvar" cancelar="Continuar editando" fechar={() => setPerguntar(false)} confirmar={sair} />}
     </dialog>
   );
 }
@@ -33,13 +35,13 @@ export function Opcoes<T extends string>({ rotulo, valor, opcoes, mudar, classNa
 }
 
 /** Confirmação para o que apaga ou substitui. O foco começa em Cancelar. */
-export function Pergunta({ titulo, texto, acao, confirmar, fechar }: { titulo: string; texto: string; acao: string; confirmar: () => void; fechar: () => void }) {
+export function Pergunta({ titulo, texto, acao, cancelar = "Cancelar", confirmar, fechar }: { titulo: string; texto: string; acao: string; cancelar?: string; confirmar: () => void; fechar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId();
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); fechar(); }} className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl bg-fundo p-6 backdrop:bg-black/50">
       <h2 id={id} className="text-xl font-bold">{titulo}</h2><p className="mt-2 mb-6">{texto}</p>
-      <div className="flex flex-wrap justify-end gap-3"><button type="button" autoFocus className="botao" onClick={fechar}>Cancelar</button><button type="button" className="botao border-erro text-erro" onClick={() => { fechar(); confirmar(); }}>{acao}</button></div>
+      <div className="flex flex-wrap justify-end gap-3"><button type="button" autoFocus className="botao" onClick={fechar}>{cancelar}</button><button type="button" className="botao border-erro text-erro" onClick={() => { fechar(); confirmar(); }}>{acao}</button></div>
     </dialog>
   );
 }

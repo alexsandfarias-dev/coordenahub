@@ -1,5 +1,14 @@
 # Versões
 
+## 0.22.0 (26/12/2026)
+
+- Correção: o relatório impresso cortava listas com mais de 12 aulas. Agora o papel traz todas.
+- Fichas de professor, curso e disciplina perguntam antes de fechar com alterações não salvas, e o botão Salvar do professor fica sempre à vista.
+- Ao abrir uma aula sem professor, o sistema sugere um nome e um dia, com um botão para atribuir. Os dias ganharam legenda, e aulas sem dia fixo pedem só o professor.
+- Distribuição: botão Só pendentes, e as ações de excluir turma e trocar matriz ficam em Opções.
+- Relatórios: três filtros à vista e os demais em Mais filtros; a lista abre com os primeiros grupos.
+- Professores: ações no alto, busca e ordem junto da lista. Cursos: no celular, o curso é escolhido em uma lista.
+
 ## 0.21.1 (26/12/2026)
 
 - Horário das aulas (08:30 às 11:30 e 18:30 às 21:30) nos mapas, quadros, mensagens e no formulário do professor.

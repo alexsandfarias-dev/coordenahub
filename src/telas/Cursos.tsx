@@ -22,7 +22,8 @@ export function Cursos() {
       <Cabecalho titulo="Cursos" sub="Matrizes, períodos e carga horária das disciplinas. Clique em uma disciplina para editar."><button type="button" className="botao" onClick={() => setCurso({ id: novoId(), sigla: "", nome: "", periodos: 8 })}>Novo curso</button></Cabecalho>
       <div className="folha">
       {c ? <>
-        <nav aria-label="Cursos" className="-mx-4 mb-6 flex gap-1 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} onClick={() => filtrar({ curso: x.id })} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{x.nome}</button>)}</nav>
+        <select aria-label="Curso" className="campo mb-5 font-semibold md:hidden" value={c.id} onChange={(e) => filtrar({ curso: e.target.value })}>{dados.cursos.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+        <nav aria-label="Cursos" className="mb-6 hidden flex-wrap gap-1 md:flex">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} onClick={() => filtrar({ curso: x.id })} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{x.nome}</button>)}</nav>
         {matrizes.length > 1 && <Opcoes className="mb-4" rotulo="Matriz" valor={matriz} opcoes={matrizes.map((m) => ({ id: m, nome: nomeMatriz(m) }))} mudar={setPedida} />}
         <div className="mb-6 flex flex-wrap items-center gap-3"><p className="mr-auto text-suave">{c.sigla}, {c.periodos} períodos, {lista.length} disciplinas, {lista.reduce((s, d) => s + d.ch, 0).toLocaleString("pt-BR")} h</p>
           <button type="button" className="botao" onClick={() => setCurso(c)}>Editar curso</button><button type="button" className="botao botao-forte" onClick={() => setDisc({ id: novoId(), cursoId: c.id, periodo: 1, nome: "", ch: 66, modalidade: "PRE", matriz })}>Nova disciplina</button></div>
@@ -55,7 +56,7 @@ function FichaCurso({ inicial, fechar }: { inicial: Curso; fechar: () => void })
     mudar(`${novo.nome} ${existe ? "atualizado" : "cadastrado"}.`, salvarCurso(dados, novo)); filtrar({ curso: c.id }); fechar();
   };
   return (
-    <Gaveta titulo={existe ? "Editar curso" : "Novo curso"} fechar={fechar}><form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+    <Gaveta titulo={existe ? "Editar curso" : "Novo curso"} mudou={!igual(c, inicial)} fechar={fechar}><form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
       <label className="rotulo" htmlFor="c-n">Nome</label><input id="c-n" className="campo mb-5" maxLength={120} value={c.nome} onChange={(e) => setC({ ...c, nome: e.target.value })} />
       <div className="mb-6 grid grid-cols-2 gap-3"><div><label className="rotulo" htmlFor="c-s">Sigla</label><input id="c-s" className="campo" maxLength={8} value={c.sigla} onChange={(e) => setC({ ...c, sigla: e.target.value })} /></div>
         <div><label className="rotulo" htmlFor="c-p">Períodos</label><input id="c-p" className="campo" type="number" min={1} max={20} value={c.periodos || ""} onChange={(e) => setC({ ...c, periodos: Math.trunc(Number(e.target.value)) })} /></div></div>
@@ -82,7 +83,7 @@ function FichaDisciplina({ inicial, periodos, fechar }: { inicial: Disciplina; p
     mudar(`${nome} ${existe ? "atualizada" : "cadastrada"}.`, salvarDisciplina(dados, { ...d, nome })); fechar();
   };
   return (
-    <Gaveta titulo={existe ? "Editar disciplina" : "Nova disciplina"} fechar={fechar}><form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+    <Gaveta titulo={existe ? "Editar disciplina" : "Nova disciplina"} mudou={!igual(d, inicial)} fechar={fechar}><form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
       <label className="rotulo" htmlFor="d-n">Nome</label><input id="d-n" className="campo mb-5" maxLength={160} value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} />
       <div className="mb-5 grid grid-cols-2 gap-3"><div><label className="rotulo" htmlFor="d-p">Período</label><select id="d-p" className="campo" value={d.periodo} onChange={(e) => setD({ ...d, periodo: Number(e.target.value) })}>{Array.from({ length: periodos }, (_, i) => <option key={i} value={i + 1}>{i + 1}º</option>)}</select></div>
         <div><label className="rotulo" htmlFor="d-c">Carga horária</label><input id="d-c" className="campo" type="number" min={1} max={1000} value={d.ch || ""} onChange={(e) => setD({ ...d, ch: Math.trunc(Number(e.target.value)) })} /></div></div>

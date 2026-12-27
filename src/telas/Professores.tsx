@@ -28,13 +28,12 @@ export function Professores() {
   return (
     <div className="pagina">
       <Cabecalho titulo="Professores" sub="Disciplinas, limite de horas, dias livres e regras de cada um. Clique no nome para editar.">
-        {NUVEM && pessoa?.edita && dados.professores.length > 0 && <button type="button" className="botao" onClick={() => verEnvios(true)}>Enviar formulário</button>}
+        {NUVEM && pessoa?.edita && dados.professores.length > 0 && <button type="button" className="botao botao-forte" onClick={() => verEnvios(true)}>Enviar formulário</button>}
         {dados.aulas.some((a) => a.professorId) && <button type="button" className="botao" onClick={() => verQuadros("")}>Enviar horários</button>}
         <button type="button" className="botao" aria-pressed={tabela} onClick={() => verTabela(!tabela)}>{tabela ? "Voltar à lista" : "Editar todos"}</button>
-        {!tabela && <select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select>}
-        <input type="search" className="campo sm:w-60" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <button type="button" className="botao botao-forte" onClick={() => setAberto("novo")}>Novo professor</button></Cabecalho>
+        <button type="button" className="botao" onClick={() => setAberto("novo")}>Novo professor</button></Cabecalho>
       <div className="folha">
+      <div className="mb-3 flex flex-wrap gap-3">{!tabela && <select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select>}<input type="search" className="campo order-first sm:w-72" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
       <div role="group" aria-label="Mostrar" className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0">{abas.map(([id, nome]) => { const n = id ? dados.professores.filter(falta[id]).length : dados.professores.length; return (!id || n > 0 || id === mostrar) && <button key={id} type="button" aria-pressed={mostrar === id} onClick={() => mostrarProfessores(id)} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{n}</span></button>; })}</div>
       {tabela && lista.length ? <TabelaProfessores lista={lista} /> : lista.length ? <ul className="divide-y divide-linha border-y border-linha">{lista.map((p) => { const c = an.cargas.get(p.id)!; return (
         <li key={p.id}><button type="button" onClick={() => setAberto(p.id)} className="group grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-3 text-left hover:bg-plano md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_110px] md:px-2">
@@ -63,6 +62,7 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
   const [erro, setErro] = useState("");
   const [perguntar, setPerguntar] = useState(false);
   const carga = original && an.cargas.get(id), correio = useCorreio(), resposta = situacoes(dados, correio.convites, correio.respostas).find((x) => x.prof.id === id)?.resposta;
+  const mudou = p.nome !== (aoAbrir?.nome ?? "") || limite !== (aoAbrir?.limite?.toString() ?? "") || p.maxDias !== (aoAbrir?.maxDias ?? null) || p.umTurno !== (aoAbrir?.umTurno ?? false) || [...p.disciplinas].sort().join() !== [...(aoAbrir?.disciplinas ?? [])].sort().join() || [...p.disponibilidade].sort().join() !== [...(aoAbrir?.disponibilidade ?? [])].sort().join();
   const tem = new Set(p.disciplinas.map(chave));
   const todas = useMemo(() => [...new Map(dados.disciplinas.map((d) => [chave(d.nome), d.nome])).values()].sort((a, b) => a.localeCompare(b)), [dados.disciplinas]);
   const achadas = busca ? todas.filter((n) => !tem.has(chave(n)) && semAcento(n).includes(semAcento(busca))).slice(0, 6) : [];
@@ -76,7 +76,7 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
     fechar();
   };
   return (
-    <Gaveta titulo={original?.nome ?? "Novo professor"} sub={carga ? `${horas(carga.porTurno.M)} de manhã e ${horas(carga.porTurno.N)} à noite` : undefined} fechar={fechar}>
+    <Gaveta titulo={original?.nome ?? "Novo professor"} sub={carga ? `${horas(carga.porTurno.M)} de manhã e ${horas(carga.porTurno.N)} à noite` : undefined} mudou={mudou} fechar={fechar}>
       {carga?.alerta && <p className="mb-4 rounded-lg bg-erro-claro px-4 py-3 text-erro">{carga.alerta}</p>}
       {resposta && <section className="mb-5 rounded-lg bg-plano px-4 py-3"><h3 className="font-semibold">Respondeu ao formulário em {dataCurta(resposta.quando)}</h3>{resposta.obs && <p className="mt-1 whitespace-pre-line">{resposta.obs}</p>}
         {resposta.horas !== null && <p className="mt-1 text-suave">Gostaria de {horas(resposta.horas)} por semana. {resposta.horas < LIMITE && limite !== String(resposta.horas) && <button type="button" className="elo min-h-10 font-semibold text-tinta" onClick={() => setLimite(String(resposta.horas))}>Usar como limite</button>}</p>}</section>}
@@ -94,11 +94,10 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
           {p.disciplinas.length > 0 && <ul className="mb-2 flex flex-wrap gap-1.5">{p.disciplinas.map((n) => <li key={n}><button type="button" className="min-h-10 rounded-lg bg-plano px-3 text-left hover:line-through" aria-label={`Retirar ${n}`} onClick={() => setP({ ...p, disciplinas: p.disciplinas.filter((x) => x !== n) })}>{n} <span aria-hidden className="text-suave">✕</span></button></li>)}</ul>}
           <input id="pf-d" className="campo" value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && busca) { e.preventDefault(); if (achadas[0]) { setP({ ...p, disciplinas: [...p.disciplinas, achadas[0]] }); setBusca(""); } } }} placeholder="Digite para adicionar" autoComplete="off" />
           {busca && (achadas.length ? <ul className="mt-1 rounded-lg border border-linha">{achadas.map((n) => <li key={n}><button type="button" className="min-h-11 w-full px-3 text-left hover:bg-plano" onClick={() => { setP({ ...p, disciplinas: [...p.disciplinas, n] }); setBusca(""); }}>{n}</button></li>)}</ul> : <p className="mt-1 text-suave">Nenhuma disciplina com esse nome nos cursos.</p>)}</div>
-        {erro && <p role="alert" className="mb-3 text-erro">{erro}</p>}
-        <button className="botao botao-forte">Salvar</button>
+        {(mudou || erro) && <div className="sticky bottom-0 z-10 -mx-5 border-t border-linha bg-fundo px-5 py-3">{erro && <p role="alert" className="mb-2 text-erro">{erro}</p>}<button className="botao botao-forte min-h-12 w-full">Salvar</button></div>}
       </form>
-      {!!carga?.aulas.length && <button type="button" className="botao mt-5 mr-5" onClick={() => { fechar(); verQuadros(id); location.hash = "professores"; }}>Enviar quadro de horários</button>}
-      {original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id, curso: TODOS }); }}>Ver a semana no relatório</button>}
+      {!mudou && !!carga?.aulas.length && <button type="button" className="botao mt-5 mr-5" onClick={() => { fechar(); verQuadros(id); location.hash = "professores"; }}>Enviar quadro de horários</button>}
+      {!mudou && original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id, curso: TODOS }); }}>Ver a semana no relatório</button>}
       {!!carga?.aulas.length && <section className="mt-8"><h3 className="mb-1 text-lg font-bold">Aulas em {dados.semestre}</h3><ul className="divide-y divide-linha">{carga.aulas.map((a) => <li key={a.aula.id} className="py-2"><span className="font-semibold">{a.disc.nome}</span><br /><span className="text-suave">{a.codigo}, {a.aula.dia ? DIAS[a.aula.dia - 1].nome : "sem dia"}, {horas(a.horas)}</span></li>)}</ul></section>}
       {original && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir professor</button></div>}
       {perguntar && original && <Pergunta titulo={`Excluir ${original.nome}?`} texto={carga?.aulas.length ? `${carga.aulas.length === 1 ? "1 aula fica" : `${carga.aulas.length} aulas ficam`} sem professor.` : "O cadastro sai da lista. Nenhuma aula é afetada."} acao="Excluir professor" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${original.nome} excluído.`, excluirProfessor(dados, id)); fechar(); }} />}

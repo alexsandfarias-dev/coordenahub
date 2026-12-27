@@ -27,6 +27,10 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
       <button type="button" className="botao" onClick={() => { mudar(`${a.codigo} separada de ${a.junto}.`, separar(dados, id)); fechar(); }}>Separar as turmas</button>
     </Gaveta>
   );
+  const presencial = a.disc.modalidade === "PRE";
+  /** O primeiro que leciona, cabe na carga e tem o dia livre. */
+  const livreEm = (c: Candidato) => (a.aula.dia ? (c.dias[a.aula.dia - 1].estado === "livre" ? a.aula.dia : undefined) : presencial ? c.dias.find((d) => d.estado === "livre")?.n : null);
+  const sugestao = a.prof ? undefined : candidatos(dados, an, a).filter((c) => c.leciona && !c.excesso).map((c) => ({ c, dia: livreEm(c) })).find((x) => x.dia !== undefined);
   const linha = (c: Candidato) => <Linha key={c.prof.id} c={c} a={a} atribuir={atribuir} />;
   return (
     <Gaveta titulo={a.disc.nome} sub={`${a.codigo}, ${horas(a.horas)} por semana${a.disc.modalidade === "PRE" ? "" : `, ${MODALIDADES[a.disc.modalidade]}`}${dados.contam.includes(a.disc.modalidade) ? "" : ", não soma na carga"}`} fechar={fechar}>
@@ -37,8 +41,10 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
           <option value="">Sem dia</option>{DIAS.map((d) => <option key={d.n} value={d.n}>{d.nome}</option>)}</select>
         {dados.salas.length > 0 && <><span className="ml-auto font-semibold">Sala</span><select aria-label="Sala" className="campo w-auto min-w-0" value={a.aula.salaId ?? ""} onChange={(e) => { const s = dados.salas.find((x) => x.id === e.target.value); mudar(s ? `${a.disc.nome} vai para ${nomeSala(s)}.` : `${a.disc.nome} ficou sem sala própria.`, mudarSala(dados, id, s?.id ?? null)); }}>
           <option value="">{(() => { const s = dados.salas.find((x) => x.id === a.turma.salaId); return s && a.disc.modalidade !== "EAD" ? `Da turma (${s.nome})` : "Sem sala"; })()}</option>{dados.salas.map((s) => <option key={s.id} value={s.id}>{nomeSala(s)}</option>)}</select></>}</div>
+      {sugestao && <section className="mb-5 rounded-xl bg-plano p-4"><h3 className="text-suave">Sugestão</h3><p className="text-lg font-bold">{sugestao.c.prof.nome}{sugestao.dia ? `, ${nomeDia(sugestao.dia)}` : ""}</p><p className="mb-3 text-suave">Já leciona a disciplina e está com {horas(sugestao.c.horas)} de {limiteDe(sugestao.c.prof)}.</p><button type="button" className="botao botao-forte w-full" onClick={() => atribuir(sugestao.c.prof.id, sugestao.dia ?? null)}>Atribuir</button></section>}
       <input className="campo" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar professor" aria-label="Buscar professor" />
-      <p className="mt-3 mb-1 text-suave">Toque em um dia livre para atribuir professor e dia de uma vez.</p>
+      {presencial ? <><p className="mt-3 text-suave">Toque em um dia livre para atribuir professor e dia de uma vez.</p>
+        <ul aria-label="Legenda" className="mt-2 mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-suave">{([["livre", "Livre"], ["ocupado", "Professor não pode"], ["turma", "A turma já tem aula"]] as const).map(([e, t]) => <li key={e} className="flex items-center gap-2"><span aria-hidden className={`grid h-6 w-9 place-items-center rounded-md border text-[13px] ${e === "livre" ? "border-suave bg-cartao text-tinta" : ESTILO[e]}`}>Seg</span>{t}</li>)}</ul></> : <p className="mt-3 mb-2 text-suave">Esta aula não ocupa um dia da semana. Basta escolher o professor.</p>}
       {indicados.length ? <ul>{indicados.map(linha)}</ul> : !busca && <p className="py-3">Nenhum professor tem esta disciplina no cadastro.</p>}
       {outros.length > 0 && <details open={!!busca || !indicados.length} className="border-t border-linha pt-3"><summary className="min-h-11 content-center font-semibold">Outros professores ({outros.length})</summary><ul>{outros.map(linha)}</ul></details>}
       {podem.length > 0 && <details className="mt-3 border-t border-linha pt-3"><summary className="min-h-11 content-center font-semibold">Assistir junto de outra turma</summary><ul>{podem.map((x) => (
@@ -62,13 +68,13 @@ function Linha({ c, a, atribuir }: { c: Candidato; a: AulaCheia; atribuir: (p: s
         <span className={c.excesso ? "text-erro" : "text-suave"}>{horas(c.horas)} de {limiteDe(c.prof)}</span></div>
       {c.parecida && <p className="text-[15px] text-suave">Leciona {c.parecida}</p>}
       {(c.atual || c.excesso) && <p className={`text-[15px] ${c.excesso ? "text-erro" : "text-suave"}`}>{c.excesso ? `${c.atual ? "Está em" : "Iria a"} ${c.excesso}` : "Professor atual"}</p>}
-      <div className="mt-2 grid grid-cols-6 gap-1.5">
+      {(a.disc.modalidade === "PRE" || a.aula.dia) && <div className="mt-2 grid grid-cols-6 gap-1.5">
         {c.dias.map((d) => { const aqui = c.atual && a.aula.dia === d.n; return (
           <button key={d.n} type="button" disabled={d.estado !== "livre" || aqui} title={d.motivo} aria-label={`${c.prof.nome}, ${aqui ? `${nomeDia(d.n)}: dia atual` : d.motivo}`} onClick={() => atribuir(c.prof.id, d.n)}
             className={`min-h-11 rounded-lg border font-semibold ${aqui ? "border-noite bg-noite text-na-noite" : ESTILO[d.estado]}`}>{DIAS[d.n - 1].curto}</button>); })}
-      </div>
+      </div>}
       <button type="button" className="elo mt-1 min-h-10" onClick={() => (c.atual ? atribuir(null, a.aula.dia) : atribuir(c.prof.id, a.aula.dia))}>
-        {c.atual ? "Retirar professor" : a.aula.dia ? `Atribuir e manter ${nomeDia(a.aula.dia)}` : "Atribuir sem definir o dia"}</button>
+        {c.atual ? "Retirar professor" : a.aula.dia ? `Atribuir e manter ${nomeDia(a.aula.dia)}` : a.disc.modalidade === "PRE" ? "Atribuir sem definir o dia" : "Atribuir"}</button>
     </li>
   );
 }
