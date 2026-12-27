@@ -1,3 +1,4 @@
+import { Autoria } from "./Rodape";
 import { useEffect, useState, type ReactNode } from "react";
 import { DOMINIO } from "../firebase";
 import { Marca } from "../ui/pecas";
@@ -35,7 +36,7 @@ export function Entrada({ dentro }: { dentro: () => void }) {
         <p className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight"><Marca />CoordenaHub</p>
         <div><div aria-hidden className="mb-9 hidden max-w-[420px] grid-flow-col grid-cols-6 grid-rows-4 gap-2 lg:grid">{CASAS.map((c, i) => <span key={i} className={`h-11 rounded-md ${c === "0" ? "bg-white/10" : i % 5 === 1 ? "bg-white" : "bg-manha"}`} />)}</div>
           <h1 className="max-w-[17ch] text-4xl leading-[1.08] font-bold md:text-5xl">Distribuição da carga horária docente</h1><p className="mt-4 max-w-[46ch] text-lg">Planejamento acadêmico dos cursos de computação da Fametro.</p></div>
-        <p className="opacity-85">dev responsável: <strong className="font-semibold">Alexsand Farias</strong></p>
+        <p className="opacity-85"><Autoria /></p>
       </div>
       <main className="grid place-items-center px-6 py-10 md:px-12"><div className="w-full max-w-[420px]">{e.estado !== "dentro" && corpo[e.estado]}</div></main>
     </div>

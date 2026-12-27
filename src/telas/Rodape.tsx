@@ -1,8 +1,8 @@
-import { useLoja } from "../loja";
+import { useState } from "react";
 import { NUVEM, SERVIDOR } from "../servidor";
+import { Novidades } from "./Novidades";
 declare const __VERSAO__: string;
 
-const REPOSITORIO = "https://github.com/alexsandfarias-dev/coordenahub";
 export const DUVIDAS: [string, string][] = [
   ["Por onde eu começo?", "Pela etapa em destaque no Painel. Ao concluir uma, a próxima fica em destaque."],
   ["Gerar a distribuição muda o que eu já fiz?", "Não. O sistema só completa aulas vazias e mostra uma prévia antes de gravar. Se não gostar, use Desfazer ou Ctrl+Z."],
@@ -30,13 +30,16 @@ export function Duvidas({ lista = DUVIDAS, abertas = false }: { lista?: typeof D
 /** Gira quando o <details className="group"> em volta abre. */
 export const Seta = () => <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-suave transition-transform group-open:rotate-180 motion-reduce:transition-none" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg>;
 
+/** Autoria, no formato usado nos sistemas do professor. */
+export const Autoria = () => <>© 2026 CoordenaHub · Prof. Alexsander Farias</>;
+
 export function Rodape({ abrirArquivos }: { abrirArquivos: () => void }) {
-  const { dados } = useLoja();
+  const [novidades, setNovidades] = useState(false);
   return (
-    <footer className="mt-6 border-t border-linha bg-fundo print:hidden"><div className="pagina"><div className="flex flex-wrap items-start justify-between gap-x-14 gap-y-5">
-      <div><p className="font-bold">CoordenaHub</p><p className="mt-1 max-w-[46ch] text-suave">Distribuição de aulas dos cursos de computação da Fametro, semestre {dados.semestre}. {SERVIDOR ? `Dados ${NUVEM ? "na nuvem" : "no servidor"}, com acesso por login.` : "Seus dados ficam só neste navegador."}</p></div>
-      <nav aria-label="Rodapé" className="flex flex-wrap gap-x-7"><a className="elo flex min-h-11 items-center" href="#como-usar">Como usar o sistema</a><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button>
-        <a className="elo flex min-h-11 items-center" href={`${REPOSITORIO}/blob/main/CHANGELOG.md`} target="_blank" rel="noreferrer">Novidades da versão {__VERSAO__}</a></nav>
-      </div><p className="mt-6 border-t border-linha pt-5 text-suave">dev responsável: <strong className="font-semibold text-tinta">Alexsand Farias</strong></p></div></footer>
+    <footer className="mt-6 border-t border-linha bg-fundo text-[15px] print:hidden"><div className="mx-auto flex w-full max-w-[1420px] flex-col-reverse items-center gap-x-10 px-4 py-3 md:px-6 lg:flex-row lg:justify-between">
+      <p className="py-2 text-center text-suave"><Autoria /></p>
+      <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-6"><a className="elo flex min-h-11 items-center" href="#como-usar">Como usar</a><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button>
+        <button type="button" className="elo min-h-11" onClick={() => setNovidades(true)}>Novidades da versão {__VERSAO__}</button></nav>
+      </div>{novidades && <Novidades fechar={() => setNovidades(false)} />}</footer>
   );
 }

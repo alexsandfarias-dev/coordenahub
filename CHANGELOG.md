@@ -1,5 +1,10 @@
 # Versões
 
+## 0.27.0 (26/12/2026)
+
+- Novidades abre dentro do sistema, em uma janela simples, com atalho para cada tela.
+- Rodapé em uma linha, com a autoria: © 2026 CoordenaHub · Prof. Alexsander Farias.
+
 ## 0.26.0 (26/12/2026)
 
 - Tutorial novo: percorre as telas na ordem do trabalho e ilumina o lugar certo em cada uma, com uma demonstração animada por passo. Não altera nenhum dado.

@@ -84,4 +84,4 @@ Mais detalhes em [Desenvolvimento](docs/DESENVOLVIMENTO.md), [Firebase](docs/FIR
 
 ---
 
-<p align="center">dev responsável: <strong>Alexsand Farias</strong></p>
+<p align="center">© 2026 CoordenaHub · Prof. Alexsander Farias</p>
