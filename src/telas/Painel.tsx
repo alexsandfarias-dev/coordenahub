@@ -66,13 +66,14 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const nTurmas = new Set(minhas.map((a) => a.turma.id)).size, nDisc = new Set(minhas.map((a) => chave(a.disc.nome))).size;
   const resumo = [`Semestre ${dados.semestre}`, conta(nTurmas, "turma", "turmas"), conta(total, "aula", "aulas"), conta(nDisc, "disciplina", "disciplinas"), conta(dados.professores.length, "professor", "professores"), ...(meus.filtra ? ["meus cursos"] : [])];
   const acima = dados.professores.filter((p) => an.cargas.get(p.id)!.alerta).length, faltam = total - feitas;
-  /** O que pede decisão, na ordem em que atrapalha. */
+  /** O que pede decisão, na ordem em que atrapalha. Sem pendência, o link leva à tela sem filtro. */
   const decisoes = [
-    { n: faltam, um: "aula sem professor", varios: "aulas sem professor", zero: "Todas as aulas têm professor", ir: () => abrirRelatorio("disciplina", { situacao: "sem" }) },
-    { n: conflitos.length, um: "conflito de horário ou carga", varios: "conflitos de horário ou carga", zero: "Nenhum conflito", erro: true, ir: () => document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) },
-    { n: acima, um: "professor acima do limite", varios: "professores acima do limite", zero: "Ninguém acima do limite", erro: true, ir: verProfessores("acima") },
-    { n: semDias, um: "professor sem dias informados", varios: "professores sem dias informados", zero: "Todos informaram os dias", ir: verProfessores("disponibilidade") },
+    { n: faltam, um: "aula sem professor", varios: "aulas sem professor", acao: "Ver aulas", ir: () => abrirRelatorio("disciplina", faltam ? { situacao: "sem" } : {}) },
+    { n: conflitos.length, um: "conflito de horário ou carga", varios: "conflitos de horário ou carga", zero: "conflitos de horário", acao: "Ver conflitos", ir: () => (conflitos.length ? document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) : irPara({})) },
+    { n: acima, um: "professor acima do limite", varios: "professores acima do limite", acao: "Ver cargas", ir: verProfessores(acima ? "acima" : "") },
+    { n: semDias, um: "professor sem dias informados", varios: "professores sem dias informados", acao: "Preencher dias", ir: verProfessores(semDias ? "disponibilidade" : "") },
   ];
+  const verSalas = () => { filtrar({ ver: "salas" }); location.hash = "distribuicao"; };
   const correio = useCorreio(), envios = situacoes(dados, correio.convites, correio.respostas), enviados = envios.filter((x) => x.convite).length, responderam = envios.filter((x) => x.resposta).length, aEnviar = envios.filter((x) => x.situacao === "enviar").length;
   const formulario = NUVEM && edita && dados.professores.length > 0;
   const abrirEnvios = () => { verEnvios(true); location.hash = "professores"; };
@@ -104,10 +105,8 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
                 extra={atual === "cadastro" && !erradas.length && !semProfessores && restam ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button> : null} />
             : total > 0 && provisoria ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-semibold">Distribuição provisória</h2><p className="mt-1 max-w-[62ch] text-suave">Todas as aulas têm professor, mas {provisoria === 1 ? "1 professor com aula ainda não informou os dias" : `${provisoria} professores com aula ainda não informaram os dias`} em que pode{provisoria === 1 ? "" : "m"} lecionar. Os horários ainda podem mudar.</p></div><div className="flex flex-wrap items-center gap-x-5 gap-y-2"><button type="button" className={LINK} onClick={() => abrirRelatorio("resumo")}>Ver indicadores</button><button type="button" className={FORTE} onClick={formulario ? abrirEnvios : verProfessores("disponibilidade")}>{formulario ? (enviados ? "Acompanhar respostas" : "Enviar formulário") : "Marcar os dias"}</button></div></div>
             : total > 0 ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-semibold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor, nos dias que cada um informou, e não há conflito.</p></div><button type="button" className={FORTE} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></div> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</section>
-      <section aria-label="O que pede decisão"><ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{decisoes.map((x) => (
-        <li key={x.um}>{x.n ? <button type="button" onClick={x.ir} className={`folha flex h-full w-full flex-col items-start !p-4 text-left hover:border-principal md:!p-5 ${x.erro ? "border-erro" : ""}`}><strong className={`block text-4xl leading-none font-semibold ${x.erro ? "text-erro" : ""}`}>{x.n}</strong><span className="mt-2 block leading-snug">{x.n === 1 ? x.um : x.varios}</span></button>
-          : <div className="folha h-full !p-4 md:!p-5"><svg viewBox="0 0 24 24" className="my-1.5 size-6 text-certo" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span className="mt-2 block leading-snug text-suave">{x.zero}</span></div>}</li>))}</ul>
-</section>
+      <section aria-label="O que pede decisão"><ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{decisoes.map((x) => <Indicador key={x.acao} n={x.n} rotulo={x.n === 1 ? x.um : (!x.n && x.zero) || x.varios} acao={x.acao} ir={x.ir} />)}</ul>
+        {!dados.salas.length && <p className="mt-3 rounded-lg bg-principal-claro px-4 py-2 text-sm">Nenhuma sala cadastrada · <button type="button" className="elo min-h-8" onClick={verSalas}>Cadastrar salas</button></p>}</section>
         {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6 border-erro"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><h2 className="text-2xl font-semibold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>{edita && <button type="button" data-guia="resolver" className="botao botao-forte" onClick={() => setResolvendo(true)}>Resolver automaticamente</button>}</div>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
@@ -154,6 +153,14 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
 }
 const FORTE = "botao botao-forte";
 const LINK = "elo min-h-11 text-left font-medium";
+/** Número, o que ele conta, se pede ação e o caminho para ela. Todos no mesmo formato. */
+function Indicador({ n, rotulo, acao, ir }: { n: number; rotulo: string; acao: string; ir: () => void }) {
+  return (
+    <li className="folha flex flex-col items-start"><strong className="text-4xl font-semibold">{n}</strong><span className="mt-1 text-sm">{rotulo}</span>
+      <span className={`mt-2 rounded-md px-2 text-sm font-medium ${n ? "bg-aviso text-na-aviso" : "bg-certo-claro text-certo"}`}>{n ? "Pendente" : "Tudo certo"}</span>
+      <div className="mt-auto pt-2"><button type="button" className="elo min-h-8 text-sm" onClick={ir}>{acao}</button></div></li>
+  );
+}
 /** Uma barra por curso: quantas aulas já têm professor. */
 function Progresso({ aulas, cursos }: { aulas: AulaCheia[]; cursos: Curso[] }) {
   return <ul aria-label="Aulas com professor por curso" className="grid grid-cols-2 gap-x-8 gap-y-4">{cursos.map((c) => {

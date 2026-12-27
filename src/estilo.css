@@ -9,7 +9,7 @@
   --tinta: #1f2a44; --suave: #5b6478; --icone: #6b7385; --menu: #3e465a;
   --principal: #3b4fa0; --principal-hover: #33458c; --na-principal: #ffffff; --principal-claro: #eef1fa; --na-principal-claro: #3b4fa0;
   --aviso: #fff4d6; --na-aviso: #7a5600;
-  --certo: #1e7a4c; --atencao: #b45309; --erro: #b42318; --erro-claro: #fdecea; --foco: #3b4fa0;
+  --certo-claro: #e7f5ee; --certo: #1e7a4c; --atencao: #b45309; --erro: #b42318; --erro-claro: #fdecea; --foco: #3b4fa0;
 }
 .escuro {
   color-scheme: dark;
@@ -17,7 +17,7 @@
   --tinta: #e4e7f0; --suave: #a3abc2; --icone: #8a93ad; --menu: #c3c9da;
   --principal: #8ea2f0; --principal-hover: #a3b4f4; --na-principal: #10152a; --principal-claro: #2a3358; --na-principal-claro: #c9d3ff;
   --aviso: #3a3220; --na-aviso: #f2d58a;
-  --certo: #6ed3a4; --atencao: #f0b072; --erro: #ff9c93; --erro-claro: #3b2633; --foco: #8ea2f0;
+  --certo-claro: #1d3530; --certo: #6ed3a4; --atencao: #f0b072; --erro: #ff9c93; --erro-claro: #3b2633; --foco: #8ea2f0;
 }
 @theme inline {
   /* Escala de texto. Pesos: 400 no texto, 500 em botões, abas e item ativo, 600 só em títulos e números. */
@@ -51,6 +51,7 @@
   --color-aviso: var(--aviso);
   --color-na-aviso: var(--na-aviso);
   --color-certo: var(--certo);
+  --color-certo-claro: var(--certo-claro);
   --color-atencao: var(--atencao);
   --color-erro: var(--erro);
   --color-erro-claro: var(--erro-claro);
