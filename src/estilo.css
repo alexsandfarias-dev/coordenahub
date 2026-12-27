@@ -13,9 +13,11 @@
 }
 .escuro {
   color-scheme: dark;
-  --pagina: #0d0f17; --fundo: #161926; --plano: #20243a; --tinta: #edeffa; --suave: #a4aac4; --linha: #31364a; --cartao: #252a3b;
-  --manha: #f0bd2f; --na-manha: #231900; --noite: #3b4aa0; --na-noite: #ffffff;
-  --erro: #ff9288; --erro-claro: #43211f; --certo: #6ed3a4; --foco: #93a5ff;
+  --pagina: #161b2c; --fundo: #1e2438; --cartao: #1e2438; --plano: #242b42; --linha: #2b3350; --linha-forte: #3a4362; --borda-botao: #3a4362;
+  --tinta: #e4e7f0; --suave: #a3abc2; --icone: #8a93ad; --menu: #c3c9da;
+  --principal: #8ea2f0; --principal-hover: #a3b4f4; --na-principal: #10152a; --principal-claro: #2a3358; --na-principal-claro: #c9d3ff;
+  --aviso: #3a3220; --na-aviso: #f2d58a;
+  --certo: #6ed3a4; --atencao: #f0b072; --erro: #ff9c93; --erro-claro: #3b2633; --foco: #8ea2f0;
 }
 @theme inline {
   /* Escala de texto. Pesos: 400 no texto, 500 em botões, abas e item ativo, 600 só em títulos e números. */
@@ -70,7 +72,7 @@
   .campo { @apply min-h-11 w-full rounded-lg border border-linha bg-cartao px-3 text-lg md:text-base; }
   .rotulo { @apply mb-1 block font-medium; }
   .cor { border-color: oklch(0.8 0.09 var(--tom)); background: oklch(0.93 0.055 var(--tom)); }
-  .escuro .cor { border-color: oklch(0.52 0.09 var(--tom)); background: oklch(0.36 0.07 var(--tom)); }
+  .escuro .cor { border-color: oklch(0.45 0.055 var(--tom)); background: oklch(0.32 0.04 var(--tom)); }
   .elo { @apply font-medium text-principal underline-offset-4 hover:underline focus-visible:underline; }
 }
 /* Quanto falta para o destaque passar à próxima etapa. */
