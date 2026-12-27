@@ -1,5 +1,5 @@
 /** Regras da distribuição. Funções puras: não conhecem tela nem armazenamento. */
-import { DIAS, nomeDia, type Aula, type Casa, type Dados, type Disciplina, type Modalidade, type Professor, type Sala, type Turma, type Turno } from "./tipos";
+import { DIAS, noDia, type Aula, type Casa, type Dados, type Disciplina, type Modalidade, type Professor, type Sala, type Turma, type Turno } from "./tipos";
 
 export const SEMANAS = 22;
 /** 66 h em 22 semanas = 3 h. Arredonda para meia hora. */
@@ -79,18 +79,18 @@ export function analisar(d: Dados): Analise {
 
   for (const grupo of agrupar(aulas, (a) => (a.aula.dia ? `${a.turma.id}/${a.aula.dia}` : null)).values()) {
     if (grupo.length < 2) continue;
-    for (const a of grupo) a.alertas.push(`A turma também tem ${grupo.find((x) => x !== a)!.disc.nome} na ${nomeDia(a.aula.dia!)}.`);
-    conflitos.push({ texto: `${grupo[0].codigo} tem ${grupo.length} disciplinas na ${nomeDia(grupo[0].aula.dia!)}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
+    for (const a of grupo) a.alertas.push(`A turma também tem ${grupo.find((x) => x !== a)!.disc.nome} ${noDia(a.aula.dia!)}.`);
+    conflitos.push({ texto: `${grupo[0].codigo} tem ${grupo.length} disciplinas ${noDia(grupo[0].aula.dia!)}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
   for (const grupo of agrupar(aulas, (a) => (a.prof && a.aula.dia && !a.junto ? `${a.prof.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
     if (grupo.length < 2) continue;
-    for (const a of grupo) a.alertas.push(`${a.prof!.nome} também está com ${grupo.find((x) => x !== a)!.codigo} na ${nomeDia(a.aula.dia!)}.`);
-    conflitos.push({ texto: `${grupo[0].prof!.nome} está em ${grupo.length} turmas na ${nomeDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
+    for (const a of grupo) a.alertas.push(`${a.prof!.nome} também está com ${grupo.find((x) => x !== a)!.codigo} ${noDia(a.aula.dia!)}.`);
+    conflitos.push({ texto: `${grupo[0].prof!.nome} está em ${grupo.length} turmas ${noDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
   for (const grupo of agrupar(aulas, (a) => (a.sala && a.aula.dia && !a.junto ? `${a.sala.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
     if (new Set(grupo.map((a) => a.turma.id)).size < 2) continue; // duas da mesma turma no dia já é outro aviso
-    for (const a of grupo) a.alertas.push(`${nomeSala(a.sala!)} também está com ${grupo.find((x) => x.turma.id !== a.turma.id)!.codigo} na ${nomeDia(a.aula.dia!)}.`);
-    conflitos.push({ texto: `${nomeSala(grupo[0].sala!)} tem ${new Set(grupo.map((a) => a.turma.id)).size} turmas na ${nomeDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
+    for (const a of grupo) a.alertas.push(`${nomeSala(a.sala!)} também está com ${grupo.find((x) => x.turma.id !== a.turma.id)!.codigo} ${noDia(a.aula.dia!)}.`);
+    conflitos.push({ texto: `${nomeSala(grupo[0].sala!)} tem ${new Set(grupo.map((a) => a.turma.id)).size} turmas ${noDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
   const cargas = new Map<string, Carga>(d.professores.map((p) => [p.id, { horas: 0, porTurno: { M: 0, N: 0 }, aulas: [], alerta: null }]));
   for (const a of aulas) {
@@ -99,7 +99,7 @@ export function analisar(d: Dados): Analise {
     if (d.contam.includes(a.disc.modalidade)) { c.horas += a.horas; c.porTurno[a.turma.turno] += a.horas; }
     c.aulas.push(a);
     if (a.aula.dia && a.prof.disponibilidade.length && !a.prof.disponibilidade.includes(`${a.turma.turno}${a.aula.dia}`)) {
-      const texto = `${a.prof.nome} não pode na ${nomeDia(a.aula.dia)} ${a.turma.turno === "M" ? "de manhã" : "à noite"}.`;
+      const texto = `${a.prof.nome} não pode ${noDia(a.aula.dia)} ${a.turma.turno === "M" ? "de manhã" : "à noite"}.`;
       a.alertas.push(texto);
       conflitos.push({ texto, aula: a, profId: null, cursos: [a.turma.cursoId] });
     }
@@ -107,7 +107,7 @@ export function analisar(d: Dados): Analise {
   for (const p of d.professores) {
     const c = cargas.get(p.id)!, dias = agrupar(c.aulas, (a) => (a.aula.dia ? String(a.aula.dia) : null));
     if (p.umTurno) for (const [dia, l] of dias) if (new Set(l.map((a) => a.turma.turno)).size > 1) {
-      const texto = `${p.nome} não dá aula de manhã e à noite no mesmo dia, e tem as duas na ${nomeDia(Number(dia))}.`;
+      const texto = `${p.nome} não dá aula de manhã e à noite no mesmo dia, e tem as duas ${noDia(Number(dia))}.`;
       for (const a of l) a.alertas.push(texto);
       conflitos.push({ texto, aula: l[0], profId: null, cursos: cursosDe(l) });
     }
@@ -163,8 +163,10 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
       Number(b.dias.some((x) => x.estado === "livre")) - Number(a.dias.some((x) => x.estado === "livre")) || a.horas - b.horas || a.prof.nome.localeCompare(b.prof.nome));
 }
 
+/** Sábado só entra por escolha: o sistema não o usa para quem não o marcou. */
+const primeiroLivre = (c: Candidato) => c.dias.find((d) => d.estado === "livre" && (d.n < 6 || c.prof.disponibilidade.length))?.n;
 /** O dia em que o candidato assume a aula: o que ela já tem ou o primeiro livre. Nulo se ela não ocupa um dia; indefinido se ele não pode. */
-export const diaPara = (a: AulaCheia, c: Candidato): number | null | undefined => (a.aula.dia ? (c.dias[a.aula.dia - 1].estado === "livre" ? a.aula.dia : undefined) : a.disc.modalidade === "PRE" ? c.dias.find((d) => d.estado === "livre")?.n : null);
+export const diaPara = (a: AulaCheia, c: Candidato): number | null | undefined => (a.aula.dia ? (c.dias[a.aula.dia - 1].estado === "livre" ? a.aula.dia : undefined) : a.disc.modalidade === "PRE" ? primeiroLivre(c) : null);
 
 export interface Proposta { aulaId: string; professorId: string; dia: number | null; parecida: string }
 export interface Plano { dados: Dados; feitas: number; propostas: Proposta[]; semNinguem: number }
@@ -182,7 +184,7 @@ export function planejar(d: Dados, escopo: (a: AulaCheia) => boolean): Plano {
   /** Dia em que o candidato pode assumir a aula; undefined se não há. */
   const diaPara = (a: AulaCheia, c: Candidato, fixo: number | null): number | null | undefined => {
     if (fixo) return c.dias[fixo - 1].estado === "livre" ? fixo : undefined;
-    return a.disc.modalidade === "PRE" ? c.dias.find((x) => x.estado === "livre")?.n : null;
+    return a.disc.modalidade === "PRE" ? primeiroLivre(c) : null;
   };
   const por = (id: string, professorId: string, dia: number | null) => { atual = { ...atual, aulas: atual.aulas.map((x) => (x.id === id ? { ...x, professorId, dia } : x)) }; };
   const tentar = (id: string, serve: (c: Candidato) => boolean) => {

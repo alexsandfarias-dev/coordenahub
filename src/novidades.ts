@@ -1,6 +1,9 @@
 /** O que mudou para quem usa, em poucas linhas. O registro completo está no CHANGELOG.md. Quem só consulta não vê as que são de edição. */
 export interface Novidade { titulo: string; texto: string; /** Tela onde ela está. */ tela?: string; edita?: boolean }
 export const NOVIDADES: { versao: string; itens: Novidade[] }[] = [
+  { versao: "0.32.0", itens: [
+    { titulo: "Conflitos resolvidos de uma vez", texto: "O botão Resolver automaticamente, no Painel, mostra a solução de cada conflito e aplica todas com um clique.", tela: "painel", edita: true },
+  ] },
   { versao: "0.31.0", itens: [
     { titulo: "Todos os dias com um toque", texto: "O botão Todos marca a semana inteira de um professor. Também dá para preencher de uma vez quem está sem dias.", tela: "professores", edita: true },
   ] },

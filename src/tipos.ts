@@ -54,4 +54,6 @@ export const MODALIDADES: Record<Modalidade, string> = { PRE: "Presencial", EAD:
 export const CONTAVEIS: Modalidade[] = ["PRE", "EXT", "EST", "TCC"];
 export const nomeMatriz = (m: string) => (m ? `Matriz ${m}` : "Matriz atual");
 export const nomeDia = (n: number) => DIAS[n - 1].nome;
+/** "na segunda", "no sábado". */
+export const noDia = (n: number) => `${n === 6 ? "no" : "na"} ${nomeDia(n)}`;
 export const novoId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

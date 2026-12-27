@@ -11,6 +11,7 @@ import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra, Pergunta } from "../ui/pecas";
 import { Completar } from "./Completar";
+import { ResolverConflitos } from "./ResolverConflitos";
 import { Etapas } from "./Etapas";
 import { Atividade } from "./Atividade";
 import { Equilibrio } from "./Equilibrio";
@@ -87,6 +88,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
     ...(semDias && !formulario ? [{ titulo: `${conta(semDias, "professor", "professores")} sem dias informados`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
   ];
 
+  const [resolvendo, setResolvendo] = useState(false);
   const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
   if (!an.aulas.length) return (
     <div className="pagina"><h1 className="text-3xl font-bold">Nada para distribuir ainda</h1>
@@ -110,7 +112,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
         <li key={x.um}>{x.n ? <button type="button" onClick={x.ir} className={`folha flex h-full w-full flex-col items-start !p-4 text-left hover:border-tinta md:!p-5 ${x.erro ? "border-erro" : ""}`}><strong className={`block text-4xl leading-none font-bold ${x.erro ? "text-erro" : ""}`}>{x.n}</strong><span className="mt-2 block leading-snug">{x.n === 1 ? x.um : x.varios}</span></button>
           : <div className="folha h-full !p-4 md:!p-5"><strong aria-hidden className="block text-3xl leading-9 text-certo">✓</strong><span className="mt-2 block leading-snug text-suave">{x.zero}</span></div>}</li>))}</ul>
         <ul aria-label="Totais" className="mt-3 flex flex-wrap gap-x-7 px-1">{numeros.map((x) => <li key={x.nome}><button type="button" onClick={x.ir} className="min-h-11 text-suave hover:underline"><strong className="font-semibold text-tinta">{x.n}</strong> {x.nome}</button></li>)}</ul></section>
-        {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6 border-erro"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>
+        {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6 border-erro"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><h2 className="text-2xl font-bold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>{edita && <button type="button" data-guia="resolver" className="botao botao-forte" onClick={() => setResolvendo(true)}>Resolver automaticamente</button>}</div>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
       <div className={`grid items-start gap-4 ${formulario || SERVIDOR ? "xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]" : ""}`}>
@@ -142,6 +144,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
             <li key={p.titulo} className="flex items-center justify-between gap-4 py-3"><div><strong className="font-semibold">{p.titulo}</strong><p className="text-suave">{p.porque}</p></div><button type="button" className="botao shrink-0" onClick={p.ir}>{p.acao}</button></li>))}</ul></section>}
       </div>
       </div>
+      {resolvendo && <ResolverConflitos escopo={(a) => meus.tem(a.turma.cursoId)} nosCursos={(c) => c.cursos.some(meus.tem)} fechar={() => setResolvendo(false)} />}
       {completando && <Completar lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
       {porDisciplina && <PorDisciplina serve={(a) => meus.tem(a.turma.cursoId)} fechar={() => setPorDisciplina(false)} />}
       {corrigindo && (() => { const depois = atualizarGrades(dados), ficam = new Set(depois.aulas.map((a) => a.id)), perde = an.aulas.filter((a) => a.prof && !ficam.has(a.aula.id)).length;

@@ -1,5 +1,11 @@
 # Versões
 
+## 0.32.0 (27/12/2026)
+
+- Painel: Resolver automaticamente mostra a solução de cada conflito e aplica todas de uma vez. Troca primeiro o dia e só depois o professor, sempre por quem já leciona a disciplina. O que não tem solução fica listado.
+- A distribuição e as sugestões não usam mais o sábado para professor que não o marcou.
+- Correção: os avisos diziam "na sábado".
+
 ## 0.31.0 (27/12/2026)
 
 - Professores: o botão Todos marca de segunda a sexta, de manhã e à noite, com um toque; se já estiver tudo marcado, vira Limpar. Um atalho preenche de uma vez quem está sem dias, sem mexer em quem já informou.
