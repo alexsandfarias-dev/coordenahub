@@ -94,7 +94,7 @@
   /* Abas e controles segmentados. */
   .abas { @apply flex flex-wrap gap-1; }
   .aba { @apply inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap hover:bg-plano; }
-  .aba[aria-pressed="true"] { @apply bg-principal-claro text-na-principal-claro; }
+  .aba[aria-pressed="true"] { @apply bg-principal-claro text-na-principal-claro ring-1 ring-principal/45 ring-inset; }
   /* Listas e tabelas: linha de 44, divisória fina, texto 14. */
   .lista > li { @apply min-h-11 text-sm; }
   .tabela { @apply text-sm; }

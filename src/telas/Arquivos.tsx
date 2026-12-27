@@ -35,7 +35,7 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
   ];
   return (
     <Gaveta titulo="Arquivos" fechar={fechar}>
-      <p className="mb-4">{SERVIDOR ? `Os dados ficam ${NUVEM ? "na nuvem" : "no servidor"} e são os mesmos para todos os coordenadores.` : "Os dados ficam só neste navegador. Para levar a outro computador ou enviar a um colega, use o backup."}</p>
+      <p className="text-sm mb-4">{SERVIDOR ? `Os dados ficam ${NUVEM ? "na nuvem" : "no servidor"} e são os mesmos para todos os coordenadores.` : "Os dados ficam só neste navegador. Para levar a outro computador ou enviar a um colega, use o backup."}</p>
       <Backup restaura={!SERVIDOR || !!pessoa?.edita} fechar={fechar} />
       <h3 className="titulo-cartao mb-2">Planilhas</h3>
       {erro && <p role="alert" className="mb-4 rounded-lg bg-erro-claro px-4 py-3 whitespace-pre-line text-erro">{erro}</p>}
