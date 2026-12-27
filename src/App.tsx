@@ -98,7 +98,7 @@ export function App() {
       {!!espera && <p role="alert" className="bg-manha px-4 py-3 text-center font-semibold text-na-manha">Sem conexão com o servidor. {espera === 1 ? "1 alteração será enviada" : `${espera} alterações serão enviadas`} quando ela voltar; não feche a página.</p>}
       <main className="flex-1">{tela === "painel" ? <Painel verHistorico={() => setConta(true)} /> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : tela === "como-usar" ? <ComoUsar abrirArquivos={() => setArquivos(true)} verGuia={verGuia} /> : <Cursos />}</main>
       <Rodape abrirArquivos={() => setArquivos(true)} />
-      {guia && <Guia fechar={() => setGuia(false)} />}
+      {guia && <Guia edita={!pessoa || pessoa.edita} fechar={() => setGuia(false)} />}
       {destaque && <Guia um={destaque} fechar={() => pedirAjuda(null)} />}
       {buscando && <Busca abrirProfessor={setProf} fechar={() => setBuscando(false)} />}
       {prof && <FichaProfessor key={prof} id={prof} fechar={() => setProf(null)} />}

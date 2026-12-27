@@ -1,57 +1,92 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { SERVIDOR } from "../servidor";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { NUVEM } from "../servidor";
+import { filtrar } from "./filtro";
+import { CenaAjuda, CenaArraste, CenaBackup, CenaEtapas, CenaFormulario, CenaMosaico, CenaRelatorio, CenaTroca } from "./cenas";
 
 const CHAVE = "coordenahub:guia";
 export const guiaVisto = () => { try { return !!localStorage.getItem(CHAVE); } catch { return true; } };
 const marcar = () => { try { localStorage.setItem(CHAVE, "visto"); } catch { /* aparece de novo na próxima visita */ } };
 
-/** `onde` é o data-guia do elemento que fica iluminado. */
-const PASSOS = [
-  { onde: "passos", titulo: "Siga a etapa em destaque", texto: "Este quadro diz o que fazer agora. Ao concluir uma etapa, a próxima fica em destaque." },
-  { onde: "professores", titulo: "Diga quando cada um pode", texto: "Em Professores ficam as disciplinas, o limite de horas, os dias livres e as regras de cada um." },
-  { onde: "cursos", titulo: "Acompanhe cada curso", texto: "A barra mostra quantas aulas já têm professor. Abra o curso para ver as turmas." },
-  { onde: "distribuicao", titulo: "Ajuste no quadro", texto: "Em Distribuição, veja por turma, professor ou sala. Clique na aula para trocar o professor." },
-  { onde: "relatorios", titulo: "Confira e imprima", texto: "Em Relatórios, escolha o que quer imprimir: o mapa de turmas, os horários dos professores ou uma lista para conferir." },
-  { onde: "arquivos", titulo: SERVIDOR ? "Traga suas planilhas" : "Guarde um backup", texto: SERVIDOR ? "Em Arquivos você importa professores e disciplinas do Excel e baixa cópias." : "Os dados ficam só neste navegador. Baixe o backup em Arquivos sempre que avançar. Lá também se importa do Excel." },
+interface Passo { tela: string; /** Nomes de data-guia, do preferido ao alternativo. */ onde: string[]; titulo: string; texto: string; cena: ReactNode; quem?: "edita" | "consulta"; antes?: () => void }
+const turmas = () => filtrar({ ver: "turmas" });
+/** Na ordem em que o trabalho acontece. Nenhum passo altera os dados. */
+const PASSOS: Passo[] = [
+  { tela: "painel", onde: ["etapa-atual", "passos"], quem: "edita", cena: <CenaEtapas />, titulo: "Comece pela etapa em destaque", texto: "O Painel mostra em que ponto está o planejamento. Ao concluir uma etapa, a seguinte recebe o destaque." },
+  { tela: "painel", onde: ["passos"], quem: "consulta", cena: <CenaMosaico />, titulo: "Acompanhe pelo Painel", texto: "Seu acesso é de consulta: você vê tudo o que os coordenadores definem, sem risco de alterar." },
+  { tela: "professores", onde: ["formulario", "novo-professor"], quem: "edita", cena: <CenaFormulario />, titulo: "Pergunte os dias aos professores", texto: NUVEM ? "Cada professor recebe um link, marca os dias em que pode lecionar e envia. A resposta entra no cadastro sozinha." : "Na ficha de cada professor, marque os dias em que ele pode lecionar e as disciplinas que assume." },
+  { tela: "painel", onde: ["acao-etapa"], quem: "edita", cena: <CenaMosaico />, titulo: "Deixe o sistema fazer a primeira versão", texto: "Este botão leva sempre à etapa atual. Na distribuição inicial, ele mostra uma prévia: nada é gravado antes de você confirmar." },
+  { tela: "distribuicao", onde: ["aula", "ver-por"], quem: "edita", antes: turmas, cena: <CenaTroca />, titulo: "Clique na aula para trocar o professor", texto: "O sistema sugere quem já leciona a disciplina e está livre. Ao escolher um dia, os dois ficam definidos." },
+  { tela: "distribuicao", onde: ["aula", "ver-por"], quem: "edita", antes: turmas, cena: <CenaArraste />, titulo: "Vermelho indica conflito", texto: "Arraste a aula para outro dia e o conflito se resolve. No celular, toque na aula e troque o dia." },
+  { tela: "distribuicao", onde: ["ver-por"], quem: "consulta", antes: turmas, cena: <CenaMosaico />, titulo: "Veja o quadro da semana", texto: "Escolha o curso e o turno e consulte por turma, por professor ou por sala." },
+  { tela: "relatorios", onde: ["mapa"], cena: <CenaRelatorio />, titulo: "Imprima ou envie o resultado", texto: "O mapa de turmas e os horários saem prontos para imprimir, em PDF ou Excel, ou para enviar pelo WhatsApp." },
+  { tela: "painel", onde: ["arquivos", "menu"], quem: "edita", cena: <CenaBackup />, titulo: "Guarde uma cópia sua", texto: "Em Arquivos, baixe o backup para o seu computador. Se algo der errado, é por ali que se restaura." },
+  { tela: "como-usar", onde: ["procurar"], cena: <CenaAjuda />, titulo: "Procure quando tiver dúvida", texto: "Escreva o que quer fazer e clique em Mostrar na tela. O sistema abre o lugar certo e indica onde clicar." },
 ];
 const achar = (onde: string) => [...document.querySelectorAll<HTMLElement>(`[data-guia="${onde}"]`)].find((e) => e.getClientRects().length > 0);
 
-/** Mostra o sistema em poucos passos, iluminando cada parte da tela. Com `um`, ilumina só aquele lugar. */
-export function Guia({ um, fechar }: { um?: { onde: string; titulo: string; texto: string }; fechar: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null), cartao = useRef<HTMLDivElement>(null);
-  const [passos] = useState(() => um ? [um] : PASSOS.filter((p) => achar(p.onde)));
-  const [i, setI] = useState(0);
-  const [luz, setLuz] = useState<{ x: number; y: number; l: number; a: number; cx: number; cy: number } | null>(null);
-  const sair = () => { if (um) return fechar(); marcar(); fechar(); scrollTo(0, 0); };
+const NOMES: Record<string, string> = { painel: "Painel", professores: "Professores", distribuicao: "Distribuição", relatorios: "Relatórios", "como-usar": "Como usar" };
+
+/** Percorre as telas na ordem do trabalho, iluminando cada parte. Com `um`, ilumina só aquele lugar. */
+export function Guia({ um, edita = true, fechar }: { um?: { onde: string; titulo: string; texto: string }; edita?: boolean; fechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), cartao = useRef<HTMLDivElement>(null), titulo = useRef<HTMLHeadingElement>(null);
+  const [passos] = useState<(Partial<Passo> & { onde: string[]; titulo: string; texto: string })[]>(() => um ? [{ ...um, onde: [um.onde] }] : PASSOS.filter((p) => !p.quem || p.quem === (edita ? "edita" : "consulta")));
+  const [i, setI] = useState(um ? 0 : -1); // -1 é a abertura
+  const [luz, setLuz] = useState<{ x: number; y: number; l: number; a: number } | null>(null);
+  const [lugar, setLugar] = useState<{ x: number; y: number } | null>(null);
+  const p = passos[i], fim = i === passos.length - 1;
+  const sair = () => { if (!um) marcar(); fechar(); };
+  const concluir = () => { sair(); location.hash = "painel"; scrollTo(0, 0); };
+  const ir = (n: number) => { if (n < 0 || n >= passos.length) return; setI(n); titulo.current?.focus({ preventScroll: true }); };
   /** O lugar iluminado funciona: clicar nele já faz a ação. */
   const clicar = (x: number, y: number) => { if (um && luz && x >= luz.x && x <= luz.x + luz.l && y >= luz.y && y <= luz.y + luz.a) { const alvo = achar(um.onde); fechar(); if (alvo?.matches("button, a")) setTimeout(() => alvo.click()); } };
   // Antes de medir: fechado, o balão não tem tamanho e sairia da tela.
-  useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); if (!passos.length) sair(); return () => d.close(); }, []);
+  useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   useLayoutEffect(() => {
-    const alvo = passos[i] && achar(passos[i].onde);
-    if (!alvo) return;
-    const q = alvo.getBoundingClientRect();
-    if (!alvo.closest("header")) alvo.scrollIntoView({ block: "center" }); else if (q.top < 0 || q.bottom > innerHeight) scrollTo(0, 0);
+    let alvo: HTMLElement | undefined, quadro = 0, tentativas = 0;
     const medir = () => {
-      const r = alvo.getBoundingClientRect(), c = cartao.current!.getBoundingClientRect(), L = innerWidth, A = innerHeight, m = 6, v = 14;
-      const x = Math.max(4, r.left - m), y = Math.max(4, r.top - m), l = Math.min(L - 4, r.right + m) - x, a = Math.min(A - 4, r.bottom + m) - y;
-      const noMeio = Math.min(L - c.width - 12, Math.max(12, x)), lado = x + l + v + c.width < L && l < 320;
-      const cy = lado ? Math.min(A - c.height - 12, Math.max(12, y)) : y + a + v + c.height < A ? y + a + v : y - v - c.height > 0 ? y - v - c.height : A - c.height - 12;
-      setLuz({ x, y, l, a, cx: lado ? x + l + v : noMeio, cy: Math.max(12, cy) });
+      if (!cartao.current) return;
+      const L = innerWidth, A = innerHeight, m = 6, v = 14, cl = cartao.current.offsetWidth, ca = cartao.current.offsetHeight;
+      if (!alvo?.isConnected) { setLuz(null); setLugar({ x: (L - cl) / 2, y: Math.max(12, (A - ca) / 2) }); return; }
+      const r = alvo.getBoundingClientRect(), x = Math.max(4, r.left - m), y = Math.max(4, r.top - m), l = Math.min(L - 4, r.right + m) - x, a = Math.min(A - 4, r.bottom + m) - y;
+      const meioX = Math.min(L - cl - 12, Math.max(12, x)), meioY = Math.min(A - ca - 12, Math.max(12, y));
+      setLuz({ x, y, l, a });
+      // Do lado, embaixo ou em cima: onde couber sem cobrir o que está iluminado.
+      setLugar(x + l + v + cl + 12 <= L ? { x: x + l + v, y: meioY } : y + a + v + ca + 12 <= A ? { x: meioX, y: y + a + v } : y - v - ca >= 12 ? { x: meioX, y: y - v - ca } : x - v - cl >= 12 ? { x: x - v - cl, y: meioY } : { x: meioX, y: Math.max(12, A - ca - 12) });
     };
-    medir(); addEventListener("resize", medir); addEventListener("scroll", medir, true);
-    return () => { removeEventListener("resize", medir); removeEventListener("scroll", medir, true); };
+    const chegar = () => {
+      alvo = p?.onde.map(achar).find(Boolean);
+      if (p && !alvo && tentativas++ < 60) { quadro = requestAnimationFrame(chegar); return; } // a tela ainda está abrindo
+      if (alvo && !alvo.closest("header, nav")) {
+        const r = alvo.getBoundingClientRect(), junto = r.height + 28 + cartao.current!.offsetHeight;
+        scrollTo(0, scrollY + r.top - Math.max(20, (innerHeight - junto) / 2));
+      } else if (alvo) { const q = alvo.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight) alvo.scrollIntoView({ block: "nearest" }); }
+      medir();
+    };
+    // Ao trocar de tela, a página volta ao topo; o tutorial procura o lugar de novo, depois disso.
+    const trocou = () => { cancelAnimationFrame(quadro); tentativas = 0; quadro = requestAnimationFrame(() => { quadro = requestAnimationFrame(chegar); }); };
+    addEventListener("hashchange", trocou);
+    p?.antes?.();
+    if (p?.tela && location.hash !== `#${p.tela}`) location.replace(`#${p.tela}`); else chegar();
+    const o = new ResizeObserver(medir); o.observe(document.body); o.observe(cartao.current!);
+    addEventListener("resize", medir); addEventListener("scroll", medir, true);
+    return () => { cancelAnimationFrame(quadro); o.disconnect(); removeEventListener("hashchange", trocou); removeEventListener("resize", medir); removeEventListener("scroll", medir, true); };
   }, [i]);
-  const p = passos[i], fim = i === passos.length - 1;
-  if (!p) return <dialog ref={ref} />;
+  const SIMPLES = "min-h-11 rounded-lg px-3 font-semibold hover:bg-plano", MOVE = "motion-safe:transition-[left,top,width,height] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(.3,.9,.4,1)]";
   return (
-    <dialog ref={ref} onClick={(e) => clicar(e.clientX, e.clientY)} aria-labelledby="guia-t" aria-describedby="guia-d" onCancel={(e) => { e.preventDefault(); sair(); }} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent">
-      {luz && <div aria-hidden className={`absolute rounded-xl ${um ? "cursor-pointer" : ""} ring-3 ring-manha motion-safe:transition-all motion-safe:duration-200`} style={{ left: luz.x, top: luz.y, width: luz.l, height: luz.a, boxShadow: "0 0 0 3px var(--manha), 0 0 0 200vmax rgb(10 12 25 / 0.62)" }} />}
-      <div ref={cartao} className="absolute w-[min(360px,calc(100vw-24px))] rounded-2xl bg-fundo p-5 motion-safe:transition-all motion-safe:duration-200" style={luz ? { left: luz.cx, top: luz.cy } : { visibility: "hidden" }}>
-        <div aria-live="polite"><h2 id="guia-t" className="text-xl leading-tight font-bold">{p.titulo}</h2><p id="guia-d" className="mt-2">{p.texto}</p></div>
-        {um ? <button type="button" autoFocus className="botao botao-forte mt-5 w-full" onClick={sair}>Entendi</button> : <div className="mt-5 flex items-center gap-2"><span className="mr-auto text-suave">{i + 1} de {passos.length}</span>
-          {i === 0 ? <button type="button" className="min-h-11 rounded-lg px-3 font-semibold hover:bg-plano" onClick={sair}>Pular</button> : <button type="button" className="min-h-11 rounded-lg px-3 font-semibold hover:bg-plano" onClick={() => setI(i - 1)}>Voltar</button>}
-          <button type="button" autoFocus className="botao botao-forte" onClick={() => (fim ? sair() : setI(i + 1))}>{fim ? "Começar" : "Próximo"}</button></div>}
+    <dialog ref={ref} onClick={(e) => clicar(e.clientX, e.clientY)} aria-labelledby="guia-t" aria-describedby="guia-d" onCancel={(e) => { e.preventDefault(); sair(); }}
+      onKeyDown={(e) => { if (um || i < 0) return; if (e.key === "ArrowRight") ir(i + 1); if (e.key === "ArrowLeft") ir(i - 1); }} className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent">
+      {luz ? <div aria-hidden className={`absolute rounded-xl ${um ? "cursor-pointer" : ""} ${MOVE}`} style={{ left: luz.x, top: luz.y, width: luz.l, height: luz.a, boxShadow: "0 0 0 3px var(--manha), 0 0 0 200vmax rgb(10 12 25 / 0.62)" }} /> : <div aria-hidden className="absolute inset-0 bg-[rgb(10_12_25/0.62)]" />}
+      <div ref={cartao} className={`absolute max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border border-fundo bg-fundo p-5 dark:border-suave ${um ? "w-[min(360px,calc(100vw-24px))]" : "w-[min(400px,calc(100vw-24px))]"} ${MOVE}`} style={lugar ? { left: lugar.x, top: lugar.y } : { visibility: "hidden" }}>
+        {um ? <><h2 id="guia-t" className="text-xl leading-tight font-bold">{p.titulo}</h2><p id="guia-d" className="mt-2">{p.texto}</p><button type="button" autoFocus className="botao botao-forte mt-5 w-full" onClick={sair}>Entendi</button></>
+        : !p ? <><CenaEtapas /><h2 id="guia-t" className="mt-4 text-2xl leading-tight font-bold">Conheça o CoordenaHub</h2><p id="guia-d" className="mt-2">Um passeio por {passos.length} pontos do sistema, na ordem em que o trabalho acontece. Leva cerca de dois minutos e nada será alterado.</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2"><button type="button" autoFocus className="botao botao-forte" onClick={() => ir(0)}>Iniciar tutorial</button><button type="button" className={SIMPLES} onClick={sair}>Agora não</button></div>
+            <p className="mt-3 text-[15px] text-suave">Para rever depois, abra Como usar e clique em Ver tutorial.</p></>
+        : <><div className="-mt-2 -mr-2 mb-1 flex items-center"><span className="text-[15px] text-suave"><strong className="font-semibold text-tinta">{NOMES[p.tela!]}</strong>, passo {i + 1} de {passos.length}</span><button type="button" className="ml-auto grid size-11 place-items-center rounded-lg text-suave hover:bg-plano hover:text-tinta" onClick={sair} aria-label="Encerrar o tutorial"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+            <div key={i}>{p.cena}</div>
+            <div aria-live="polite"><h2 id="guia-t" ref={titulo} tabIndex={-1} className="mt-4 text-xl leading-tight font-bold outline-none">{p.titulo}</h2><p id="guia-d" className="mt-2">{p.texto}</p></div>
+            <div className="mt-4 flex items-center gap-2"><div aria-hidden className="mr-auto flex gap-1">{passos.map((_, n) => <span key={n} className={`h-1.5 rounded-full motion-safe:transition-[width] ${n === i ? "w-5 bg-manha" : n < i ? "w-2 bg-noite dark:bg-suave" : "w-2 bg-linha"}`} />)}</div>
+              <button type="button" className={SIMPLES} onClick={() => ir(i - 1)} hidden={i === 0}>Voltar</button>
+              <button type="button" className="botao botao-forte" onClick={() => (fim ? concluir() : ir(i + 1))}>{fim ? "Ir para o Painel" : "Próximo"}</button></div></>}
       </div>
     </dialog>
   );

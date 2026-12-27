@@ -52,6 +52,24 @@
   @keyframes entra { from { transform: translateX(24px); opacity: 0; } }
   .faixa { transition: background-color 0.25s, color 0.25s; }
 }
+/* Demonstrações do tutorial: rodam três vezes e param no resultado. Sem animação, aparece só o resultado. */
+.some1, .some2, .some3, .some4, .mao-troca, .mao-ajuda, .leva .some3 { opacity: 0; }
+.mao-troca { transform: translate(300px, 58px); } .mao-ajuda { transform: translate(314px, 100px); }
+@media (prefers-reduced-motion: no-preference) {
+  .cena [class*="surge"], .cena [class*="some"], .cena [class*="mao-"], .leva, .copia { animation-duration: 5.5s; animation-iteration-count: 3; }
+  .surge1 { animation-name: surge1; } @keyframes surge1 { 0%, 12% { opacity: 0; } 16%, 100% { opacity: 1; } }
+  .some1 { animation-name: some1; } @keyframes some1 { 0%, 12% { opacity: 1; } 16%, 100% { opacity: 0; } }
+  .surge2 { animation-name: surge2; } @keyframes surge2 { 0%, 30% { opacity: 0; } 34%, 100% { opacity: 1; } }
+  .some2 { animation-name: some2; } @keyframes some2 { 0%, 30% { opacity: 1; } 34%, 100% { opacity: 0; } }
+  .surge3 { animation-name: surge3; } @keyframes surge3 { 0%, 50% { opacity: 0; } 54%, 100% { opacity: 1; } }
+  .some3 { animation-name: some3; } @keyframes some3 { 0%, 50% { opacity: 1; } 54%, 100% { opacity: 0; } }
+  .surge4 { animation-name: surge4; } @keyframes surge4 { 0%, 68% { opacity: 0; } 72%, 100% { opacity: 1; } }
+  .some4 { animation-name: some4; } @keyframes some4 { 0%, 68% { opacity: 1; } 72%, 100% { opacity: 0; } }
+  .mao-troca { animation-name: mao-troca; } @keyframes mao-troca { 0%, 8% { opacity: 1; transform: translate(180px, 110px); } 26%, 36% { opacity: 1; transform: translate(130px, 66px); } 50%, 78% { opacity: 1; transform: translate(300px, 58px); } 90%, 100% { opacity: 0; transform: translate(300px, 58px); } }
+  .mao-ajuda { animation-name: mao-ajuda; } @keyframes mao-ajuda { 0%, 56% { opacity: 0; transform: translate(330px, 122px); } 60% { opacity: 1; transform: translate(330px, 122px); } 74%, 92% { opacity: 1; transform: translate(314px, 100px); } 100% { opacity: 0; transform: translate(314px, 100px); } }
+  .leva { animation-name: leva; } @keyframes leva { 0%, 22% { transform: translate(-224px, 0); } 48%, 100% { transform: none; } }
+  .copia { animation-name: copia; } @keyframes copia { 0%, 14% { opacity: 0; transform: translate(-150px, 4px); } 22% { opacity: 1; transform: translate(-150px, 4px); } 62%, 100% { opacity: 1; transform: none; } }
+}
 @media print {
   @page { margin: 14mm; }
   @page deitada { size: A4 landscape; margin: 9mm; }

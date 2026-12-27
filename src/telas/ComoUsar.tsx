@@ -57,9 +57,9 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
   const imprimir = () => { setBusca(""); setTudo(true); setTimeout(() => { print(); setTudo(false); }, 150); };
   return (
     <div className="pagina">
-      <Cabecalho titulo="Como usar o sistema" sub="Procure o que você quer fazer e veja, na própria tela, onde clicar."><button type="button" className="botao" onClick={verGuia}>Ver apresentação</button><button type="button" className="botao" onClick={imprimir}>Imprimir guia</button></Cabecalho>
+      <Cabecalho titulo="Como usar o sistema" sub="Procure o que você quer fazer e veja, na própria tela, onde clicar."><button type="button" className="botao" onClick={verGuia}>Ver tutorial</button><button type="button" className="botao" onClick={imprimir}>Imprimir guia</button></Cabecalho>
       <div className="folha mb-4 print:hidden"><label htmlFor="cu-b" className="text-xl font-bold">O que você quer fazer?</label>
-        <input id="cu-b" type="search" className="campo mt-3 min-h-13 text-lg" placeholder="Por exemplo: imprimir, trocar professor, sala" autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+        <input id="cu-b" data-guia="procurar" type="search" className="campo mt-3 min-h-13 text-lg" placeholder="Por exemplo: imprimir, trocar professor, sala" autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
       {!palavras.length && <section className="folha mb-4"><div className="flex flex-wrap items-center gap-x-6 gap-y-3"><h2 className="text-2xl font-bold">Planejar o semestre</h2><p className="text-suave"><strong className="text-tinta">{prontas}</strong> de {etapas.length} etapas concluídas</p>
         <div className="h-2.5 min-w-40 flex-1 overflow-hidden rounded-full bg-plano" aria-hidden><div className="h-full rounded-full bg-noite dark:bg-manha" style={{ width: `${(prontas / etapas.length) * 100}%` }} /></div></div>
         <ol className="mt-4 divide-y divide-linha border-y border-linha">{etapas.map((e, i) => (

@@ -1,5 +1,12 @@
 # Versões
 
+## 0.26.0 (26/12/2026)
+
+- Tutorial novo: percorre as telas na ordem do trabalho e ilumina o lugar certo em cada uma, com uma demonstração animada por passo. Não altera nenhum dado.
+- Quem tem acesso de consulta vê um tutorial menor, só com o que pode usar.
+- O cartão do tutorial não cobre mais o que está iluminado.
+- Em Como usar, o botão passou a se chamar Ver tutorial.
+
 ## 0.25.1 (26/12/2026)
 
 - O item Pessoas passou a se chamar Usuários. Continua visível só para o administrador.
