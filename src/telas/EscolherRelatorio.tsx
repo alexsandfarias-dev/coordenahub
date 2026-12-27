@@ -11,7 +11,7 @@ const FOLHA = "M4 5h16v15H4zM4 10h16M9 10v10M15 10v10", PESSOA = "M12 12a4 4 0 1
 
 /** Colunas conforme a quantidade, para nenhum cartão ficar sozinho numa linha. "Para conferir" tem de 3 a 5. */
 const grade = (n: number) => n === 3 ? "lg:grid-cols-3"
-  : n === 5 ? "lg:grid-cols-6 lg:[&>li]:col-span-2 lg:[&>li:nth-child(n+4)]:col-span-3 min-[100rem]:grid-cols-5 min-[100rem]:[&>li]:col-span-1 min-[100rem]:[&>li:nth-child(n+4)]:col-span-1"
+  : n === 5 ? "lg:grid-cols-6 lg:[&>li]:col-span-2 lg:[&>li:nth-child(n+4)]:col-span-3"
   : "sm:grid-cols-2 min-[100rem]:grid-cols-4";
 
 /** Entrada de Relatórios: pergunta pelo objetivo, não pelo nome da tabela. */
