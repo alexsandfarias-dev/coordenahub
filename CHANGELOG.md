@@ -1,5 +1,15 @@
 # Versões
 
+## 0.36.0 (27/12/2026)
+
+- Visual mais leve: pesos e tamanhos menores, novas cores e modo escuro mais suave. O amarelo ficou só para aviso.
+- Painel: o topo azul virou um cartão claro.
+- Menu lateral: o item atual não é mais um bloco preenchido.
+- Relatórios: cartões em grade, do mesmo tamanho.
+- Cursos: abas com a sigla, resumo do curso e um cartão por período. Os quadrados coloridos saíram.
+- Distribuição: barra clara no lugar da faixa azul, dias mais baixos e aulas sem dia em pílulas.
+- Professores: lista mais compacta, com os dias em uma grade pequena.
+
 ## 0.35.0 (27/12/2026)
 
 - Tutorial, Como usar e dúvidas atualizados com os recursos novos.

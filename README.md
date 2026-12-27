@@ -12,7 +12,8 @@
 <p align="center">
   <a href="https://alexsandfarias-dev.github.io/coordenahub/"><strong>Abrir o sistema</strong></a> &nbsp;|&nbsp;
   <a href="CHANGELOG.md">Novidades</a> &nbsp;|&nbsp;
-  <a href="docs/DESENVOLVIMENTO.md">Documentação técnica</a>
+  <a href="docs/DESENVOLVIMENTO.md">Documentação técnica</a> &nbsp;|&nbsp;
+  <a href="docs/DESIGN.md">Design system</a>
 </p>
 
 O **CoordenaHub** ajuda a coordenação dos cursos de computação da Fametro a decidir quem leciona cada disciplina, em que dia e em que turno. Ele substitui planilhas separadas por um único lugar, atualizado em tempo real para todos os coordenadores.

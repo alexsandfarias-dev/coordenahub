@@ -44,6 +44,8 @@ Cada versão tem número em `package.json`, registro em [CHANGELOG.md](../CHANGE
 | `src/telas/`, `src/ui/` | Telas e peças de interface |
 | `src/testes/` | Banco simulado, com as mesmas permissões das regras |
 
+Cores, pesos e componentes estão em [Design system](DESIGN.md).
+
 ## Imagens da apresentação
 
 As de `docs/imagens/` usam só professores inventados. Ao trocá-las, nunca use os dados reais.
