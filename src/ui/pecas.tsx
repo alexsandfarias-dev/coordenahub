@@ -26,9 +26,9 @@ export function Barra({ valor, total, alem = false, meta = false }: { valor: num
 
 export function Opcoes<T extends string>({ rotulo, valor, opcoes, mudar, className = "" }: { rotulo: string; valor: T; opcoes: { id: T; nome: string }[]; mudar: (v: T) => void; className?: string }) {
   return (
-    <div role="group" aria-label={rotulo} className={`inline-flex rounded-lg bg-black/10 p-1 dark:bg-white/10 ${className}`}>
+    <div role="group" aria-label={rotulo} className={`inline-flex rounded-lg bg-plano p-1 ${className}`}>
       {opcoes.map((o) => (
-        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => mudar(o.id)} className={`min-h-10 rounded-md px-4 font-medium ${valor === o.id ? "bg-cartao text-tinta" : ""}`}>{o.nome}</button>
+        <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => mudar(o.id)} className={`min-h-9 rounded-md px-4 font-medium ${valor === o.id ? "bg-principal-claro text-na-principal-claro ring-1 ring-principal/45" : "hover:bg-cartao"}`}>{o.nome}</button>
       ))}
     </div>
   );

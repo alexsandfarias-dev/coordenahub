@@ -86,7 +86,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .gaveta[open] { animation: entra 0.18s ease-out; }
   @keyframes entra { from { transform: translateX(24px); opacity: 0; } }
-  .faixa { transition: background-color 0.25s, color 0.25s; }
 }
 /* Demonstrações do tutorial: rodam três vezes e param no resultado. Sem animação, aparece só o resultado. */
 .some1, .some2, .some3, .some4, .mao-troca, .mao-ajuda, .leva .some3 { opacity: 0; }

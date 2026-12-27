@@ -35,8 +35,13 @@ export function SemanaProfessores({ an, serve, filtra, abrirAula, abrirProfessor
   );
 }
 
-/** Aulas que não estão em um dia, em uma linha só. */
-export function SemDia({ aulas, texto, abrir }: { aulas: AulaCheia[]; texto: (a: AulaCheia) => string; abrir: (id: string) => void }) {
+/** Aulas que não estão em um dia, como pílulas. Com `arrastar`, a alça mostra que dá para levá-las a um dia. */
+export function SemDia({ aulas, texto, abrir, rotulo, apagado, arrastar }: { aulas: AulaCheia[]; texto: (a: AulaCheia) => string; abrir: (id: string) => void; rotulo?: string; apagado?: (a: AulaCheia) => boolean; arrastar?: (id: string | null) => void }) {
   const ead = aulas.every((a) => a.disc.modalidade === "EAD");
-  return <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><span className="text-base text-suave md:w-[72px]">{ead ? "EAD" : "Sem dia"}</span>{aulas.map((a) => <button key={a.aula.id} type="button" data-guia="aula" onClick={() => abrir(a.aula.id)} className={`min-h-9 rounded-lg border px-2.5 py-1 text-left text-base leading-snug hover:border-principal ${a.prof ? "border-linha" : "border-dashed border-suave"}`}><span className="font-semibold">{a.disc.nome}</span> <span className="text-suave">{texto(a)}</span></button>)}</div>;
+  return <div className="flex min-h-9 flex-wrap items-center gap-1.5"><span className={`text-sm text-suave ${rotulo ? "md:w-28" : "md:w-[72px]"}`}>{rotulo ?? (ead ? "EAD" : "Sem dia")}</span>{aulas.map((a) => { const erro = a.alertas.length > 0; return (
+    <button key={a.aula.id} type="button" data-guia="aula" onClick={() => abrir(a.aula.id)} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
+      onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
+      className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-2xl border px-3 py-1 text-left hover:border-principal ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : "border-linha bg-cartao"} ${arrastar ? "md:cursor-grab" : ""} ${apagado?.(a) ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
+      {arrastar && <svg viewBox="0 0 8 14" className="hidden h-3.5 w-2 shrink-0 fill-icone md:block" aria-hidden><path d="M1 1h2v2H1zM5 1h2v2H5zM1 6h2v2H1zM5 6h2v2H5zM1 11h2v2H1zM5 11h2v2H5z" /></svg>}
+      <span><span className="text-sm font-medium">{a.disc.nome}</span> <span className={`text-xs ${erro ? "text-erro" : a.prof ? "text-suave" : "text-principal"}`}>{texto(a)}</span>{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span></button>); })}</div>;
 }
