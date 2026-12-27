@@ -1,58 +1,58 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { excluirProfessor, salvarProfessor } from "../acoes";
 import { useCorreio } from "../correio";
 import { igual } from "../diferenca";
 import { dataCurta, situacoes } from "../formulario";
-import { mudar, useLoja } from "../loja";
-import { LIMITE, LIMITE_TURNO, analisar, chave, horas, limiteDe, semAcento } from "../regras";
+import { avisar, mudar, useLoja } from "../loja";
+import { LIMITE, LIMITE_TURNO, analisar, chave, horas, semAcento } from "../regras";
 import { CONTAVEIS, DIAS, MODALIDADES, novoId, type Professor } from "../tipos";
 import { NUVEM } from "../servidor";
 import { Horarios } from "../ui/Horarios";
-import { Barra, Cabecalho, Gaveta, Pergunta } from "../ui/pecas";
+import { Cabecalho, Gaveta, Pergunta } from "../ui/pecas";
 import { Envios } from "./Envios";
 import { Quadros } from "./Quadros";
 import { TabelaProfessores } from "./TabelaProfessores";
-import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verEnvios, verQuadros, verTabela, type Pendencia } from "./filtro";
+import { TODOS, abrirRelatorio, mostrarProfessores, useProfessores, verEnvios, verQuadros, type Pendencia } from "./filtro";
 
 export function Professores() {
-  const { dados, pessoa } = useLoja();
+  const { dados, pessoa, simulacao } = useLoja();
   const an = useMemo(() => analisar(dados), [dados]);
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<"nome" | "mais" | "menos">("nome");
   const [aberto, setAberto] = useState<string | null>(null);
-  const { mostrar, tabela, envios, quadros } = useProfessores();
+  const { mostrar, envios, quadros } = useProfessores(), edita = !pessoa || !!pessoa.edita;
+  // Quem acabou de ser preenchido continua à vista até trocar de filtro.
+  const [mexidos, setMexidos] = useState<string[]>([]);
+  useEffect(() => setMexidos([]), [mostrar]);
+  // Um horário de teste não pode chegar a um professor.
+  useEffect(() => { if (simulacao && (envios || quadros !== null)) { verEnvios(false); verQuadros(null); avisar("Na simulação, nada é enviado aos professores. Encerre-a para usar os envios."); } }, [simulacao, envios, quadros]);
   const falta: Record<Exclude<Pendencia, "">, (p: Professor) => boolean> = { disciplina: (p) => !p.disciplinas.length, disponibilidade: (p) => !p.disponibilidade.length, acima: (p) => !!an.cargas.get(p.id)!.alerta };
-  const abas: [Pendencia, string][] = [["", "Todos"], ["disciplina", "Sem disciplina"], ["disponibilidade", "Sem disponibilidade"], ["acima", "Acima do limite"]];
+  const abas: [Pendencia, string][] = [["", "Todos"], ["disciplina", "Sem disciplina"], ["disponibilidade", "Sem dias informados"], ["acima", "Acima do limite"]];
   const b = semAcento(busca);
-  const lista = dados.professores.filter((p) => semAcento(`${p.nome} ${p.disciplinas.join(" ")}`).includes(b) && (!mostrar || falta[mostrar](p))).sort((x, y) => (ordem === "nome" ? 0 : (an.cargas.get(y.id)!.horas - an.cargas.get(x.id)!.horas) * (ordem === "mais" ? 1 : -1)) || x.nome.localeCompare(y.nome));
+  const lista = dados.professores.filter((p) => semAcento(`${p.nome} ${p.disciplinas.join(" ")}`).includes(b) && (!mostrar || falta[mostrar](p) || mexidos.includes(p.id))).sort((x, y) => (ordem === "nome" ? 0 : (an.cargas.get(y.id)!.horas - an.cargas.get(x.id)!.horas) * (ordem === "mais" ? 1 : -1)) || x.nome.localeCompare(y.nome));
   return (
     <div className="pagina">
-      <Cabecalho titulo="Professores" sub="Disciplinas, limite de horas, dias livres e regras de cada um. Clique no nome para editar.">
-        {NUVEM && pessoa?.edita && dados.professores.length > 0 && <button type="button" data-guia="formulario" className="botao botao-forte" onClick={() => verEnvios(true)}>Enviar formulário</button>}
-        {dados.aulas.some((a) => a.professorId) && <button type="button" data-guia="horarios" className="botao" onClick={() => verQuadros("")}>Enviar horários</button>}
-        <button type="button" className="botao" aria-pressed={tabela} onClick={() => verTabela(!tabela)}>{tabela ? "Voltar à lista" : "Editar todos"}</button>
-        <button type="button" data-guia="novo-professor" className="botao" onClick={() => setAberto("novo")}>Novo professor</button></Cabecalho>
+      <Cabecalho titulo="Professores" sub={edita ? "Marque os dias na lista. Clique no nome para ver disciplinas, limite de horas e regras." : "Dias, disciplinas e horas de cada professor. Clique no nome para ver tudo."}>
+        {NUVEM && !simulacao && pessoa?.edita && dados.professores.length > 0 && <button type="button" data-guia="formulario" className="botao botao-forte" onClick={() => verEnvios(true)}>Enviar formulário</button>}
+        {!simulacao && dados.aulas.some((a) => a.professorId) && <button type="button" data-guia="horarios" className="botao" onClick={() => verQuadros("")}>Enviar horários</button>}
+        {edita && <button type="button" data-guia="novo-professor" className="botao" onClick={() => setAberto("novo")}>Novo professor</button>}</Cabecalho>
       <div className="folha">
-      <div className="mb-3 flex flex-wrap gap-3">{!tabela && <select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select>}<input type="search" className="campo order-first sm:w-72" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
+      <div className="mb-3 flex flex-wrap gap-3"><select className="campo w-auto" aria-label="Ordenar" value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}><option value="nome">Por nome</option><option value="mais">Mais horas primeiro</option><option value="menos">Menos horas primeiro</option></select><input type="search" className="campo order-first sm:w-72" placeholder="Nome ou disciplina" aria-label="Buscar professores" value={busca} onChange={(e) => setBusca(e.target.value)} /></div>
       <div role="group" aria-label="Mostrar" className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0">{abas.map(([id, nome]) => { const n = id ? dados.professores.filter(falta[id]).length : dados.professores.length; return (!id || n > 0 || id === mostrar) && <button key={id} type="button" aria-pressed={mostrar === id} onClick={() => mostrarProfessores(id)} className="min-h-11 shrink-0 rounded-lg px-4 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{n}</span></button>; })}</div>
-      {tabela && lista.length ? <TabelaProfessores lista={lista} /> : lista.length ? <ul className="divide-y divide-linha border-y border-linha">{lista.map((p) => { const c = an.cargas.get(p.id)!; return (
-        <li key={p.id}><button type="button" onClick={() => setAberto(p.id)} className="group grid min-h-16 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-3 text-left hover:bg-plano md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_110px] md:px-2">
-          <span className="min-w-0"><strong className="font-semibold">{p.nome}</strong>{(p.maxDias !== null || p.umTurno) && <span className="ml-3 text-[15px] text-suave">{[p.maxDias !== null && `até ${p.maxDias === 1 ? "1 dia" : `${p.maxDias} dias`}`, p.umTurno && "um turno por dia"].filter(Boolean).join(", ")}</span>}{p.disciplinas.length ? <span className="mt-1.5 flex flex-wrap gap-1.5">{p.disciplinas.slice(0, 3).map((x) => <span key={x} className="max-w-full truncate rounded-md bg-plano px-2 py-0.5 text-[15px] group-hover:bg-cartao">{x}</span>)}{p.disciplinas.length > 3 && <span className="py-0.5 text-[15px] text-suave">mais {p.disciplinas.length - 3}</span>}</span> : <span className="block text-suave">Nenhuma disciplina informada</span>}</span>
-          <span className={`text-right md:order-last ${c.alerta ? "font-semibold text-erro" : ""}`}>{horas(c.horas)} de {limiteDe(p)}</span>
-          <span className="col-span-2 md:col-span-1"><Barra valor={c.horas} total={limiteDe(p)} alem={!!c.alerta} /></span></button></li>); })}</ul>
+      {lista.length ? <TabelaProfessores key={mostrar} lista={lista} an={an} edita={edita} abrir={setAberto} aoMarcar={(id) => setMexidos((m) => (m.includes(id) ? m : [...m, id]))} />
         : <p className="border-t border-linha py-8 text-suave">{busca || mostrar ? "Nenhum professor encontrado." : "Cadastre o primeiro professor ou importe uma planilha em Arquivos."}</p>}
       {dados.professores.length > 0 && <fieldset className="mt-8"><legend className="font-semibold">O que conta na carga do professor</legend><div className="mt-2 flex flex-wrap gap-x-6">{CONTAVEIS.map((m) => (
         <label key={m} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={dados.contam.includes(m)} onChange={() => { const sim = dados.contam.includes(m); mudar(`${MODALIDADES[m]} ${sim ? "não conta mais" : "passou a contar"} na carga.`, { ...dados, contam: sim ? dados.contam.filter((x) => x !== m) : [...dados.contam, m] }); }} />{MODALIDADES[m]}</label>))}</div></fieldset>}
       </div>
-      {quadros !== null && !aberto && <Quadros id={quadros} fechar={() => verQuadros(null)} />}
-      {envios && !aberto && <Envios abrirProfessor={setAberto} fechar={() => verEnvios(false)} />}
+      {!simulacao && quadros !== null && !aberto && <Quadros id={quadros} fechar={() => verQuadros(null)} />}
+      {!simulacao && envios && !aberto && <Envios abrirProfessor={setAberto} fechar={() => verEnvios(false)} />}
       {aberto && <FichaProfessor id={aberto} fechar={() => setAberto(null)} />}
     </div>
   );
 }
 
 export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void }) {
-  const { dados } = useLoja();
+  const { dados, simulacao } = useLoja();
   const original = dados.professores.find((p) => p.id === id);
   const an = useMemo(() => analisar(dados), [dados]);
   const [p, setP] = useState<Professor>(original ?? { id: novoId(), nome: "", limite: null, disponibilidade: [], maxDias: null, umTurno: false, disciplinas: [] });
@@ -96,7 +96,7 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
           {busca && (achadas.length ? <ul className="mt-1 rounded-lg border border-linha">{achadas.map((n) => <li key={n}><button type="button" className="min-h-11 w-full px-3 text-left hover:bg-plano" onClick={() => { setP({ ...p, disciplinas: [...p.disciplinas, n] }); setBusca(""); }}>{n}</button></li>)}</ul> : <p className="mt-1 text-suave">Nenhuma disciplina com esse nome nos cursos.</p>)}</div>
         {(mudou || erro) && <div className="sticky bottom-0 z-10 -mx-5 border-t border-linha bg-fundo px-5 py-3">{erro && <p role="alert" className="mb-2 text-erro">{erro}</p>}<button className="botao botao-forte min-h-12 w-full">Salvar</button></div>}
       </form>
-      {!mudou && !!carga?.aulas.length && <button type="button" className="botao mt-5 mr-5" onClick={() => { fechar(); verQuadros(id); location.hash = "professores"; }}>Enviar quadro de horários</button>}
+      {!mudou && !simulacao && !!carga?.aulas.length && <button type="button" className="botao mt-5 mr-5" onClick={() => { fechar(); verQuadros(id); location.hash = "professores"; }}>Enviar quadro de horários</button>}
       {!mudou && original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id, curso: TODOS }); }}>Ver a semana no relatório</button>}
       {!!carga?.aulas.length && <section className="mt-8"><h3 className="mb-1 text-lg font-bold">Aulas em {dados.semestre}</h3><ul className="divide-y divide-linha">{carga.aulas.map((a) => <li key={a.aula.id} className="py-2"><span className="font-semibold">{a.disc.nome}</span><br /><span className="text-suave">{a.codigo}, {a.aula.dia ? DIAS[a.aula.dia - 1].nome : "sem dia"}, {horas(a.horas)}</span></li>)}</ul></section>}
       {original && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir professor</button></div>}

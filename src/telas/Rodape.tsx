@@ -13,7 +13,7 @@ export const DUVIDAS: [string, string][] = [
   SERVIDOR ? ["Quem mudou uma aula?", "O Painel mostra as últimas alterações. Em Ver todas, o histórico traz quem mudou o quê e quando."] : ["Como envio meu trabalho a outro coordenador?", "Em Arquivos, baixe o Backup completo e envie o arquivo. Quem recebe importa no mesmo lugar, e os dados dele são substituídos pelos seus."],
   ["E se alguém apagar ou importar algo errado?", "Use Desfazer logo em seguida. Se já passou, abra Arquivos e restaure uma das cópias automáticas ou o último backup baixado. A troca vale para todos os coordenadores."],
   ["Quantas horas cada professor pode ter?", "Até 15 horas de manhã e 15 à noite, 30 por semana. Aula presencial, estágio e TCC valem 3 horas cada, e extensão, 4. O sistema não passa disso ao distribuir e avisa se alguém passar."],
-  ["Como informo os horários e as regras de um professor?", "Clique no nome dele em Professores. Marque os dias em que pode, o máximo de dias e, se for menor que o geral, o limite de horas. Para vários de uma vez, use Editar todos ou importe do Excel em Arquivos."],
+  ["Como informo os horários e as regras de um professor?", "Em Professores, toque nos dias em que ele pode, na própria lista. O sistema salva sozinho. Para o máximo de dias, um limite menor de horas ou as disciplinas, clique no nome dele. Também dá para importar do Excel em Arquivos."],
   ["O que conta na carga do professor?", "Presencial, extensão, estágio e TCC, conforme a escolha no fim da tela Professores. EAD nunca conta. Turmas que assistem juntas contam uma vez."],
   ["Por que turmas do mesmo curso têm disciplinas diferentes?", "Cada turma segue a matriz com que entrou. Em Distribuição, use Trocar matriz se alguma for exceção."],
 ];

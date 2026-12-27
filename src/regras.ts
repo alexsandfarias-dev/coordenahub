@@ -163,6 +163,9 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
       Number(b.dias.some((x) => x.estado === "livre")) - Number(a.dias.some((x) => x.estado === "livre")) || a.horas - b.horas || a.prof.nome.localeCompare(b.prof.nome));
 }
 
+/** O dia em que o candidato assume a aula: o que ela já tem ou o primeiro livre. Nulo se ela não ocupa um dia; indefinido se ele não pode. */
+export const diaPara = (a: AulaCheia, c: Candidato): number | null | undefined => (a.aula.dia ? (c.dias[a.aula.dia - 1].estado === "livre" ? a.aula.dia : undefined) : a.disc.modalidade === "PRE" ? c.dias.find((d) => d.estado === "livre")?.n : null);
+
 export interface Proposta { aulaId: string; professorId: string; dia: number | null; parecida: string }
 export interface Plano { dados: Dados; feitas: number; propostas: Proposta[]; semNinguem: number }
 

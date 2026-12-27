@@ -3,7 +3,7 @@ import { acrescentar, ehExemplo, foraDosDados, atualizarGrades, inicial, temGrad
 import { diasSemBaixar } from "../copias";
 import { useCorreio } from "../correio";
 import { situacoes } from "../formulario";
-import { dadosDoNavegador, mudar, useLoja } from "../loja";
+import { dadosDoNavegador, mudar, simular, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
 import { analisar, chave, codigoTurma, planejar, semQuemLecione, type AulaCheia } from "../regras";
 import { NUVEM, SERVIDOR } from "../servidor";
@@ -19,10 +19,10 @@ import { MeusCursos } from "./MeusCursos";
 import { PorDisciplina } from "./PorDisciplina";
 import { Seta } from "./Rodape";
 import { FichaProfessor } from "./Professores";
-import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verEnvios, verTabela, type Pendencia } from "./filtro";
+import { abrirCurso, abrirRelatorio, filtrar, irPara, mostrarProfessores, useAbertos, verEnvios, type Pendencia } from "./filtro";
 
 export function Painel({ verHistorico }: { verHistorico: () => void }) {
-  const { dados, semBackup, pessoa } = useLoja();
+  const { dados, semBackup, pessoa, simulacao } = useLoja();
   const an = useMemo(() => analisar(dados), [dados]);
   const porTurma = useMemo(() => { const m = new Map<string, AulaCheia[]>(); for (const a of an.aulas) m.set(a.turma.id, [...(m.get(a.turma.id) ?? []), a]); return m; }, [an]);
   const [aula, setAula] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   // Calculado depois de desenhar a tela, para o Painel abrir na hora.
   const [plano, setPlano] = useState<{ feitas: number; propostas: number } | null>(null);
   useEffect(() => { const t = setTimeout(() => { const p = planejar(dados, (a) => meus.tem(a.turma.cursoId)); setPlano({ feitas: p.feitas, propostas: p.propostas.length }); }, 30); return () => clearTimeout(t); }, [dados, ids]);
-  const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; verTabela(m === "disponibilidade"); };
+  const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; };
   const conta = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
   const semDisciplina = dados.professores.filter((p) => !p.disciplinas.length).length;
   const semDias = dados.professores.filter((p) => !p.disponibilidade.length).length;
@@ -82,9 +82,9 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const semBaixar = diasSemBaixar();
   const pendencias = [
     ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
-    ...(edita && (semBackup >= 10 || (feitas > 0 && (semBaixar === null || semBaixar >= 7))) ? [{ titulo: semBaixar === null ? "Nenhum backup baixado neste computador" : semBaixar >= 7 ? `Último backup há ${semBaixar} dias` : `${semBackup} alterações sem backup`, porque: "O navegador guarda uma cópia por dia. O arquivo no computador é a sua garantia.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
+    ...(edita && !simulacao && (semBackup >= 10 || (feitas > 0 && (semBaixar === null || semBaixar >= 7))) ? [{ titulo: semBaixar === null ? "Nenhum backup baixado neste computador" : semBaixar >= 7 ? `Último backup há ${semBaixar} dias` : `${semBackup} alterações sem backup`, porque: "O navegador guarda uma cópia por dia. O arquivo no computador é a sua garantia.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
     ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem na distribuição automática.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
-    ...(semDias && !formulario ? [{ titulo: `${conta(semDias, "professor", "professores")} sem disponibilidade`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
+    ...(semDias && !formulario ? [{ titulo: `${conta(semDias, "professor", "professores")} sem dias informados`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
   ];
 
   const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
@@ -98,7 +98,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
       <section className="rounded-3xl bg-noite p-4 text-na-noite md:p-6"><div className="grid items-center gap-x-14 gap-y-6 px-1 pt-2 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:px-2">
         <div><h1 className="max-w-[17ch] text-3xl leading-[1.1] font-bold md:text-4xl">Distribuição da carga horária docente</h1>
           <p className="mt-2 text-lg">Semestre letivo {dados.semestre}, {meus.filtra ? "meus cursos" : "cursos de computação"}</p>
-          <a href="#como-usar" className="mt-4 inline-flex min-h-11 items-center gap-2.5 rounded-lg border-2 border-white/45 px-4 font-bold hover:border-white hover:bg-white/10"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a></div>
+          <div className="mt-4 flex flex-wrap gap-3"><a href="#como-usar" className="inline-flex min-h-11 items-center gap-2.5 rounded-lg border-2 border-white/45 px-4 font-bold hover:border-white hover:bg-white/10"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>{edita && !simulacao && <button type="button" className="min-h-11 rounded-lg border-2 border-white/45 px-4 font-bold hover:border-white hover:bg-white/10" onClick={simular}>Simular</button>}</div></div>
         {total > 0 && <div><Mapa aulas={minhas} cursos={meus.cursos} /><p className="mt-3"><strong className="text-2xl">{feitas}</strong> <span className="text-lg">de {total} aulas atribuídas.</span> <span className="opacity-85">Cada quadrado representa uma aula.</span></p></div>}
         {demo && <p className="lg:col-span-2">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
         <div data-guia="passos" className="rounded-2xl bg-fundo p-5 text-tinta">{!edita ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-bold">Consulta</h2><p className="mt-1 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p></div><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></div>

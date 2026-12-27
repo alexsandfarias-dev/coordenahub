@@ -32,6 +32,9 @@ export const mudarAula = (d: Dados, id: string, m: Partial<Pick<Aula, "professor
   return { ...d, aulas: d.aulas.map((a) => (a.id === alvo ? { ...a, ...m } : a)) };
 };
 
+/** Tira professor e dia das aulas pedidas. Junções e salas ficam. */
+export const removerDistribuicao = (d: Dados, ids: Set<string>): Dados => ({ ...d, aulas: d.aulas.map((a) => (ids.has(a.id) ? { ...a, professorId: null, dia: null } : a)) });
+
 /** Leva a aula para o dia. Se a turma já tem outra ali, as duas trocam de lugar. */
 export function moverAula(d: Dados, id: string, dia: number | null): Dados {
   const a = d.aulas.find((x) => x.id === principal(d, id));

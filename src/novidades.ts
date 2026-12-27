@@ -1,6 +1,16 @@
 /** O que mudou para quem usa, em poucas linhas. O registro completo está no CHANGELOG.md. Quem só consulta não vê as que são de edição. */
 export interface Novidade { titulo: string; texto: string; /** Tela onde ela está. */ tela?: string; edita?: boolean }
 export const NOVIDADES: { versao: string; itens: Novidade[] }[] = [
+  { versao: "0.30.0", itens: [
+    { titulo: "Simulação", texto: "Teste à vontade em uma cópia só sua. No fim, compare com os dados reais e escolha aplicar, guardar ou descartar.", tela: "distribuicao", edita: true },
+  ] },
+  { versao: "0.29.0", itens: [
+    { titulo: "Remover distribuição", texto: "Tira o professor e o dia das aulas para recomeçar. A distribuição anterior fica guardada em Versões.", tela: "distribuicao", edita: true },
+  ] },
+  { versao: "0.28.0", itens: [
+    { titulo: "Dias dos professores na própria lista", texto: "Toque nos dias ao lado do nome. O sistema salva sozinho e mostra onde já há aula.", tela: "professores", edita: true },
+    { titulo: "Escolha o professor sem abrir a aula", texto: "Nos relatórios, cada aula sem professor traz uma lista de quem pode assumi-la.", tela: "relatorios", edita: true },
+  ] },
   { versao: "0.27.0", itens: [
     { titulo: "Novidades dentro do sistema", texto: "Esta janela conta o que mudou, sem sair do CoordenaHub." },
   ] },

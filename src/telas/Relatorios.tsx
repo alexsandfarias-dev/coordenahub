@@ -11,14 +11,15 @@ import { PREVIA, entregar } from "../ui/entregar";
 import { gerarXlsx } from "../xlsxSaida";
 import { tom } from "../ui/tom";
 import { Barra, Cabecalho } from "../ui/pecas";
+import { EscolherNaLinha } from "./EscolherNaLinha";
 import { FichaAula } from "./FichaAula";
 import { EscolherRelatorio } from "./EscolherRelatorio";
 import { TODOS, abrirRelatorio, mudarRelatorio, useParteDoEndereco, useRelatorio } from "./filtro";
 
 const PRINCIPAIS: (keyof FiltroRelatorio)[] = ["professor", "curso", "turno"], POR_VEZ = 6;
 const VISOES: { id: Visao; titulo: string; sub: string }[] = [
-  { id: "professor", titulo: "Aulas por professor", sub: "Lista de aulas e horas de cada professor. Clique em uma aula para alterar." }, { id: "disciplina", titulo: "Aulas por disciplina", sub: "Quem leciona cada disciplina, em todas as turmas. Clique em uma aula para alterar." },
-  { id: "turma", titulo: "Aulas por turma", sub: "As disciplinas de cada turma. Clique em uma aula para alterar." }, { id: "mapa", titulo: "Mapa de turmas", sub: "Uma folha por curso e turno. Escolha um curso ou imprima todos." },
+  { id: "professor", titulo: "Aulas por professor", sub: "Lista de aulas e horas de cada professor. Clique em uma aula para alterar." }, { id: "disciplina", titulo: "Aulas por disciplina", sub: "Quem leciona cada disciplina, em todas as turmas. Escolha o professor na própria linha." },
+  { id: "turma", titulo: "Aulas por turma", sub: "As disciplinas de cada turma. Escolha o professor na própria linha." }, { id: "mapa", titulo: "Mapa de turmas", sub: "Uma folha por curso e turno. Escolha um curso ou imprima todos." },
   { id: "horarios", titulo: "Horários dos professores", sub: "A semana de cada professor. Escolha um ou imprima todos." }, { id: "semana", titulo: "Semana completa", sub: "Todas as aulas de cada dia, de manhã e à noite." }, { id: "resumo", titulo: "Resumo por curso", sub: "Totais dos cursos e horas de cada professor." },
 ];
 
@@ -28,7 +29,7 @@ export function Relatorios() {
 }
 
 function Relatorio({ visao, titulo: padrao, sub }: { visao: Visao; titulo: string; sub: string }) {
-  const { dados } = useLoja();
+  const { dados, pessoa } = useLoja(), edita = !pessoa || !!pessoa.edita;
   const { f: pedido } = useRelatorio();
   const titulo = pedido.situacao === "sem" ? "Aulas sem professor" : pedido.situacao === "conflito" ? "Aulas em conflito" : padrao;
   const meus = useMeus(dados.cursos), f = pedido.curso === TODOS && !meus.filtra ? { ...pedido, curso: "" } : pedido;
@@ -52,7 +53,7 @@ function Relatorio({ visao, titulo: padrao, sub }: { visao: Visao; titulo: strin
     ...(dados.salas.length ? [{ campo: "sala" as const, nome: "Sala", todos: "Todas as salas", opcoes: [...dados.salas.map((s) => ({ id: s.id, nome: nomeSala(s) })), { id: SEM_SALA, nome: "Sem sala" }] }] : []),
     { campo: "situacao", nome: "Situação", todos: "Qualquer situação", opcoes: Object.entries(SITUACOES).map(([id, nome]) => ({ id, nome })) },
   ];
-  const principais = filtros.filter((x) => PRINCIPAIS.includes(x.campo)).sort((a, b) => PRINCIPAIS.indexOf(a.campo) - PRINCIPAIS.indexOf(b.campo)), outros = filtros.filter((x) => !PRINCIPAIS.includes(x.campo)), todosFiltros = abrirFiltros || outros.some((x) => f[x.campo]);
+  const principais = filtros.filter((x) => PRINCIPAIS.includes(x.campo)).sort((a, b) => PRINCIPAIS.indexOf(a.campo) - PRINCIPAIS.indexOf(b.campo)), outros = filtros.filter((x) => !PRINCIPAIS.includes(x.campo)), todosFiltros = abrirFiltros || outros.some((x) => x.campo !== "situacao" && f[x.campo]);
   const ativos = filtros.filter((x) => f[x.campo]).map((x) => ({ campo: x.campo, nome: x.opcoes.find((o) => o.id === f[x.campo])?.nome ?? "" }));
   const sem = aulas.filter((a) => !a.prof).length, profs = new Set(aulas.flatMap((a) => a.prof?.id ?? [])).size, conflitos = aulas.filter((a) => a.alertas.length).length;
   const fatos = [[aulas.length, aulas.length === 1 ? "aula" : "aulas"], [horas(horasNaCarga(dados, aulas)), "por semana na carga"], [profs, profs === 1 ? "professor" : "professores"], [sem, "sem professor"], [conflitos, "em conflito"]] as const;
@@ -73,24 +74,25 @@ function Relatorio({ visao, titulo: padrao, sub }: { visao: Visao; titulo: strin
   return (
     <div className="pagina">
       <a href="#relatorios" className="mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-suave hover:text-tinta print:hidden"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m15 6-6 6 6 6" /></svg>Todos os relatórios</a>
-      <Cabecalho titulo={folhas ? <span className="print:hidden">{titulo}</span> : <>{titulo}<span className="hidden print:inline">, {dados.semestre}</span></>} sub={sub}>
+      <Cabecalho titulo={folhas ? <span className="print:hidden">{titulo}</span> : <>{titulo}<span className="hidden print:inline">, {dados.semestre}</span></>} sub={edita ? (pedido.situacao === "conflito" ? "Clique em Resolver para trocar o dia ou o professor." : sub) : sub.replace(/ (Clique em uma aula para alterar|Escolha o professor na própria linha)\./, "")}>
         <button type="button" className="botao print:hidden" disabled={!aulas.length} onClick={() => folhas && !PREVIA ? excel() : entregar(`relatorio-${dados.semestre}.csv`, csvAulas(dados, aulas), "text/csv")}>{PREVIA ? "Copiar planilha" : folhas ? "Baixar Excel" : "Baixar planilha"}</button>
         {!PREVIA && <button type="button" className="botao botao-forte print:hidden" disabled={!aulas.length} onClick={() => print()}>Imprimir ou PDF</button>}</Cabecalho>
       <div className="folha">
 
       <div className="pb-5 print:hidden"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">{principais.map(campoFiltro)}
-        {!outros.some((x) => f[x.campo]) && <button type="button" className="botao self-end" aria-expanded={todosFiltros} onClick={() => setAbrirFiltros(!abrirFiltros)}>{todosFiltros ? "Menos filtros" : "Mais filtros"}</button>}</div>
+        {!outros.some((x) => x.campo !== "situacao" && f[x.campo]) && <button type="button" className="botao self-end" aria-expanded={todosFiltros} onClick={() => setAbrirFiltros(!abrirFiltros)}>{todosFiltros ? "Menos filtros" : "Mais filtros"}</button>}</div>
         {todosFiltros && <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{outros.map(campoFiltro)}</div>}</div>
       {ativos.length > 0 && <><div className="mb-4 flex flex-wrap items-center gap-2 print:hidden">{ativos.map((a) => <button key={a.campo} type="button" className="min-h-10 rounded-lg bg-plano px-3 font-semibold hover:line-through" aria-label={`Retirar filtro ${a.nome}`} onClick={() => por({ [a.campo]: "" })}>{a.nome} <span aria-hidden className="text-suave">✕</span></button>)}
         <button type="button" className="elo min-h-10 px-2" onClick={() => mudarRelatorio({ f: SEM_FILTRO })}>Limpar filtros</button></div></>}
       {(ativos.length > 0 || meus.filtra) && <p className={`mb-3 hidden ${folhas ? "" : "print:block"}`}>Filtros: {[...ativos.map((a) => a.nome), ...(meus.filtra && !f.curso ? meus.cursos.map((c) => c.nome) : [])].join(", ")}</p>}
 
-      <dl aria-live="polite" className={`mb-7 flex flex-wrap gap-x-9 gap-y-3 rounded-xl bg-plano px-5 py-4 print:bg-transparent print:px-0 ${folhas ? "print:hidden" : ""}`}>{fatos.map(([n, t]) => <div key={t} className="flex flex-col-reverse"><dt className="text-suave">{t}</dt><dd className={`text-2xl leading-tight font-bold ${t === "em conflito" && n ? "text-erro" : ""}`}>{n}</dd></div>)}</dl>
+      <dl aria-live="polite" className={`mb-7 flex flex-wrap gap-x-9 gap-y-3 rounded-xl bg-plano px-5 py-4 print:bg-transparent print:px-0 ${folhas ? "print:hidden" : ""}`}>{fatos.map(([n, t]) => { const s = t === "sem professor" ? "sem" : t === "em conflito" ? "conflito" : "", numero = <dd className={`text-2xl leading-tight font-bold ${t === "em conflito" && n ? "text-erro" : ""}`}>{n}</dd>; return (
+        <div key={t} className="relative flex flex-col-reverse"><dt className="text-suave">{s && !!n && f.situacao !== s ? <button type="button" className="elo text-left before:absolute before:-inset-2 before:content-[''] hover:text-tinta" aria-label={`Mostrar só as aulas ${t}`} onClick={() => por({ situacao: s })}>{t}</button> : t}</dt>{numero}</div>); })}</dl>
 
       {professor && !folhas && <p className="mb-6 max-w-[90ch]"><strong>{professor.nome}</strong> {professor.disciplinas.length ? `já lecionou ${professor.disciplinas.join(", ")}.` : "ainda não tem disciplinas no cadastro."} Limite de {horas(limiteDe(professor))} por semana.</p>}
       {!aulas.length ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">{professor && !an.cargas.get(professor.id)?.aulas.length ? `${professor.nome} ainda não tem aulas em ${dados.semestre}` : "Nenhuma aula com esses filtros"}</h2><p className="mt-1 text-suave">{professor ? "Atribua as aulas em Distribuição ou retire o filtro de professor." : "Retire um dos filtros para ver mais aulas."}</p></div>
         : visao === "resumo" ? <Resumo aulas={aulas} parcial={aulas.length < an.aulas.length} /> : visao === "mapa" ? <Mapa aulas={aulas} abrir={setAula} /> : horarios ? <Horarios quadros={quadros} /> : visao === "semana" ? <Semana aulas={aulas} abrir={setAula} />
-        : (() => { const grupos = agrupar(aulas, visao); return <><div className="grid gap-9 print:gap-5">{grupos.map((g, i) => <Bloco key={g.id || "sem"} g={g} visao={visao} cargas={an.cargas} abrir={setAula} soNoPapel={i >= quantos} />)}</div>
+        : (() => { const grupos = agrupar(aulas, visao); return <><div className="grid gap-9 print:gap-5">{grupos.map((g, i) => <Bloco key={g.id || "sem"} g={g} visao={visao} an={an} edita={edita} abrir={setAula} soNoPapel={i >= quantos} />)}</div>
           {grupos.length > quantos && <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-linha pt-5 print:hidden"><button type="button" className="botao" onClick={() => setQuantos(quantos + 20)}>Mostrar mais</button><p className="text-suave">{quantos} de {grupos.length}. A impressão e a planilha trazem todos.</p></div>}</>; })()}
       </div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
@@ -101,8 +103,9 @@ function Relatorio({ visao, titulo: padrao, sub }: { visao: Visao; titulo: strin
 const dia = (a: AulaCheia) => (a.aula.dia ? DIAS[a.aula.dia - 1].curto : a.disc.modalidade === "PRE" ? "sem dia" : MODALIDADES[a.disc.modalidade]);
 const Turno = ({ a }: { a: AulaCheia }) => <span className={`inline-block rounded px-2 py-0.5 text-[14px] font-semibold ${a.turma.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>{a.turma.turno === "M" ? "Manhã" : "Noite"}</span>;
 
-function Bloco({ g, visao, cargas, abrir, soNoPapel }: { /** Fora da tela por enquanto, mas presente na impressão. */ soNoPapel: boolean; cargas: Analise["cargas"]; g: Grupo; visao: "professor" | "disciplina" | "turma"; abrir: (id: string) => void }) {
+function Bloco({ g, visao, an, edita, abrir, soNoPapel }: { /** Fora da tela por enquanto, mas presente na impressão. */ soNoPapel: boolean; an: Analise; edita: boolean; g: Grupo; visao: "professor" | "disciplina" | "turma"; abrir: (id: string) => void }) {
   const { dados } = useLoja();
+  const cargas = an.cargas;
   const [todas, setTodas] = useState(false);
   const h = horasNaCarga(dados, g.aulas), prof = visao === "professor" ? dados.professores.find((p) => p.id === g.id) : undefined;
   const sem = g.aulas.filter((a) => !a.prof).length;
@@ -110,14 +113,15 @@ function Bloco({ g, visao, cargas, abrir, soNoPapel }: { /** Fora da tela por en
   const sabem = visao === "disciplina" ? dados.professores.filter((p) => p.disciplinas.some((x) => chave(x) === g.id)).map((p) => p.nome) : [];
   const nota = visao === "professor" ? (g.pendente ? "" : `${h < cargas.get(g.id)!.horas ? `${horas(h)} nestas aulas e ${horas(cargas.get(g.id)!.horas)} no total` : `${horas(h)} por semana`}${prof ? `, limite de ${horas(limiteDe(prof))}` : ""}`) : `${sem ? `${sem} sem professor` : "todas com professor"}${turma ? `, ${turma.periodo}º período` : ""}`;
   const naTela = todas || g.aulas.length <= 12 ? g.aulas.length : 10;
-  const colunas = [visao !== "disciplina" && "Disciplina", visao !== "turma" && "Turma", visao !== "turma" && "Turno", "Dia", dados.salas.length > 0 && "Sala", "Horas", visao !== "professor" && "Professor"].filter(Boolean) as string[];
-  const celula = (c: string, a: AulaCheia): ReactNode => c === "Disciplina" ? a.disc.nome : c === "Turma" ? `${a.codigo}${a.junto ? `, junto de ${a.junto}` : ""}` : c === "Turno" ? <Turno a={a} /> : c === "Dia" ? dia(a) : c === "Sala" ? a.sala?.nome ?? <span className="text-suave">sem sala</span> : c === "Horas" ? <>{horas(a.horas)}{!dados.contam.includes(a.disc.modalidade) && <span className="text-suave"> fora da carga</span>}</> : a.prof?.nome ?? <span className="text-suave">Sem professor</span>;
+  const colunas = [visao !== "disciplina" && "Disciplina", visao !== "turma" && "Turma", visao !== "turma" && "Turno", "Dia", dados.salas.length > 0 && "Sala", "Horas", (visao !== "professor" || g.pendente) && "Professor"].filter(Boolean) as string[];
+  const celula = (c: string, a: AulaCheia, visivel: boolean): ReactNode => c === "Disciplina" ? a.disc.nome : c === "Turma" ? `${a.codigo}${a.junto ? `, junto de ${a.junto}` : ""}` : c === "Turno" ? <Turno a={a} /> : c === "Dia" ? dia(a) : c === "Sala" ? a.sala?.nome ?? <span className="text-suave">sem sala</span> : c === "Horas" ? <>{horas(a.horas)}{!dados.contam.includes(a.disc.modalidade) && <span className="text-suave"> fora da carga</span>}</>  : a.prof ? (edita && a.alertas.length ? <span className="flex flex-wrap items-center gap-x-3">{a.prof.nome}<button type="button" className="botao min-h-9 px-3 print:hidden" aria-label={`Resolver ${a.disc.nome}, ${a.codigo}`} onClick={() => abrir(a.aula.id)}>Resolver</button></span> : a.prof.nome)
+    : edita && visivel && !a.junto ? <EscolherNaLinha a={a} an={an} abrir={abrir} /> : <span className="text-suave">Sem professor</span>;
   return (
     <section className={`${g.aulas.length <= 25 ? "break-inside-avoid-page" : ""} ${soNoPapel ? "hidden print:block" : ""}`}><div className="mb-1 flex flex-wrap items-baseline gap-x-4"><h2 className="text-xl font-bold">{g.nome}</h2><p className="text-suave">{g.aulas.length === 1 ? "1 aula" : `${g.aulas.length} aulas`}{nota && `, ${nota}`}</p></div>
       {sabem.length > 0 && <p className="mb-2 text-suave">Já lecionaram: {sabem.join(", ")}</p>}
       <table className="w-full border-collapse text-left"><thead className="hidden md:table-header-group print:table-header-group"><tr className="border-b border-linha text-[15px] text-suave">{colunas.map((c) => <th key={c} scope="col" className={`py-2 pr-4 font-normal first:pl-2 ${LARGURA[c]}`}>{c}</th>)}</tr></thead>
         <tbody>{g.aulas.map((a, linha) => <tr key={a.aula.id} className={`${linha < naTela ? "flex md:table-row" : "hidden"} flex-wrap items-center gap-x-3 border-b border-linha py-2 md:py-0 print:table-row ${a.alertas.length ? "bg-erro-claro" : "hover:bg-plano"}`}>{colunas.map((c, i) => <td key={c} className={`md:py-2 md:pr-4 print:py-1 ${i === 0 ? "w-full font-semibold md:w-auto md:first:pl-2" : ""}`}>
-          {i === 0 ? <button type="button" className="min-h-10 text-left hover:underline print:min-h-0" onClick={() => abrir(a.aula.id)}>{celula(c, a)}{a.alertas.length > 0 && <span className="block text-[15px] font-normal text-erro">{a.alertas.join(" ")}</span>}</button> : celula(c, a)}</td>)}</tr>)}</tbody></table>
+          {i === 0 ? <button type="button" className="min-h-10 text-left hover:underline print:min-h-0" onClick={() => abrir(a.aula.id)}>{celula(c, a, false)}{a.alertas.length > 0 && <span className="block text-[15px] font-normal text-erro">{a.alertas.join(" ")}</span>}</button> : celula(c, a, !soNoPapel && linha < naTela)}</td>)}</tr>)}</tbody></table>
       {naTela < g.aulas.length && <button type="button" className="elo mt-2 min-h-10 print:hidden" onClick={() => setTodas(true)}>Mostrar as {g.aulas.length} aulas</button>}
     </section>
   );

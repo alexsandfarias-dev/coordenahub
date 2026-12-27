@@ -14,7 +14,7 @@ import { Gaveta, Pergunta } from "../ui/pecas";
 const decodificar = async (f: File) => { const b = await f.arrayBuffer(); try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); } };
 
 export function Arquivos({ fechar }: { fechar: () => void }) {
-  const { dados, semBackup, pessoa } = useLoja();
+  const { dados, semBackup, pessoa, simulacao } = useLoja();
   const substitui = !SERVIDOR || !!pessoa?.administra; // com servidor, trocar tudo afeta todo mundo
   const [trocar, setTrocar] = useState<{ titulo: string; aviso: string; novo: () => Dados } | null>(null);
   const fora = ehExemplo(dados) || !dados.professores.length ? [] : foraDosDados(dados);
@@ -46,7 +46,7 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
       {substitui && <><div className="mt-6 flex flex-wrap gap-x-6"><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Recomeçar com professores e turmas?", aviso: "Professores e turmas de 2027.1 carregados.", novo: inicial })}>Recomeçar com professores e turmas</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Abrir a demonstração?", aviso: "Demonstração carregada.", novo: exemplo })}>Ver demonstração</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Começar do zero?", aviso: "Tudo foi apagado.", novo: vazio })}>Começar do zero</button></div>
       <p className="mt-2 text-suave">Os três substituem o que está na tela. A demonstração usa professores fictícios.</p></>}
       <p className="mt-6 text-suave">CoordenaHub {__VERSAO__}</p>
-      {trocar && <Pergunta titulo={trocar.titulo} texto={`Isso substitui tudo o que está na tela${SERVIDOR ? " para todos os coordenadores" : ""}${semBackup ? `, inclusive ${semBackup === 1 ? "1 alteração" : `${semBackup} alterações`} sem backup` : ""}.`} acao="Substituir" fechar={() => setTrocar(null)} confirmar={() => { void guardarCopia(dados, "antes").catch(() => {}).then(() => { mudar(trocar.aviso, trocar.novo()); fechar(); }); }} />}
+      {trocar && <Pergunta titulo={trocar.titulo} texto={`Isso substitui tudo o que está na tela${simulacao ? ", só na simulação" : SERVIDOR ? " para todos os coordenadores" : ""}${semBackup && !simulacao ? `, inclusive ${semBackup === 1 ? "1 alteração" : `${semBackup} alterações`} sem backup` : ""}.`} acao="Substituir" fechar={() => setTrocar(null)} confirmar={() => { void guardarCopia(dados, "antes").catch(() => {}).then(() => { mudar(trocar.aviso, trocar.novo()); fechar(); }); }} />}
     </Gaveta>
   );
 }

@@ -1,4 +1,4 @@
-import { avisar, backupFeito } from "../loja";
+import { avisar, backupFeito, prefixo } from "../loja";
 import type { Dados } from "../tipos";
 
 // A prévia no Claude não permite baixar nem imprimir; nela o botão copia o conteúdo.
@@ -8,7 +8,7 @@ export async function entregar(nome: string, conteudo: string | Blob | Uint8Arra
     try { await navigator.clipboard.writeText(conteudo.replace(/^\ufeff/, "")); avisar("Conteúdo copiado."); return true; } catch { avisar("O navegador não permitiu copiar."); return false; }
   }
   const a = document.createElement("a"), url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
-  a.href = url; a.download = nome; a.click();
+  a.href = url; a.download = tipo === "application/json" ? nome : prefixo() + nome; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   return true;
 }

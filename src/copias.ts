@@ -18,7 +18,11 @@ const loja = async (modo: IDBTransactionMode) => (await abrir()).transaction("co
 
 export async function listarCopias(): Promise<Copia[]> { const l = await pedido((await loja("readonly")).getAll() as IDBRequest<Guardada[]>); return l.map(({ conteudo: _, ...c }) => c).sort((a, b) => (a.id < b.id ? 1 : -1)); }
 export async function lerCopia(id: string): Promise<string> { const c = await pedido((await loja("readonly")).get(id) as IDBRequest<Guardada | undefined>); if (!c) throw new Error("Esta cópia não existe mais."); return c.conteudo; }
+let pausadas = false;
+/** Durante a simulação, nada do que está na tela pode virar cópia dos dados reais. */
+export const pausarCopias = (sim: boolean) => { pausadas = sim; };
 export async function guardarCopia(d: Dados, motivo: Motivo) {
+  if (pausadas) return;
   if (!d.aulas.length && !d.professores.length) return;
   const c: Guardada = { id: new Date().toISOString(), motivo, com: d.aulas.filter((a) => a.professorId).length, aulas: d.aulas.length, professores: d.professores.length, conteudo: JSON.stringify(d) };
   await pedido((await loja("readwrite")).put(c));

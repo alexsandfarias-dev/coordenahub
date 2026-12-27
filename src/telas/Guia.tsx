@@ -58,7 +58,7 @@ export function Guia({ um, edita = true, fechar }: { um?: { onde: string; titulo
       if (p && !alvo && tentativas++ < 60) { quadro = requestAnimationFrame(chegar); return; } // a tela ainda está abrindo
       if (alvo && !alvo.closest("header, nav")) {
         const r = alvo.getBoundingClientRect(), junto = r.height + 28 + cartao.current!.offsetHeight;
-        scrollTo(0, scrollY + r.top - Math.max(20, (innerHeight - junto) / 2));
+        scrollTo(0, scrollY + r.top - Math.max(80, (innerHeight - junto) / 2));
       } else if (alvo) { const q = alvo.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight) alvo.scrollIntoView({ block: "nearest" }); }
       medir();
     };

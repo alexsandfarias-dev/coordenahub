@@ -1,5 +1,20 @@
 # Versões
 
+## 0.30.0 (27/12/2026)
+
+- Simulação: botão Simular, no Painel e em Distribuição. Tudo o que a pessoa muda fica só no navegador dela, e uma faixa amarela indica isso em todas as telas. Ao encerrar, o sistema compara com os dados reais e permite aplicar, guardar em Versões ou descartar.
+- Durante a simulação, os envios a professores e a restauração de backup ficam desligados, e as planilhas e impressões saem identificadas.
+
+## 0.29.0 (27/12/2026)
+
+- Distribuição: botão Remover distribuição, que tira professor e dia das aulas de todos os cursos ou só do curso e turno abertos. Pede confirmação e antes guarda a distribuição atual em Versões.
+
+## 0.28.0 (27/12/2026)
+
+- Professores: os dias em que cada um pode são marcados na própria lista e salvos sozinhos, com Desfazer. Um ponto mostra onde já há aula, e um aviso aponta as aulas fora dos dias marcados. Substitui o modo Editar todos.
+- Relatórios: cada aula sem professor traz uma lista de quem cabe na carga e tem o dia livre. O dia entra junto.
+- Os números "sem professor" e "em conflito" dos relatórios filtram a lista, e cada conflito tem o botão Resolver.
+
 ## 0.27.0 (26/12/2026)
 
 - Novidades abre dentro do sistema, em uma janela simples, com atalho para cada tela.

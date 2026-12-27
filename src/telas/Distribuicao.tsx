@@ -1,26 +1,28 @@
 import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { criarTurma, disciplinasDe, excluirTurma, matrizesDe, moverAula, trocarMatriz } from "../acoes";
 import { matrizPara } from "../exemplo";
-import { mudar, useLoja } from "../loja";
+import { mudar, simular, useLoja } from "../loja";
 import { incompleta, useMeus } from "../meus";
 import { analisar, codigoTurma, nomeSala, type AulaCheia } from "../regras";
 import { DIAS, MODALIDADES, TURNOS, nomeDia, nomeMatriz, type Turma, type Turno } from "../tipos";
 import { Cabecalho, Gaveta, Opcoes, Pergunta } from "../ui/pecas";
 import { tom } from "../ui/tom";
-import { Completar } from "./Completar";
+import { Completar, type Lugar } from "./Completar";
 import { FichaAula } from "./FichaAula";
+import { RemoverDistribuicao } from "./RemoverDistribuicao";
 import { CadastrarSalas, SalasDasTurmas } from "./Salas";
 import { Versoes } from "./Versoes";
 import { abrirRelatorio, filtrar, useFiltro } from "./filtro";
 
 export function Distribuicao() {
-  const { dados, pessoa } = useLoja();
+  const { dados, pessoa, simulacao } = useLoja();
   const f = useFiltro(), comVersoes = dados.versoes.length > 0 || dados.aulas.some((a) => a.professorId);
   const an = useMemo(() => analisar(dados), [dados]);
   const [aula, setAula] = useState<string | null>(null);
   const [salas, setSalas] = useState<"cadastro" | "turmas" | null>(null);
   const [nova, setNova] = useState(false);
   const [completando, setCompletando] = useState(false);
+  const [removendo, setRemovendo] = useState(false);
   const [excluir, setExcluir] = useState<string | null>(null);
   const [trocando, setTrocando] = useState<string | null>(null);
   const [soPendentes, setSoPendentes] = useState(false);
@@ -46,10 +48,13 @@ export function Distribuicao() {
   const incompletas = porTurma && linhas.some((l) => l.aulas.some(incompleta)), pendentes = porTurma ? linhas.reduce((n, l) => n + l.aulas.filter(pede).length, 0) : 0, filtrando = soPendentes && porTurma && pendentes > 0;
   const vistas = filtrando ? linhas.filter((l) => l.aulas.some(pede)) : linhas;
 
+  /** Onde gerar ou remover: do que está na tela até tudo. */
+  const lugares: Lugar[] = [{ nome: `${curso.nome}, ${f.turno === "M" ? "manhã" : "noite"}`, serve: (a) => a.turma.cursoId === curso.id && a.turma.turno === f.turno }, ...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }];
+
   return (
     <>
       <div className="pagina">
-      <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor. Clique em uma aula para alterar."}><button type="button" className="botao" onClick={() => abrirRelatorio("mapa", { curso: curso.id })}>Mapa de turmas</button>{comVersoes && <button type="button" data-guia="versoes" className="botao" onClick={() => document.getElementById("versoes")?.scrollIntoView({ behavior: "smooth" })}>Versões{dados.versoes.length > 0 && <span className="font-normal text-suave">{dados.versoes.length}</span>}</button>}</Cabecalho>
+      <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor. Clique em uma aula para alterar."}><button type="button" className="botao" onClick={() => abrirRelatorio("mapa", { curso: curso.id })}>Mapa de turmas</button>{!simulacao && (!pessoa || pessoa.edita) && <button type="button" data-guia="simular" className="botao" onClick={simular}>Simular</button>}{comVersoes && <button type="button" data-guia="versoes" className="botao" onClick={() => document.getElementById("versoes")?.scrollIntoView({ behavior: "smooth" })}>Versões{dados.versoes.length > 0 && <span className="font-normal text-suave">{dados.versoes.length}</span>}</button>}</Cabecalho>
       <div className={`faixa mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-4 md:px-6 ${f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>
         {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
           : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
@@ -62,12 +67,13 @@ export function Distribuicao() {
         {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
           {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}
           <button type="button" data-guia="nova-turma" className="botao" onClick={() => setNova(true)}>Nova turma</button>
+          {(!pessoa || pessoa.edita) && dados.aulas.some((a) => a.professorId || a.dia) && <button type="button" data-guia="remover" className="botao" onClick={() => setRemovendo(true)}>Remover distribuição</button>}
           {pendentes > 0 && <button type="button" data-guia="pendentes" aria-pressed={soPendentes} className="botao aria-pressed:border-tinta aria-pressed:bg-plano md:ml-auto" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="font-normal text-suave">{pendentes}</span></>}</button>}
           {dados.salas.length > 0 && <button type="button" className="botao" onClick={() => setSalas("turmas")}>Salas das turmas</button>}
           </div>}
         {porSala && dados.salas.length > 0 && <div className="mb-5 flex flex-wrap items-center gap-3"><button type="button" className="botao botao-forte" onClick={() => setSalas("turmas")}>Salas das turmas</button><button type="button" className="botao" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>}
         {linhas.length ? <div className="grid gap-4 md:gap-0">
-          <div aria-hidden className="sticky top-0 z-10 hidden grid-cols-[120px_repeat(6,minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{DIAS.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
+          <div aria-hidden className="sticky top-[var(--faixa,0px)] z-10 hidden grid-cols-[120px_repeat(6,minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{DIAS.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
           {vistas.map((l) => { const soltas = l.aulas.filter((a) => !a.aula.dia); return (
             <section key={l.id} id={l.turma ? `turma-${l.id}` : undefined} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[120px_repeat(6,minmax(0,1fr))]">
               <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-lg leading-tight font-bold">{l.nome}</h2>{l.sub && <p className="text-suave">{l.sub}</p>}{l.alerta && <p className="text-[15px] text-erro">{l.alerta}</p>}</div>
@@ -85,7 +91,8 @@ export function Distribuicao() {
           : <p className="border-t border-linha py-8 text-suave">Nenhum professor tem aula {f.turno === "M" ? "de manhã" : "à noite"} ainda{meus.filtra && " nos meus cursos"}.</p>}
       </div>{comVersoes && <div className="mt-4"><Versoes edita={!pessoa || pessoa.edita} /></div>}</div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
-      {completando && <Completar lugares={[{ nome: `${curso.nome}, ${f.turno === "M" ? "manhã" : "noite"}`, serve: (a) => a.turma.cursoId === curso.id && a.turma.turno === f.turno }, ...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
+      {removendo && <RemoverDistribuicao lugares={[...lugares].reverse()} fechar={() => setRemovendo(false)} />}
+      {completando && <Completar lugares={lugares} fechar={() => setCompletando(false)} />}
       {excluir && (() => { const l = linhas.find((x) => x.id === excluir); const com = l?.aulas.filter((a) => a.prof).length ?? 0; return l && <Pergunta titulo={`Excluir a turma ${l.nome}?`} texto={`Saem as ${l.aulas.length} aulas dela${com ? `, ${com} já com professor` : ""}.`} acao="Excluir turma" fechar={() => setExcluir(null)} confirmar={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))} />; })()}
       {trocando && (() => { const l = linhas.find((x) => x.id === trocando), t = l?.turma; if (!l || !t) return null;
         const para = matrizes[(matrizes.indexOf(t.matriz) + 1) % matrizes.length], depois = trocarMatriz(dados, t.id, para), ficam = new Set(depois.aulas.map((a) => a.id)), perde = l.aulas.filter((a) => a.prof && !ficam.has(a.aula.id)).length;

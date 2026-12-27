@@ -12,8 +12,9 @@ const resumo = (com: number, aulas: number) => `${com} de ${aulas} aulas com pro
 const contar = (d: Dados) => resumo(d.aulas.filter((a) => a.professorId).length, d.aulas.length);
 
 /** O arquivo no computador e as cópias que o navegador guarda sozinho. */
-export function Backup({ restaura, fechar }: { /** Pode substituir os dados de todos. */ restaura: boolean; fechar: () => void }) {
-  const { dados } = useLoja();
+export function Backup({ restaura: pode, fechar }: { /** Pode substituir os dados de todos. */ restaura: boolean; fechar: () => void }) {
+  const { dados: naTela, simulacao } = useLoja(), dados = simulacao?.real ?? naTela;
+  const restaura = pode && !simulacao;
   const ref = useRef<HTMLInputElement>(null);
   const [copias, setCopias] = useState<Copia[]>([]);
   const [volta, setVolta] = useState<{ de: string; novo: Dados } | null>(null);
@@ -25,7 +26,7 @@ export function Backup({ restaura, fechar }: { /** Pode substituir os dados de t
   const restaurar = async () => { const v = volta!; try { await guardarCopia(dados, "antes"); } catch { /* o Desfazer continua valendo */ } mudar("Backup restaurado.", v.novo); fechar(); };
   return (
     <section className="mb-6 rounded-xl bg-plano p-4"><h3 className="text-lg font-bold">Backup</h3>
-      <p className="mt-1 mb-3 text-suave">{dias === null ? "Você ainda não baixou um backup neste navegador." : dias === 0 ? "Último backup baixado hoje." : `Último backup baixado há ${dias === 1 ? "1 dia" : `${dias} dias`}.`} Guarde o arquivo no computador ou em um pen drive.</p>
+      <p className="mt-1 mb-3 text-suave">{dias === null ? "Você ainda não baixou um backup neste navegador." : dias === 0 ? "Último backup baixado hoje." : `Último backup baixado há ${dias === 1 ? "1 dia" : `${dias} dias`}.`} Guarde o arquivo no computador ou em um pen drive.{simulacao && " O backup leva os dados reais, não a simulação. Para restaurar, encerre a simulação."}</p>
       <div className="flex flex-wrap gap-2"><button type="button" className="botao botao-forte" onClick={() => void baixar()}>{PREVIA ? "Copiar backup" : "Baixar backup"}</button>{restaura && <button type="button" className="botao" onClick={() => ref.current!.click()}>Restaurar de um arquivo</button>}
         <input ref={ref} type="file" accept=".json" className="hidden" aria-label="Restaurar backup" onChange={(e) => { const f = e.target.files?.[0]; if (f) void propor(f.name, () => { if (f.size > 5 * 1024 * 1024) throw new Error("O arquivo passa de 5 MB."); return f.text(); }); e.target.value = ""; }} /></div>
       {erro && <p role="alert" className="mt-3 text-erro">{erro}</p>}

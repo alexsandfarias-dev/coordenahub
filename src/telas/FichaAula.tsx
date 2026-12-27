@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { juntar, moverAula, mudarAula, mudarSala, separar } from "../acoes";
 import { mudar, useLoja } from "../loja";
-import { analisar, candidatos, horas, limiteDe, nomeSala, semAcento, semelhanca, type AulaCheia, type Candidato } from "../regras";
+import { analisar, candidatos, diaPara, horas, limiteDe, nomeSala, semAcento, semelhanca, type AulaCheia, type Candidato } from "../regras";
 import { DIAS, MODALIDADES, nomeDia } from "../tipos";
 import { Gaveta } from "../ui/pecas";
 
@@ -29,8 +29,7 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
   );
   const presencial = a.disc.modalidade === "PRE";
   /** O primeiro que leciona, cabe na carga e tem o dia livre. */
-  const livreEm = (c: Candidato) => (a.aula.dia ? (c.dias[a.aula.dia - 1].estado === "livre" ? a.aula.dia : undefined) : presencial ? c.dias.find((d) => d.estado === "livre")?.n : null);
-  const sugestao = a.prof ? undefined : candidatos(dados, an, a).filter((c) => c.leciona && !c.excesso).map((c) => ({ c, dia: livreEm(c) })).find((x) => x.dia !== undefined);
+  const sugestao = a.prof ? undefined : candidatos(dados, an, a).filter((c) => c.leciona && !c.excesso).map((c) => ({ c, dia: diaPara(a, c) })).find((x) => x.dia !== undefined);
   const linha = (c: Candidato) => <Linha key={c.prof.id} c={c} a={a} atribuir={atribuir} />;
   return (
     <Gaveta titulo={a.disc.nome} sub={`${a.codigo}, ${horas(a.horas)} por semana${a.disc.modalidade === "PRE" ? "" : `, ${MODALIDADES[a.disc.modalidade]}`}${dados.contam.includes(a.disc.modalidade) ? "" : ", não soma na carga"}`} fechar={fechar}>

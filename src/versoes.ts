@@ -20,6 +20,10 @@ export function usarVersao(d: Dados, v: Versao): Dados {
   return { ...d, aulas: voltam.map((a) => (a.juntoDe && !guias.has(a.juntoDe) ? { ...a, juntoDe: null } : a)) };
 }
 
+export const igualA = (a: Dados, b: Dados) => a.aulas.every((x, i) => { const y = b.aulas[i]; return x.professorId === y.professorId && x.dia === y.dia && x.juntoDe === y.juntoDe && x.salaId === y.salaId; });
+/** A distribuição atual já está guardada em alguma versão? */
+export const temVersaoIgual = (d: Dados) => d.versoes.some((v) => igualA(usarVersao(d, v), d));
+
 export interface Medida { com: number; total: number; conflitos: number; professores: number; /** Soma dos dias em que cada professor vem. */ dias: number; maior: number }
 export function medir(d: Dados): Medida {
   const an = analisar(d), cargas = [...an.cargas.values()].filter((c) => c.aulas.length);

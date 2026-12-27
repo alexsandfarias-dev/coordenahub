@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { desfazer, fecharAviso, useLoja } from "./loja";
 import { useMeus } from "./meus";
 import { NUVEM, SERVIDOR } from "./servidor";
@@ -14,6 +14,7 @@ import { Painel } from "./telas/Painel";
 import { Pessoas } from "./telas/Pessoas";
 import { FichaProfessor, Professores } from "./telas/Professores";
 import { Relatorios } from "./telas/Relatorios";
+import { FaixaSimulacao } from "./telas/FaixaSimulacao";
 import { Rodape } from "./telas/Rodape";
 import { pedirAjuda, useAjuda } from "./telas/filtro";
 import { Gaveta, Marca } from "./ui/pecas";
@@ -37,7 +38,7 @@ const menuCurto = () => { try { return localStorage.getItem(MENU) === "curto"; }
 const Icone = ({ d, forte = false }: { d: string; forte?: boolean }) => <svg viewBox="0 0 24 24" className="size-6 shrink-0 lg:size-5" fill="none" stroke="currentColor" strokeWidth={forte ? 2.4 : 1.8} strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={d} /></svg>;
 
 export function App() {
-  const { dados, aviso, salva, pessoa, espera } = useLoja();
+  const { dados, aviso, salva, pessoa, espera, simulacao } = useLoja();
   const [tela, setTela] = useState<Tela>(daUrl);
   const [arquivos, setArquivos] = useState(false);
   const [conta, setConta] = useState(false);
@@ -65,7 +66,7 @@ export function App() {
     };
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   }, []);
-  const administra = NUVEM && !!pessoa?.administra;
+  const administra = NUVEM && !!pessoa?.administra && !simulacao;
   const itensMenu: ItemMenu[] = [
     { nome: "Como usar", sub: "Passo a passo e dúvidas comuns", icone: <Icone d={AJUDA} />, ir: () => { location.hash = "como-usar"; } },
     { nome: "Arquivos", sub: "Importar planilhas e baixar backup", icone: <Icone d={PASTA} />, ir: () => setArquivos(true) },
@@ -74,7 +75,7 @@ export function App() {
     ...(pessoa ? [{ nome: pessoa.nome, sub: "Sua conta, últimas alterações e sair", icone: <Icone d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6" />, ir: () => setConta(true) }] : []),
   ];
   return (
-    <div data-menu={curto ? "curto" : "largo"} className={`flex min-h-dvh flex-col pb-16 motion-safe:transition-[padding] motion-safe:duration-200 lg:pb-0 print:min-h-0 print:p-0 ${curto ? "lg:pl-19" : "lg:pl-60"}`}>
+    <div style={simulacao && { "--faixa": "60px" } as CSSProperties} data-menu={curto ? "curto" : "largo"} className={`flex min-h-dvh flex-col pb-16 motion-safe:transition-[padding] motion-safe:duration-200 lg:pb-0 print:min-h-0 print:p-0 ${curto ? "lg:pl-19" : "lg:pl-60"}`}>
       <header className={`flex items-center gap-2 bg-fundo px-4 py-3 lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 motion-safe:transition-[width] motion-safe:duration-200 lg:overflow-x-hidden ${curto ? "lg:w-19" : "lg:w-60"} lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-y-auto lg:border-r lg:border-linha lg:bg-fundo lg:px-3 lg:py-5 print:hidden`}>
         <a href="#painel" aria-label="CoordenaHub" className="mr-auto flex items-center gap-2.5 text-xl font-extrabold tracking-tight lg:mr-0 lg:px-2 lg:pb-4 curto:justify-center curto:px-0"><span className="hidden sm:block"><Marca /></span><span className="leading-tight curto:hidden">CoordenaHub<span className="hidden text-[15px] font-normal tracking-normal text-suave lg:block">Semestre {dados.semestre}</span></span></a>
         <button type="button" data-guia="buscar" onClick={() => setBuscando(true)} aria-label="Buscar professor, turma ou disciplina" title={curto ? "Buscar (Ctrl+K)" : "Ctrl+K"} className="botao px-3 lg:mb-3 lg:justify-start lg:font-normal lg:text-suave curto:justify-center"><Icone d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5" /><span className="hidden lg:inline curto:hidden">Buscar</span><kbd className="ml-auto hidden font-sans text-[14px] lg:inline curto:hidden">Ctrl K</kbd></button>
@@ -94,6 +95,7 @@ export function App() {
           <button type="button" className={`${ACAO} hidden lg:inline-flex`} onClick={recolher} aria-expanded={!curto} aria-label={curto ? "Expandir o menu" : "Recolher o menu"} title={dica("Expandir o menu")}><Icone d={curto ? "M6 6l6 6-6 6M13 6l6 6-6 6" : "M18 6l-6 6 6 6M11 6l-6 6 6 6"} /><span className="curto:hidden">Recolher menu</span></button>
         </div>
       </header>
+      {simulacao && <FaixaSimulacao s={simulacao} />}
       {!salva && <p role="alert" className="bg-erro-claro px-4 py-3 text-center text-erro">Este navegador não está guardando os dados. Baixe um backup em Arquivos antes de fechar a página.</p>}
       {!!espera && <p role="alert" className="bg-manha px-4 py-3 text-center font-semibold text-na-manha">Sem conexão com o servidor. {espera === 1 ? "1 alteração será enviada" : `${espera} alterações serão enviadas`} quando ela voltar; não feche a página.</p>}
       <main className="flex-1">{tela === "painel" ? <Painel verHistorico={() => setConta(true)} /> : tela === "distribuicao" ? <Distribuicao /> : tela === "relatorios" ? <Relatorios /> : tela === "professores" ? <Professores /> : tela === "como-usar" ? <ComoUsar abrirArquivos={() => setArquivos(true)} verGuia={verGuia} /> : <Cursos />}</main>
@@ -115,14 +117,14 @@ export function App() {
 
 /** Quanto já foi distribuído, visível em todas as telas do computador. */
 function Andamento() {
-  const { dados, espera } = useLoja();
+  const { dados, espera, simulacao } = useLoja();
   const meus = useMeus(dados.cursos);
   const { com, total } = useMemo(() => {
     const turmas = new Map(dados.turmas.map((t) => [t.id, t.cursoId])), prof = new Map(dados.aulas.map((a) => [a.id, a.professorId]));
     const l = dados.aulas.filter((a) => meus.tem(turmas.get(a.turmaId) ?? ""));
     return { com: l.filter((a) => (a.juntoDe ? prof.get(a.juntoDe) : a.professorId)).length, total: l.length };
   }, [dados, meus.cursos]);
-  return <a href="#painel" aria-label={`${com} de ${total} aulas com professor`} title={`${com} de ${total} aulas com professor`} className="mt-auto hidden rounded-lg px-3 py-2 hover:bg-plano lg:block curto:px-1.5" hidden={!total}><span aria-hidden className="hidden text-center text-[14px] font-semibold curto:block">{Math.floor((com / (total || 1)) * 100)}%</span><span className="text-[15px] text-suave curto:hidden"><strong className="text-tinta">{com}</strong> de {total} com professor</span><span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linha"><span className="block h-full rounded-full bg-noite dark:bg-manha" style={{ width: `${(com / (total || 1)) * 100}%` }} /></span>{SERVIDOR && <span className="mt-1.5 block text-[14px] text-suave curto:hidden">{espera ? "Aguardando conexão" : "Tudo salvo"}</span>}</a>;
+  return <a href="#painel" aria-label={`${com} de ${total} aulas com professor`} title={`${com} de ${total} aulas com professor`} className="mt-auto hidden rounded-lg px-3 py-2 hover:bg-plano lg:block curto:px-1.5" hidden={!total}><span aria-hidden className="hidden text-center text-[14px] font-semibold curto:block">{Math.floor((com / (total || 1)) * 100)}%</span><span className="text-[15px] text-suave curto:hidden"><strong className="text-tinta">{com}</strong> de {total} com professor</span><span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linha"><span className="block h-full rounded-full bg-noite dark:bg-manha" style={{ width: `${(com / (total || 1)) * 100}%` }} /></span>{SERVIDOR && <span className="mt-1.5 block text-[14px] text-suave curto:hidden">{simulacao ? "Simulação, só você vê" : espera ? "Aguardando conexão" : "Tudo salvo"}</span>}</a>;
 }
 
 /** Popover nativo: fica acima da gaveta aberta. */

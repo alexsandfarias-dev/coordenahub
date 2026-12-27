@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { mudar, useLoja } from "../loja";
 import { horas } from "../regras";
-import type { Dados } from "../tipos";
 import { Pergunta } from "../ui/pecas";
-import { MAXIMO, excluirVersao, guardarVersao, medir, nomeSugerido, usarVersao, type Medida } from "../versoes";
+import { MAXIMO, excluirVersao, guardarVersao, igualA, medir, nomeSugerido, usarVersao, type Medida } from "../versoes";
 
 const COLUNAS: { nome: string; ver: (m: Medida) => string; valor: (m: Medida) => number; /** Mais é melhor? */ mais: boolean }[] = [
   { nome: "Com professor", ver: (m) => `${m.com} de ${m.total}`, valor: (m) => m.com, mais: true },
@@ -12,7 +11,6 @@ const COLUNAS: { nome: string; ver: (m: Medida) => string; valor: (m: Medida) =>
   { nome: "Maior carga", ver: (m) => horas(m.maior), valor: (m) => m.maior, mais: false },
 ];
 const quando = (t: string) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const igualA = (a: Dados, b: Dados) => a.aulas.every((x, i) => { const y = b.aulas[i]; return x.professorId === y.professorId && x.dia === y.dia && x.juntoDe === y.juntoDe && x.salaId === y.salaId; });
 
 export function Versoes({ edita }: { edita: boolean }) {
   const { dados } = useLoja();
