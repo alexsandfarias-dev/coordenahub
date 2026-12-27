@@ -5,7 +5,7 @@ import { DIAS, SEMANA_TODA, TURNOS, nomeDia, type Casa, type Professor, type Tur
 import { Barra } from "../ui/pecas";
 import { abrirRelatorio } from "./filtro";
 
-const FORTE = "border-suave bg-cartao font-medium", ESPERA = 1100, BOTAO = "min-h-10 rounded-md border px-1 text-base hover:border-tinta hover:bg-plano xl:min-h-9";
+const FORTE = "border-suave bg-cartao font-medium", ESPERA = 1100, BOTAO = "min-h-10 rounded-md border px-1 text-base hover:border-principal hover:bg-plano xl:min-h-9";
 
 /** Os dias de cada professor, marcados na própria lista. Salva sozinho quando a pessoa para de tocar. */
 export function TabelaProfessores({ lista, an, edita, abrir, aoMarcar }: { lista: Professor[]; an: Analise; edita: boolean; abrir: (id: string) => void; /** Avisa quem foi mexido, para não sumir da lista no meio do preenchimento. */ aoMarcar: (id: string) => void }) {
@@ -60,7 +60,7 @@ export function TabelaProfessores({ lista, an, edita, abrir, aoMarcar }: { lista
                 <button type="button" disabled={!edita} className={edita ? `${BOTAO} ${FORTE}` : "min-h-10 text-left font-medium xl:min-h-9"} title={edita ? `Marcar ${t.nome.toLowerCase()} de segunda a sexta` : undefined} onClick={() => turno(p, t.id, tem)}>{t.nome}</button>
                 {DIAS.map((d) => { const casa = `${t.id}${d.n}` as Casa, sim = tem.includes(casa), aula = comAula.has(casa); return (
                   <button key={casa} type="button" disabled={!edita} aria-pressed={sim} aria-label={`${nomeDia(d.n)}${aula ? ", já há aula" : ""}`} onClick={() => marcar(p, sim ? tem.filter((x) => x !== casa) : [...tem, casa])}
-                    className={`relative min-h-10 rounded-md border text-sm font-medium disabled:cursor-default xl:min-h-9 ${sim ? (t.id === "M" ? "border-manha bg-manha text-na-manha" : "border-noite bg-noite text-na-noite") : `${aula && tem.length ? "border-erro text-erro" : "border-linha text-suave"} enabled:hover:border-tinta`}`}>{d.curto}{aula && <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-current" />}</button>); })}</div>))}</div>
+                    className={`relative min-h-10 rounded-md border text-sm font-medium disabled:cursor-default xl:min-h-9 ${sim ? (t.id === "M" ? "border-principal bg-principal-claro text-na-principal-claro" : "border-principal bg-principal text-na-principal") : `${aula && tem.length ? "border-erro text-erro" : "border-linha text-suave"} enabled:hover:border-principal`}`}>{d.curto}{aula && <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-current" />}</button>); })}</div>))}</div>
           </li>); })}</ul>
     </>
   );

@@ -98,7 +98,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   return (
     <>
       <div className="pagina grid gap-4">
-      <section className="rounded-3xl bg-noite p-4 text-na-noite md:p-6"><div className="grid items-center gap-x-14 gap-y-6 px-1 pt-2 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:px-2">
+      <section className="rounded-3xl bg-principal p-4 text-na-principal md:p-6"><div className="grid items-center gap-x-14 gap-y-6 px-1 pt-2 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] xl:px-2">
         <div><h1 className="text-3xl font-semibold">Distribuição da carga horária docente</h1>
           <p className="mt-2 text-lg">Semestre letivo {dados.semestre}, {meus.filtra ? "meus cursos" : "cursos de computação"}</p>
           <div className="mt-4 flex flex-wrap gap-3"><a href="#como-usar" className="inline-flex min-h-11 items-center gap-2.5 rounded-lg border-2 border-white/45 px-4 font-medium hover:border-white hover:bg-white/10"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>{edita && !simulacao && <button type="button" className="min-h-11 rounded-lg border-2 border-white/45 px-4 font-medium hover:border-white hover:bg-white/10" onClick={simular}>Simular</button>}</div></div>
@@ -111,7 +111,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
             : total > 0 ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-semibold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor, nos dias que cada um informou, e não há conflito.</p></div><button type="button" className={FORTE} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></div> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
       </section>
       <section aria-label="O que pede decisão"><ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{decisoes.map((x) => (
-        <li key={x.um}>{x.n ? <button type="button" onClick={x.ir} className={`folha flex h-full w-full flex-col items-start !p-4 text-left hover:border-tinta md:!p-5 ${x.erro ? "border-erro" : ""}`}><strong className={`block text-4xl leading-none font-semibold ${x.erro ? "text-erro" : ""}`}>{x.n}</strong><span className="mt-2 block leading-snug">{x.n === 1 ? x.um : x.varios}</span></button>
+        <li key={x.um}>{x.n ? <button type="button" onClick={x.ir} className={`folha flex h-full w-full flex-col items-start !p-4 text-left hover:border-principal md:!p-5 ${x.erro ? "border-erro" : ""}`}><strong className={`block text-4xl leading-none font-semibold ${x.erro ? "text-erro" : ""}`}>{x.n}</strong><span className="mt-2 block leading-snug">{x.n === 1 ? x.um : x.varios}</span></button>
           : <div className="folha h-full !p-4 md:!p-5"><strong aria-hidden className="block text-3xl leading-9 text-certo">✓</strong><span className="mt-2 block leading-snug text-suave">{x.zero}</span></div>}</li>))}</ul>
         <ul aria-label="Totais" className="mt-3 flex flex-wrap gap-x-7 px-1">{numeros.map((x) => <li key={x.nome}><button type="button" onClick={x.ir} className="min-h-11 text-suave hover:underline"><strong className="font-semibold text-tinta">{x.n}</strong> {x.nome}</button></li>)}</ul></section>
         {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6 border-erro"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><h2 className="text-2xl font-semibold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>{edita && <button type="button" data-guia="resolver" className="botao botao-forte" onClick={() => setResolvendo(true)}>Resolver automaticamente</button>}</div>
@@ -158,21 +158,21 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
     </>
   );
 }
-const FORTE = "min-h-12 rounded-lg bg-manha px-5 font-medium text-na-manha hover:brightness-105";
+const FORTE = "botao botao-forte";
 const LINK = "elo min-h-11 text-left font-medium";
 /** Uma casa por aula, uma faixa por curso. Acende quando a aula recebe professor. */
 function Mapa({ aulas, cursos }: { aulas: AulaCheia[]; cursos: Curso[] }) {
   return <div aria-hidden className="grid max-w-[680px] gap-2.5">{cursos.map((c) => {
     const l = aulas.filter((a) => a.turma.cursoId === c.id).sort((a, b) => a.turma.periodo - b.turma.periodo || a.codigo.localeCompare(b.codigo));
-    return l.length > 0 && <div key={c.id} className="grid grid-cols-[62px_minmax(0,1fr)] gap-2"><span className="text-sm leading-none font-semibold opacity-85">{c.sigla}</span><div className="flex flex-wrap gap-[3px]">{l.map((a) => <span key={a.aula.id} className={`size-2 rounded-[2px] transition-colors duration-500 motion-reduce:transition-none sm:size-2.5 ${a.alertas.length ? "bg-[#ff9288]" : a.prof ? "bg-manha" : "bg-white/20"}`} />)}</div></div>; })}</div>;
+    return l.length > 0 && <div key={c.id} className="grid grid-cols-[62px_minmax(0,1fr)] gap-2"><span className="text-sm leading-none font-semibold opacity-85">{c.sigla}</span><div className="flex flex-wrap gap-[3px]">{l.map((a) => <span key={a.aula.id} className={`size-2 rounded-[2px] transition-colors duration-500 motion-reduce:transition-none sm:size-2.5 ${a.alertas.length ? "bg-[#ff9288]" : a.prof ? "bg-principal-claro" : "bg-white/20"}`} />)}</div></div>; })}</div>;
 }
-const Medida = ({ boas, ruins, total }: { boas: number; ruins: number; total: number }) => <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-linha"><span className="bg-noite dark:bg-manha" style={{ width: `${(boas / (total || 1)) * 100}%` }} /><span className="bg-erro" style={{ width: `${(ruins / (total || 1)) * 100}%` }} /></span>;
+const Medida = ({ boas, ruins, total }: { boas: number; ruins: number; total: number }) => <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-linha"><span className="bg-principal" style={{ width: `${(boas / (total || 1)) * 100}%` }} /><span className="bg-erro" style={{ width: `${(ruins / (total || 1)) * 100}%` }} /></span>;
 
 function Bloco({ t, aulas, codigo, varias }: { t: Turma; aulas: AulaCheia[]; codigo: string; /** Há outra turma do mesmo período e turno. */ varias: boolean }) {
   const com = aulas.filter((a) => a.prof).length, ruins = aulas.filter((a) => a.alertas.length).length;
   const texto = `${codigo}, ${t.periodo}º período: ${com} de ${aulas.length} aulas com professor${ruins ? `, ${ruins} em conflito` : ""}`;
   return (
-    <button type="button" title={texto} aria-label={texto} onClick={() => irPara({ curso: t.cursoId, turno: t.turno }, t.id)} className="grid min-h-13 gap-2 rounded-lg border border-linha bg-cartao px-3 py-2.5 text-left text-base leading-tight font-medium hover:border-tinta">
+    <button type="button" title={texto} aria-label={texto} onClick={() => irPara({ curso: t.cursoId, turno: t.turno }, t.id)} className="grid min-h-13 gap-2 rounded-lg border border-linha bg-cartao px-3 py-2.5 text-left text-base leading-tight font-medium hover:border-principal">
       {t.periodo}º {varias ? `turma ${t.numero}` : "período"}<Medida boas={aulas.filter((a) => a.prof && !a.alertas.length).length} ruins={ruins} total={aulas.length} /></button>
   );
 }

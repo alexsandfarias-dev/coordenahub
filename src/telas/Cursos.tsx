@@ -23,7 +23,7 @@ export function Cursos() {
       <div className="folha">
       {c ? <>
         <select aria-label="Curso" className="campo mb-5 font-medium md:hidden" value={c.id} onChange={(e) => filtrar({ curso: e.target.value })}>{dados.cursos.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
-        <nav aria-label="Cursos" className="mb-6 hidden flex-wrap gap-1 md:flex">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} onClick={() => filtrar({ curso: x.id })} className="min-h-11 shrink-0 rounded-lg px-4 font-medium hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{x.nome}</button>)}</nav>
+        <nav aria-label="Cursos" className="mb-6 hidden flex-wrap gap-1 md:flex">{dados.cursos.map((x) => <button key={x.id} type="button" aria-pressed={x.id === c.id} onClick={() => filtrar({ curso: x.id })} className="min-h-11 shrink-0 rounded-lg px-4 font-medium hover:bg-plano aria-pressed:bg-principal-claro aria-pressed:text-na-principal-claro">{x.nome}</button>)}</nav>
         {matrizes.length > 1 && <Opcoes className="mb-4" rotulo="Matriz" valor={matriz} opcoes={matrizes.map((m) => ({ id: m, nome: nomeMatriz(m) }))} mudar={setPedida} />}
         <div className="mb-6 flex flex-wrap items-center gap-3"><p className="mr-auto text-suave">{c.sigla}, {c.periodos} períodos, {lista.length} disciplinas, {lista.reduce((s, d) => s + d.ch, 0).toLocaleString("pt-BR")} h</p>
           <button type="button" className="botao" onClick={() => setCurso(c)}>Editar curso</button><button type="button" className="botao botao-forte" onClick={() => setDisc({ id: novoId(), cursoId: c.id, periodo: 1, nome: "", ch: 66, modalidade: "PRE", matriz })}>Nova disciplina</button></div>

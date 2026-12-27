@@ -55,12 +55,12 @@ export function Cenarios({ lugares, fechar }: { lugares: Lugar[]; fechar: () => 
     <Gaveta larga titulo="Gerar distribuição" sub="Compare três cenários e escolha um. Nada muda até você confirmar." fechar={fechar}>
       <div className="mb-5 flex flex-wrap items-end gap-x-8 gap-y-3">
         <div className="w-full sm:w-80"><label className="rotulo" htmlFor="cn-o">Onde</label><select id="cn-o" className="campo" value={onde} onChange={(e) => setOnde(Number(e.target.value))}>{lugares.map((l, i) => <option key={l.nome} value={i}>{l.nome}</option>)}</select></div>
-        {definidas > 0 && <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-noite dark:accent-manha" checked={manter} onChange={(e) => setManter(e.target.checked)} /><span>Manter {definidas === 1 ? "a aula que já tem" : `as ${definidas} aulas que já têm`} professor</span></label>}
+        {definidas > 0 && <label className="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-principal" checked={manter} onChange={(e) => setManter(e.target.checked)} /><span>Manter {definidas === 1 ? "a aula que já tem" : `as ${definidas} aulas que já têm`} professor</span></label>}
       </div>
       {falha ? <p role="alert" className="mb-5 rounded-lg bg-erro-claro px-4 py-3 text-erro">Não foi possível montar os cenários. Recarregue a página e tente de novo.</p>
         : <fieldset className="grid gap-3 lg:grid-cols-3"><legend className="sr-only">Cenário</legend>{MODOS.map((c) => { const x = resumo[c.id], sim = c.id === modo; return (
-          <label key={c.id} data-cenario={c.id} className={`flex cursor-pointer flex-col rounded-2xl border-2 p-4 has-focus-visible:outline-3 has-focus-visible:outline-foco ${sim ? "border-noite bg-plano dark:border-manha" : "border-linha hover:border-suave"}`}>
-            <span className="flex items-center gap-3"><input type="radio" name="cenario" className="size-5 shrink-0 accent-noite outline-none dark:accent-manha" checked={sim} onChange={() => setModo(c.id)} /><strong className="text-lg leading-tight">{c.nome}</strong></span>
+          <label key={c.id} data-cenario={c.id} className={`flex cursor-pointer flex-col rounded-2xl border-2 p-4 has-focus-visible:outline-3 has-focus-visible:outline-foco ${sim ? "border-principal bg-plano dark:border-principal" : "border-linha hover:border-suave"}`}>
+            <span className="flex items-center gap-3"><input type="radio" name="cenario" className="size-5 shrink-0 accent-principal outline-none dark:accent-manha" checked={sim} onChange={() => setModo(c.id)} /><strong className="text-lg leading-tight">{c.nome}</strong></span>
             <span className="mt-1.5 text-suave lg:min-h-18">{c.texto}</span>
             {x ? <><span className="mt-3 flex items-baseline gap-2"><strong className="text-3xl leading-none">{x.m.com}</strong><span>de {x.m.total} aulas com professor</span></span>
               <Cargas valores={x.cargas} />
@@ -93,5 +93,5 @@ function Cargas({ valores }: { valores: number[] }) {
   const com = valores.filter((h) => h > 0), media = com.reduce((a, b) => a + b, 0) / (com.length || 1);
   return <span role="img" aria-label={`Carga de cada professor. Média de ${meia(media)} entre os ${com.length} com carga.`} className="mt-4 block">
     <span className="mb-1 flex justify-between text-sm text-suave"><span>Carga de cada professor</span><span>{LIMITE} h</span></span>
-    <span className="flex h-20 items-end gap-px border-t border-b border-t-linha border-b-suave">{valores.map((h, i) => <span key={i} title={horas(h)} className="min-w-0 flex-1 rounded-t-[2px] bg-noite dark:bg-manha" style={{ height: `${Math.min(100, (h / LIMITE) * 100)}%` }} />)}</span></span>;
+    <span className="flex h-20 items-end gap-px border-t border-b border-t-linha border-b-suave">{valores.map((h, i) => <span key={i} title={horas(h)} className="min-w-0 flex-1 rounded-t-[2px] bg-principal" style={{ height: `${Math.min(100, (h / LIMITE) * 100)}%` }} />)}</span></span>;
 }

@@ -43,7 +43,7 @@ export function Quadros({ id, fechar }: { id: string; fechar: () => void }) {
   return (
     <Gaveta titulo="Quadros de horários" sub="Envie a cada professor o horário dele, em imagem e mensagem prontas para o WhatsApp." fechar={fechar}>
       {!lista.length ? <p>Nenhum professor tem aula ainda. Gere a distribuição primeiro.</p> : <>
-        <div role="group" aria-label="Mostrar" className="-mx-5 flex gap-1 overflow-x-auto px-5">{abas.map(([i, nome, q]) => (!i || q > 0 || i === aba) && <button key={i} type="button" aria-pressed={aba === i} onClick={() => setAba(i)} className="min-h-11 shrink-0 rounded-lg px-3 font-medium hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{q}</span></button>)}</div>
+        <div role="group" aria-label="Mostrar" className="-mx-5 flex gap-1 overflow-x-auto px-5">{abas.map(([i, nome, q]) => (!i || q > 0 || i === aba) && <button key={i} type="button" aria-pressed={aba === i} onClick={() => setAba(i)} className="min-h-11 shrink-0 rounded-lg px-3 font-medium hover:bg-plano aria-pressed:bg-principal-claro aria-pressed:text-na-principal-claro">{nome} <span className="font-normal opacity-80">{q}</span></button>)}</div>
         <button type="button" className="botao mt-3 w-full" onClick={() => imprimir()}>Imprimir todos os horários</button>
         <input type="search" className="campo mt-3" placeholder="Buscar professor" aria-label="Buscar professor" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <ul className="mt-3 divide-y divide-linha border-y border-linha">{vistos.map((q) => { const s = situacao(q), e = envios[q.id]; return (
@@ -71,7 +71,7 @@ function Enviar({ q, enviado, marcar }: { q: Quadro; enviado: boolean; marcar: (
   return (
     <>
       {q.conflito && <p className="mb-4 rounded-lg bg-erro-claro px-4 py-3 text-erro">Este horário tem conflito para resolver. Confira antes de enviar.</p>}
-      <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-noite dark:accent-manha" checked={provisorio} onChange={(e) => setProvisorio(e.target.checked)} />Avisar que ainda pode mudar</label>
+      <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" className="size-5 shrink-0 accent-principal" checked={provisorio} onChange={(e) => setProvisorio(e.target.checked)} />Avisar que ainda pode mudar</label>
       <div className="grid gap-2.5">
         {compartilha ? <button type="button" className="botao botao-forte min-h-12" onClick={compartilhar}>Compartilhar imagem</button> : <button type="button" className="botao botao-forte min-h-12" disabled={!img} onClick={copiar}>1. Copiar imagem</button>}
         <a className="botao min-h-12" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer" onClick={marcar}>{compartilha ? "Enviar só a mensagem" : "2. Abrir no WhatsApp com a mensagem"}</a>

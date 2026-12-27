@@ -69,7 +69,7 @@ function Relatorio({ visao, titulo: padrao, sub }: { visao: Visao; titulo: strin
 
   const campoFiltro = (x: (typeof filtros)[number]) => (
     <label key={x.campo}><span className="mb-1 block text-base text-suave">{x.nome}</span>
-      <select className={`campo ${f[x.campo] ? "border-tinta font-medium" : ""}`} value={f[x.campo]} onChange={(e) => por({ [x.campo]: e.target.value, ...(x.campo === "curso" ? { disciplina: "", periodo: "" } : {}) })}>
+      <select className={`campo ${f[x.campo] ? "border-principal font-medium" : ""}`} value={f[x.campo]} onChange={(e) => por({ [x.campo]: e.target.value, ...(x.campo === "curso" ? { disciplina: "", periodo: "" } : {}) })}>
         <option value="">{x.todos}</option>{x.opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}</select></label>);
 
   return (
@@ -102,7 +102,7 @@ function Relatorio({ visao, titulo: padrao, sub }: { visao: Visao; titulo: strin
 }
 
 const dia = (a: AulaCheia) => (a.aula.dia ? DIAS[a.aula.dia - 1].curto : a.disc.modalidade === "PRE" ? "sem dia" : MODALIDADES[a.disc.modalidade]);
-const Turno = ({ a }: { a: AulaCheia }) => <span className={`inline-block rounded px-2 py-0.5 text-sm font-semibold ${a.turma.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>{a.turma.turno === "M" ? "Manhã" : "Noite"}</span>;
+const Turno = ({ a }: { a: AulaCheia }) => <span className={`inline-block rounded px-2 py-0.5 text-sm font-semibold ${a.turma.turno === "M" ? "bg-principal-claro text-na-principal-claro" : "bg-principal text-na-principal"}`}>{a.turma.turno === "M" ? "Manhã" : "Noite"}</span>;
 
 function Bloco({ g, visao, an, edita, abrir, soNoPapel }: { /** Fora da tela por enquanto, mas presente na impressão. */ soNoPapel: boolean; an: Analise; edita: boolean; g: Grupo; visao: "professor" | "disciplina" | "turma"; abrir: (id: string) => void }) {
   const { dados } = useLoja();
@@ -132,11 +132,11 @@ const LARGURA: Record<string, string> = { Disciplina: "", Turma: "w-[23%]", Turn
 /** Uma folha por curso e turno. Impressa, cada uma começa em página nova, com o papel deitado. */
 function Mapa({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => void }) {
   const { dados } = useLoja();
-  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} style={tom(a.disc.nome)} className={`w-full rounded-md border px-2 py-1.5 text-left text-sm leading-tight hover:border-tinta print:px-1.5 print:py-1 print:text-[11px] ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "cor" : "border-dashed border-suave"}`}><span className="block font-semibold hyphens-auto">{a.disc.nome}</span><span className="block text-suave">{detalhe(a)}</span></button>;
+  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} style={tom(a.disc.nome)} className={`w-full rounded-md border px-2 py-1.5 text-left text-sm leading-tight hover:border-principal print:px-1.5 print:py-1 print:text-[11px] ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "cor" : "border-dashed border-suave"}`}><span className="block font-semibold hyphens-auto">{a.disc.nome}</span><span className="block text-suave">{detalhe(a)}</span></button>;
   return (
     <div className="grid grid-cols-1 gap-10 print:block">{montarMapa(dados, aulas).map((f) => { const semDia = f.linhas.some((l) => l.semDia.length); return (
       <section key={f.id} className="folha-mapa"><h2 className="mb-2 text-xl font-semibold print:text-base">{f.curso}, {f.turno === "M" ? "manhã" : "noite"}<span className="font-normal text-suave">, {horarioDe(f.turno)}, {dados.semestre}</span></h2>
-        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0 print:overflow-visible"><table className="w-full min-w-[980px] table-fixed border-collapse print:min-w-0"><thead><tr className={f.turno === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}><th scope="col" className="w-[112px] border border-linha p-2 text-left print:w-[100px] print:p-1">Turma</th>{DIAS.map((d) => <th key={d.n} scope="col" className="border border-linha p-2 print:p-1">{d.curto}</th>)}{semDia && <th scope="col" className="w-[17%] border border-linha p-2 print:p-1">{f.linhas.every((l) => l.semDia.every((a) => a.disc.modalidade === "EAD")) ? "EAD" : "Sem dia definido"}</th>}</tr></thead>
+        <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0 print:overflow-visible"><table className="w-full min-w-[980px] table-fixed border-collapse print:min-w-0"><thead><tr className={f.turno === "M" ? "bg-principal-claro text-na-principal-claro" : "bg-principal text-na-principal"}><th scope="col" className="w-[112px] border border-linha p-2 text-left print:w-[100px] print:p-1">Turma</th>{DIAS.map((d) => <th key={d.n} scope="col" className="border border-linha p-2 print:p-1">{d.curto}</th>)}{semDia && <th scope="col" className="w-[17%] border border-linha p-2 print:p-1">{f.linhas.every((l) => l.semDia.every((a) => a.disc.modalidade === "EAD")) ? "EAD" : "Sem dia definido"}</th>}</tr></thead>
           <tbody>{f.linhas.map((l) => <tr key={l.turma.id} className="break-inside-avoid align-top"><th scope="row" className="border border-linha p-2 text-left leading-tight print:p-1">{l.codigo}<span className="block font-normal text-suave">{l.turma.periodo}º período</span></th>{[...l.dias, ...(semDia ? [l.semDia] : [])].map((c, i) => <td key={i} className="border border-linha p-1 print:p-0.5"><div className="grid gap-1 print:gap-0.5">{c.map(cartao)}</div></td>)}</tr>)}</tbody></table></div></section>); })}</div>
   );
 }
@@ -148,25 +148,25 @@ function Horarios({ quadros }: { quadros: Quadro[] }) {
   if (!quadros.length) return <p>Nenhum professor nestas aulas ainda. Gere a distribuição ou retire um filtro.</p>;
   return (
     <>
-      {quadros.length > 1 && <label className="mb-5 flex min-h-11 cursor-pointer items-center gap-3 print:hidden"><input type="checkbox" className="size-5 accent-noite dark:accent-manha" checked={separados} onChange={(e) => setSeparados(e.target.checked)} />Imprimir um professor por página</label>}
+      {quadros.length > 1 && <label className="mb-5 flex min-h-11 cursor-pointer items-center gap-3 print:hidden"><input type="checkbox" className="size-5 accent-principal" checked={separados} onChange={(e) => setSeparados(e.target.checked)} />Imprimir um professor por página</label>}
       <div className="grid grid-cols-1 gap-9 print:block">{quadros.map((q) => (
         <section key={q.id} className={`break-inside-avoid print:mb-5 ${separados ? "folha-mapa" : ""}`}><div className="mb-2 flex flex-wrap items-baseline gap-x-4 print:mb-1"><h2 className="text-xl font-semibold print:text-sm">{q.nome}</h2><p className="text-suave">{horas(q.horas)} por semana<span className="hidden print:inline">, {q.semestre}</span></p></div>
           {q.turnos.length > 0 && <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0 print:overflow-visible"><table className="w-full min-w-[900px] table-fixed border-collapse print:min-w-0"><thead><tr className="bg-plano"><th scope="col" className="w-[96px] border border-linha p-2 text-left print:w-[74px] print:p-1">Turno</th>{DIAS.map((d) => <th key={d.n} scope="col" className="border border-linha p-2 print:p-1">{d.curto}</th>)}</tr></thead>
-            <tbody>{q.turnos.map((t) => <tr key={t.id} className="align-top"><th scope="row" className={`border border-linha p-2 text-left print:p-1 ${t.id === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>{t.nome}<span className="block text-xs leading-tight font-normal print:text-[10px]">{t.horario}</span></th>{t.dias.map((l, i) => <td key={i} className="border border-linha p-1 print:p-0.5">{itens(l)}</td>)}</tr>)}</tbody></table></div>}
+            <tbody>{q.turnos.map((t) => <tr key={t.id} className="align-top"><th scope="row" className={`border border-linha p-2 text-left print:p-1 ${t.id === "M" ? "bg-principal-claro text-na-principal-claro" : "bg-principal text-na-principal"}`}>{t.nome}<span className="block text-xs leading-tight font-normal print:text-[10px]">{t.horario}</span></th>{t.dias.map((l, i) => <td key={i} className="border border-linha p-1 print:p-0.5">{itens(l)}</td>)}</tr>)}</tbody></table></div>}
           {q.semDia.length > 0 && <p className="mt-2 text-suave print:mt-1"><strong className="font-semibold text-tinta">{q.semDia.every((i) => i.tipo === "EAD") ? "EAD:" : "Sem dia definido:"}</strong> {q.semDia.map((i) => `${i.disciplina} (${[i.turmas.join(" e "), i.tipo].filter(Boolean).join(", ")})`).join("; ")}</p>}</section>))}</div>
     </>
   );
 }
 
 function Semana({ aulas, abrir }: { aulas: AulaCheia[]; abrir: (id: string) => void }) {
-  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-base leading-snug hover:border-tinta ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "border-linha bg-cartao" : "border-dashed border-suave"}`}>
+  const cartao = (a: AulaCheia) => <button key={a.aula.id} type="button" onClick={() => abrir(a.aula.id)} className={`w-full rounded-lg border px-2.5 py-1.5 text-left text-base leading-snug hover:border-principal ${a.alertas.length ? "border-erro bg-erro-claro" : a.prof ? "border-linha bg-cartao" : "border-dashed border-suave"}`}>
     <span className="block font-semibold hyphens-auto">{a.disc.nome}</span><span className="block text-suave">{a.codigo}</span><span className="block text-suave">{a.prof?.nome ?? "Sem professor"}</span></button>;
   const semDia = aulas.filter((a) => !a.aula.dia);
   const naSemana = aulas.length - semDia.length;
   return (
     <div className="grid gap-8">
       {naSemana ? TURNOS.map((t) => { const l = aulas.filter((a) => a.turma.turno === t.id && a.aula.dia); return l.length > 0 && (
-        <section key={t.id}><h2 className={`mb-2 rounded-lg px-4 py-2 text-lg font-semibold ${t.id === "M" ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>{t.nome}</h2>
+        <section key={t.id}><h2 className={`mb-2 rounded-lg px-4 py-2 text-lg font-semibold ${t.id === "M" ? "bg-principal-claro text-na-principal-claro" : "bg-principal text-na-principal"}`}>{t.nome}</h2>
           <div className="grid gap-3 md:grid-cols-6 md:gap-1.5 print:grid-cols-6 print:gap-1">{DIAS.map((d) => { const c = l.filter((a) => a.aula.dia === d.n); return (
             <div key={d.n} className={`md:rounded-xl md:bg-plano md:p-1.5 ${c.length ? "" : "hidden md:block print:block"}`}><h3 className="mb-1.5 flex justify-between font-semibold md:px-1"><span>{d.curto}</span>{c.length > 0 && <span className="font-normal text-suave">{c.length}</span>}</h3><div className="grid gap-1.5">{c.map(cartao)}</div></div>); })}</div></section>); })
         : <p>Nenhuma destas aulas tem dia definido. Marque os dias em Distribuição para ver a semana montada.</p>}

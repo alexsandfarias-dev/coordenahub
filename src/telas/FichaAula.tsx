@@ -62,7 +62,7 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
 }
 
 const ESTILO = {
-  livre: "border-linha bg-cartao hover:border-tinta hover:bg-tinta hover:text-fundo",
+  livre: "border-linha bg-cartao hover:border-principal hover:bg-principal-claro hover:text-na-principal-claro",
   ocupado: "border-transparent bg-plano text-suave line-through",
   indisponivel: "border-transparent bg-plano text-suave line-through",
   turma: "border-dashed border-linha text-suave",
@@ -77,7 +77,7 @@ function Linha({ c, a, atribuir, abrir }: { /** Procura trocas de dia que façam
       {(a.disc.modalidade === "PRE" || a.aula.dia) && <div className="mt-2 grid grid-cols-6 gap-1.5">
         {c.dias.map((d) => { const aqui = c.atual && a.aula.dia === d.n; return (
           <button key={d.n} type="button" disabled={d.estado !== "livre" || aqui} title={d.motivo} aria-label={`${c.prof.nome}, ${aqui ? `${nomeDia(d.n)}: dia atual` : d.motivo}`} onClick={() => atribuir(c.prof.id, d.n)}
-            className={`min-h-11 rounded-lg border font-medium ${aqui ? "border-noite bg-noite text-na-noite" : ESTILO[d.estado]}`}>{DIAS[d.n - 1].curto}</button>); })}
+            className={`min-h-11 rounded-lg border font-medium ${aqui ? "border-principal bg-principal text-na-principal" : ESTILO[d.estado]}`}>{DIAS[d.n - 1].curto}</button>); })}
       </div>}
       <div className="flex flex-wrap gap-x-5">{!c.excesso && !c.atual && a.disc.modalidade === "PRE" && !c.dias.some((d) => d.estado === "livre" && d.n < 6) && <button type="button" className="elo mt-1 min-h-10 font-medium" onClick={abrir}>Abrir espaço na semana</button>}
       <button type="button" className="elo mt-1 min-h-10" onClick={() => (c.atual ? atribuir(null, a.aula.dia) : atribuir(c.prof.id, a.aula.dia))}>

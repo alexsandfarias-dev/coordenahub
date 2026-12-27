@@ -62,7 +62,7 @@ export function Distribuicao() {
     <>
       <div className="pagina">
       <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor, de manhã e à noite. Clique em uma aula para alterar."}>
-        {porTurma && pendentes > 0 && <button type="button" data-guia="pendentes" aria-pressed={soPendentes} className="botao aria-pressed:border-tinta aria-pressed:bg-plano" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="font-normal text-suave">{pendentes}</span></>}</button>}
+        {porTurma && pendentes > 0 && <button type="button" data-guia="pendentes" aria-pressed={soPendentes} className="botao aria-pressed:border-principal aria-pressed:bg-plano" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="font-normal text-suave">{pendentes}</span></>}</button>}
         <Menu rotulo="Mais opções" guia="mais-opcoes" itens={[
           ...(edita ? [{ nome: "Nova turma", texto: `Em ${curso.nome}.`, ir: () => setNova(true) }] : []),
           ...(edita && !simulacao ? [{ nome: "Simular", texto: "Teste em uma cópia só sua.", ir: simular }] : []),
@@ -72,7 +72,7 @@ export function Distribuicao() {
           ...(edita ? [{ nome: "Remover distribuição", texto: "Tira professor e dia das aulas.", perigo: true, parado: !dados.aulas.some((a) => a.professorId || a.dia), ir: () => setRemovendo(true) }] : []),
         ]} />
         {edita && <button type="button" data-guia="gerar" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}</Cabecalho>
-      <div className={`faixa mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-4 md:px-6 ${f.turno === "M" && !porProf ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>
+      <div className={`faixa mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-4 md:px-6 ${f.turno === "M" && !porProf ? "bg-principal-claro text-na-principal-claro" : "bg-principal text-na-principal"}`}>
         {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-medium md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
           : <p className="flex min-h-12 items-center text-xl font-semibold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
@@ -121,7 +121,7 @@ const opcao = (c: { id: string; nome: string }) => <option key={c.id} value={c.i
 function Alvo({ ativo, soltar, className, children }: { ativo: boolean; soltar: (id: string) => void; className: string; children: ReactNode }) {
   const [sobre, setSobre] = useState(false);
   return (
-    <div className={`${className} ${sobre && ativo ? "outline-3 outline-tinta" : ""}`} onDragOver={(e) => { if (ativo) { e.preventDefault(); setSobre(true); } }}
+    <div className={`${className} ${sobre && ativo ? "outline-3 outline-principal" : ""}`} onDragOver={(e) => { if (ativo) { e.preventDefault(); setSobre(true); } }}
       onDragLeave={(e: DragEvent<HTMLDivElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSobre(false); }}
       onDrop={(e) => { setSobre(false); if (ativo) { e.preventDefault(); soltar(e.dataTransfer.getData("text/plain")); } }}>{children}</div>
   );
@@ -132,7 +132,7 @@ function Cartao({ a, rotulo, apagado, abrir, arrastar }: { a: AulaCheia; /** Já
   return (
     <button type="button" data-guia="aula" onClick={abrir} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
-      className={`w-full rounded-lg border px-2.5 py-2 text-left text-base leading-snug hyphens-auto wrap-anywhere hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
+      className={`w-full rounded-lg border px-2.5 py-2 text-left text-base leading-snug hyphens-auto wrap-anywhere hover:border-principal ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
       <span className="block font-semibold">{a.disc.nome}</span>
       <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "professor" ? a.prof?.nome ?? "Escolher professor" : `${a.codigo}, ${a.prof?.nome ?? "sem professor"}`}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{a.sala && rotulo === "professor" && a.aula.salaId && `, ${nomeSala(a.sala).toLowerCase()}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
     </button>
