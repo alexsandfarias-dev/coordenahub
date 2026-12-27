@@ -1,5 +1,5 @@
 /** Resolve conflitos com o mínimo de mudança: primeiro outro dia, depois outro professor que já leciona a disciplina. */
-import { analisar, candidatos, diaPara, planejar, type AulaCheia } from "./regras";
+import { analisar, candidatos, diaPara, ocupaDia, planejar, type Analise, type AulaCheia } from "./regras";
 import type { Dados } from "./tipos";
 
 export interface Ajuste { aulaId: string; antes: { professorId: string | null; dia: number | null }; depois: { professorId: string | null; dia: number | null } }
@@ -7,6 +7,22 @@ export interface Solucao { dados: Dados; antes: number; /** Conflitos que contin
 
 type Troca = [id: string, professorId: string | null, dia: number | null];
 const trocar = (d: Dados, l: Troca[]): Dados => ({ ...d, aulas: d.aulas.map((a) => { const t = l.find(([id]) => id === a.id); return t ? { ...a, professorId: t[1], dia: t[2] } : a; }) });
+
+/** Para cada dia livre da turma e cada dia livre do professor, as aulas que precisam trocar um pelo outro. */
+function cadeias(an: Analise, a: AulaCheia) {
+  const noTurno = an.aulas.filter((b) => b !== a && b.turma.turno === a.turma.turno && ocupaDia(b)), guias = noTurno.filter((b) => !b.junto && b.aula.juntoDe !== a.aula.id);
+  const turmasDe = (x: AulaCheia) => [x.turma.id, ...an.aulas.filter((b) => b.aula.juntoDe === x.aula.id).map((b) => b.turma.id)];
+  const minhas = new Set(turmasDe(a)), livres = (serve: (b: AulaCheia) => boolean) => [1, 2, 3, 4, 5].filter((n) => !noTurno.some((b) => b.aula.dia === n && serve(b)));
+  const daTurma = livres((b) => minhas.has(b.turma.id)), doProf = livres((b) => b.prof === a.prof);
+  return daTurma.flatMap((dia) => doProf.filter((n) => n !== dia).map((outro) => {
+    const nosDois = guias.filter((b) => b.aula.dia === dia || b.aula.dia === outro), cadeia = nosDois.filter((b) => b.prof === a.prof && b.aula.dia === dia);
+    for (let i = 0; i < cadeia.length; i++) {
+      const x = cadeia[i], tx = new Set(turmasDe(x));
+      cadeia.push(...nosDois.filter((b) => !cadeia.includes(b) && ((b.prof && b.prof === x.prof) || (b.sala && b.sala === x.sala) || turmasDe(b).some((t) => tx.has(t)))));
+    }
+    return { dia, outro, cadeia };
+  })).sort((x, y) => x.cadeia.length - y.cadeia.length);
+}
 
 /** Só mexe em aulas do escopo. Cada passo precisa diminuir o total de conflitos, e nenhuma aula perde o professor. */
 export function resolver(d: Dados, escopo: (a: AulaCheia) => boolean): Solucao {
@@ -21,9 +37,11 @@ export function resolver(d: Dados, escopo: (a: AulaCheia) => boolean): Solucao {
     // 2. Troca de dia com outra aula da mesma turma.
     const colegas = an.aulas.filter((b) => b !== a && b.turma.id === a.turma.id && !b.junto && b.aula.dia && b.aula.dia !== a.aula.dia && escopo(b));
     if (a.aula.dia) for (const b of colegas) if (serve(trocar(atual, [[id, prof, b.aula.dia], [b.aula.id, b.aula.professorId, a.aula.dia]]))) return true;
-    // 3. Outro professor que já leciona a disciplina, no mesmo dia ou em outro.
+    // 3. Troca em cadeia: abre no professor um dia que a turma já tem livre, alternando dois dias entre as aulas ligadas.
+    if (prof && ocupaDia(a)) for (const c of cadeias(an, a)) if (c.cadeia.every(escopo) && serve(trocar(atual, [[id, prof, c.dia], ...c.cadeia.map((b): Troca => [b.aula.id, b.aula.professorId, b.aula.dia === c.dia ? c.outro : c.dia])]))) return true;
+    // 4. Outro professor que já leciona a disciplina, no mesmo dia ou em outro.
     for (const c of lista) if (!c.atual && c.leciona && !c.excesso) for (const dia of new Set([diaPara(a, c), diaPara({ ...a, aula: { ...a.aula, dia: null } }, c)])) if (dia !== undefined && serve(trocar(atual, [[id, c.prof.id, dia]]))) return true;
-    // 4. Refaz a aula junto de outra da mesma turma.
+    // 5. Refaz a aula junto de outra da mesma turma.
     for (const b of colegas) { const par = new Set([id, b.aula.id]), p = planejar(trocar(atual, [[id, null, null], [b.aula.id, null, null]]), (x) => par.has(x.aula.id)); if (p.feitas === 2 && serve(p.dados)) return true; }
     return false;
   };

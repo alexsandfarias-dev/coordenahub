@@ -61,6 +61,9 @@ const agrupar = <T,>(itens: T[], por: (i: T) => string | null) => {
   return m;
 };
 
+/** EAD não ocupa sala nem horário: com ou sem dia marcado, não choca com nada. */
+export const ocupaDia = (a: Pick<AulaCheia, "aula" | "disc">) => !!a.aula.dia && a.disc.modalidade !== "EAD";
+
 export function analisar(d: Dados): Analise {
   const turmas = new Map(d.turmas.map((t) => [t.id, t]));
   const discs = new Map(d.disciplinas.map((x) => [x.id, x]));
@@ -77,17 +80,17 @@ export function analisar(d: Dados): Analise {
   });
   const conflitos: Analise["conflitos"] = [], cursosDe = (l: AulaCheia[]) => [...new Set(l.map((a) => a.turma.cursoId))];
 
-  for (const grupo of agrupar(aulas, (a) => (a.aula.dia ? `${a.turma.id}/${a.aula.dia}` : null)).values()) {
+  for (const grupo of agrupar(aulas, (a) => (ocupaDia(a) ? `${a.turma.id}/${a.aula.dia}` : null)).values()) {
     if (grupo.length < 2) continue;
     for (const a of grupo) a.alertas.push(`A turma também tem ${grupo.find((x) => x !== a)!.disc.nome} ${noDia(a.aula.dia!)}.`);
     conflitos.push({ texto: `${grupo[0].codigo} tem ${grupo.length} disciplinas ${noDia(grupo[0].aula.dia!)}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
-  for (const grupo of agrupar(aulas, (a) => (a.prof && a.aula.dia && !a.junto ? `${a.prof.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
+  for (const grupo of agrupar(aulas, (a) => (a.prof && ocupaDia(a) && !a.junto ? `${a.prof.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
     if (grupo.length < 2) continue;
     for (const a of grupo) a.alertas.push(`${a.prof!.nome} também está com ${grupo.find((x) => x !== a)!.codigo} ${noDia(a.aula.dia!)}.`);
     conflitos.push({ texto: `${grupo[0].prof!.nome} está em ${grupo.length} turmas ${noDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
   }
-  for (const grupo of agrupar(aulas, (a) => (a.sala && a.aula.dia && !a.junto ? `${a.sala.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
+  for (const grupo of agrupar(aulas, (a) => (a.sala && ocupaDia(a) && !a.junto ? `${a.sala.id}/${a.turma.turno}${a.aula.dia}` : null)).values()) {
     if (new Set(grupo.map((a) => a.turma.id)).size < 2) continue; // duas da mesma turma no dia já é outro aviso
     for (const a of grupo) a.alertas.push(`${nomeSala(a.sala!)} também está com ${grupo.find((x) => x.turma.id !== a.turma.id)!.codigo} ${noDia(a.aula.dia!)}.`);
     conflitos.push({ texto: `${nomeSala(grupo[0].sala!)} tem ${new Set(grupo.map((a) => a.turma.id)).size} turmas ${noDia(grupo[0].aula.dia!)} ${grupo[0].turma.turno === "M" ? "de manhã" : "à noite"}.`, aula: grupo[0], profId: null, cursos: cursosDe(grupo) });
@@ -98,14 +101,14 @@ export function analisar(d: Dados): Analise {
     const c = cargas.get(a.prof.id)!;
     if (d.contam.includes(a.disc.modalidade)) { c.horas += a.horas; c.porTurno[a.turma.turno] += a.horas; }
     c.aulas.push(a);
-    if (a.aula.dia && a.prof.disponibilidade.length && !a.prof.disponibilidade.includes(`${a.turma.turno}${a.aula.dia}`)) {
+    if (a.aula.dia && ocupaDia(a) && a.prof.disponibilidade.length && !a.prof.disponibilidade.includes(`${a.turma.turno}${a.aula.dia}`)) {
       const texto = `${a.prof.nome} não pode ${noDia(a.aula.dia)} ${a.turma.turno === "M" ? "de manhã" : "à noite"}.`;
       a.alertas.push(texto);
       conflitos.push({ texto, aula: a, profId: null, cursos: [a.turma.cursoId] });
     }
   }
   for (const p of d.professores) {
-    const c = cargas.get(p.id)!, dias = agrupar(c.aulas, (a) => (a.aula.dia ? String(a.aula.dia) : null));
+    const c = cargas.get(p.id)!, dias = agrupar(c.aulas, (a) => (ocupaDia(a) ? String(a.aula.dia) : null));
     if (p.umTurno) for (const [dia, l] of dias) if (new Set(l.map((a) => a.turma.turno)).size > 1) {
       const texto = `${p.nome} não dá aula de manhã e à noite no mesmo dia, e tem as duas ${noDia(Number(dia))}.`;
       for (const a of l) a.alertas.push(texto);
@@ -132,13 +135,13 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
   const k = chave(alvo.disc.nome);
   const grupo = an.aulas.filter((a) => a === alvo || a.aula.juntoDe === alvo.aula.id), turmas = new Set(grupo.map((a) => a.turma.id));
   const soma = d.contam.includes(alvo.disc.modalidade) ? alvo.horas : 0;
-  const diasDaTurma = new Map(an.aulas.filter((a) => turmas.has(a.turma.id) && !grupo.includes(a) && a.aula.dia).map((a) => [a.aula.dia!, a]));
-  const naSala = new Map(alvo.sala ? an.aulas.filter((a) => a.sala === alvo.sala && a.aula.dia && !a.junto && !grupo.includes(a) && !turmas.has(a.turma.id) && a.turma.turno === alvo.turma.turno).map((a) => [a.aula.dia!, a]) : []);
+  const diasDaTurma = new Map(an.aulas.filter((a) => turmas.has(a.turma.id) && !grupo.includes(a) && ocupaDia(a)).map((a) => [a.aula.dia!, a]));
+  const naSala = new Map(alvo.sala ? an.aulas.filter((a) => a.sala === alvo.sala && ocupaDia(a) && !a.junto && !grupo.includes(a) && !turmas.has(a.turma.id) && a.turma.turno === alvo.turma.turno).map((a) => [a.aula.dia!, a]) : []);
   return d.professores
     .map((prof): Candidato => {
       const carga = an.cargas.get(prof.id)!;
       const atual = alvo.prof?.id === prof.id;
-      const diasDele = new Set(carga.aulas.filter((a) => a !== alvo && a.aula.dia).map((a) => a.aula.dia!));
+      const diasDele = new Set(carga.aulas.filter((a) => a !== alvo && ocupaDia(a)).map((a) => a.aula.dia!));
       const horasDepois = carga.horas + (atual ? 0 : soma);
       const noTurno = carga.porTurno[alvo.turma.turno] + (atual ? 0 : soma);
       const leciona = prof.disciplinas.some((x) => chave(x) === k);
@@ -147,14 +150,15 @@ export function candidatos(d: Dados, an: Analise, alvo: AulaCheia): Candidato[] 
         leciona, parecida: leciona ? null : prof.disciplinas.map((x) => [semelhanca(x, alvo.disc.nome), x] as const).filter(([s]) => s >= 0.5).sort((x, y) => y[0] - x[0])[0]?.[1] ?? null,
         excesso: horasDepois > limiteDe(prof) && limiteDe(prof) < LIMITE ? `${horas(horasDepois)}, acima do limite de ${horas(limiteDe(prof))}` : noTurno > LIMITE_TURNO ? `${horas(noTurno)} ${NO_TURNO[alvo.turma.turno]}, acima do máximo de ${horas(LIMITE_TURNO)} por turno` : "",
         dias: DIAS.map(({ n, nome }) => {
-          const outra = carga.aulas.find((a) => a !== alvo && a.aula.dia === n && a.turma.turno === alvo.turma.turno);
+          if (alvo.disc.modalidade === "EAD") return { n, estado: "livre", motivo: `Atribuir ${noDia(n)}` };
+          const outra = carga.aulas.find((a) => a !== alvo && ocupaDia(a) && a.aula.dia === n && a.turma.turno === alvo.turma.turno);
           if (outra) return { n, estado: "ocupado", motivo: `${nome}: já está com ${outra.codigo}` };
           if (prof.disponibilidade.length && !prof.disponibilidade.includes(`${alvo.turma.turno}${n}` as Casa)) return { n, estado: "indisponivel", motivo: `${nome}: professor não pode` };
-          if (prof.umTurno && carga.aulas.some((a) => a !== alvo && a.aula.dia === n && a.turma.turno !== alvo.turma.turno)) return { n, estado: "indisponivel", motivo: `${nome}: já dá aula no outro turno` };
+          if (prof.umTurno && carga.aulas.some((a) => a !== alvo && ocupaDia(a) && a.aula.dia === n && a.turma.turno !== alvo.turma.turno)) return { n, estado: "indisponivel", motivo: `${nome}: já dá aula no outro turno` };
           if (prof.maxDias !== null && diasDele.size >= prof.maxDias && !diasDele.has(n)) return { n, estado: "indisponivel", motivo: `${nome}: já está em ${diasDele.size === 1 ? "1 dia" : `${diasDele.size} dias`}` };
           if (diasDaTurma.has(n)) return { n, estado: "turma", motivo: `${nome}: a turma tem ${diasDaTurma.get(n)!.disc.nome}` };
           if (naSala.has(n)) return { n, estado: "turma", motivo: `${nome}: ${nomeSala(alvo.sala!)} está com ${naSala.get(n)!.codigo}` };
-          return { n, estado: "livre", motivo: `Atribuir na ${nome}` };
+          return { n, estado: "livre", motivo: `Atribuir ${noDia(n)}` };
         }),
       };
     })

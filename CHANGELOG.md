@@ -1,5 +1,11 @@
 # Versões
 
+## 0.32.1 (27/12/2026)
+
+- Correção: aula EAD com dia marcado contava como conflito. EAD não ocupa sala nem horário, e agora não choca com nada.
+- Resolver automaticamente também tenta trocas em cadeia: quando o dia livre do professor não é o da turma, outras aulas trocam de dia para abrir espaço.
+- Na etapa 3 do Painel, o botão abre direto a solução dos conflitos.
+
 ## 0.32.0 (27/12/2026)
 
 - Painel: Resolver automaticamente mostra a solução de cada conflito e aplica todas de uma vez. Troca primeiro o dia e só depois o professor, sempre por quem já leciona a disciplina. O que não tem solução fica listado.

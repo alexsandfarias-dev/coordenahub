@@ -22,6 +22,22 @@ test("aulas que ficaram no sábado voltam para a semana, sem perder professor", 
   expect(profs(r.dados)).toBe(profs(x));
   expect(r.dados.aulas.some((a) => a.professorId && a.dia === 6)).toBe(false);
 });
+test("EAD com dia marcado não conta como conflito", () => {
+  let x = comDias(cheio, () => SEMANA_TODA);
+  const ead = analisar(x).aulas.filter((y) => y.disc.modalidade === "EAD" && y.prof && !y.junto);
+  for (const a of ead) x = mudarAula(x, a.aula.id, { dia: 6 });
+  expect(ead.length).toBeGreaterThan(5);
+  expect(analisar(x).conflitos).toHaveLength(0);
+});
+test("encaixa por troca em cadeia quando professor e turma têm dias livres diferentes", () => {
+  const curso = { id: "c", sigla: "C", nome: "C", periodos: 1 }, prof = (id: string) => ({ id, nome: id, limite: null, disponibilidade: SEMANA_TODA, maxDias: null, umTurno: false, disciplinas: [] });
+  const quadro: [string, string, number][] = [["A", "p", 6], ["A", "q", 1], ["B", "p", 2], ["B", "r", 1], ["C", "p", 3], ["D", "p", 4], ["E", "p", 5], ["C", "r", 5], ["C", "s", 1], ["D", "q", 5], ["D", "t", 1], ["E", "u", 1], ["B", "u", 3]];
+  const x = { ...d, contam: [], salas: [], versoes: [], cursos: [curso], professores: ["p", "q", "r", "s", "t", "u"].map(prof), turmas: [..."ABCDE"].map((id, i) => ({ id, cursoId: "c", periodo: 1, turno: "N" as const, numero: i + 1, matriz: "", salaId: null })),
+    disciplinas: quadro.map((_, i) => ({ id: `d${i}`, cursoId: "c", periodo: 1, nome: `Só ${i}`, ch: 66, modalidade: "PRE" as const, matriz: "" })), aulas: quadro.map(([turmaId, professorId, dia], i) => ({ id: `a${i}`, turmaId, disciplinaId: `d${i}`, professorId, dia, juntoDe: null, salaId: null })) } as unknown as typeof d;
+  const r = resolver(x, () => true);
+  expect([r.antes, r.restam]).toEqual([1, 0]);
+  expect(r.dados.aulas.map((a) => a.professorId)).toEqual(x.aulas.map((a) => a.professorId));
+});
 test("com dias apertados, diminui os conflitos e nunca piora", () => {
   const x = comDias(cheio, (i) => SEMANA_TODA.filter((_, k) => (k + i) % 3 > 0)), r = resolver(x, () => true);
   expect(r.restam).toBe(analisar(r.dados).conflitos.length);

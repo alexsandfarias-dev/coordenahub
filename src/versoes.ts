@@ -1,5 +1,5 @@
 /** Cópias da distribuição, para testar outra ideia sem perder a atual e comparar as duas. */
-import { analisar } from "./regras";
+import { analisar, ocupaDia } from "./regras";
 import { novoId, type Aula, type Dados, type Versao } from "./tipos";
 
 export const MAXIMO = 10;
@@ -27,5 +27,5 @@ export const temVersaoIgual = (d: Dados) => d.versoes.some((v) => igualA(usarVer
 export interface Medida { com: number; total: number; conflitos: number; professores: number; /** Soma dos dias em que cada professor vem. */ dias: number; maior: number }
 export function medir(d: Dados): Medida {
   const an = analisar(d), cargas = [...an.cargas.values()].filter((c) => c.aulas.length);
-  return { com: an.aulas.filter((a) => a.prof).length, total: an.aulas.length, conflitos: an.conflitos.length, professores: cargas.length, dias: cargas.reduce((s, c) => s + new Set(c.aulas.flatMap((a) => a.aula.dia ?? [])).size, 0), maior: Math.max(0, ...cargas.map((c) => c.horas)) };
+  return { com: an.aulas.filter((a) => a.prof).length, total: an.aulas.length, conflitos: an.conflitos.length, professores: cargas.length, dias: cargas.reduce((s, c) => s + new Set(c.aulas.flatMap((a) => (ocupaDia(a) ? a.aula.dia! : []))).size, 0), maior: Math.max(0, ...cargas.map((c) => c.horas)) };
 }
