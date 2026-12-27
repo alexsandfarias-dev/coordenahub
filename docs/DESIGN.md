@@ -70,7 +70,7 @@ O ícone da marca e a imagem do horário enviada ao professor têm cores própri
 | `.folha` | Cartão: borda de 1 px em `linha`, raio 12, padding 20 (24 a partir de 768 px), sombra `shadow-cartao`. Só o topo do Painel usa 28 |
 | `.botao` | Secundário. 44 px no celular, 40 px a partir de 768 px |
 | `.botao-forte` | Principal, um por área |
-| `.elo` | Link de ação: 500 na principal, sublinhado só no ponteiro e no foco |
+| `.elo` | Link de ação: 500 em `link`, sublinhado só no ponteiro e no foco |
 | `.campo` | Campo de formulário. 16 px no celular, para o iPhone não ampliar a página |
 | `Opcoes` | Controle segmentado |
 | `Barra` | Progresso: 8 px, raio 4, trilho em `trilho`, preenchimento em `principal`. `fina` tem 4 px. Com `rotulo`, é anunciada como `progressbar` |
