@@ -42,17 +42,17 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
       como: [<>No <B>Painel</B>, clique em <B>Comparar cenários</B>.</>, <>Escolha entre carga cheia, carga equilibrada e completar e corrigir.</>, <>Clique em <B>Usar</B>. Se não gostar, use <B>Desfazer</B>.</>] },
     { titulo: "Resolva os conflitos", porque: "Conflito é professor, turma ou sala em dois lugares ao mesmo tempo, ou acima do combinado.", acao: conflitos ? "Ver conflitos" : "Abrir o Painel", ir: painel(conflitos ? "conflitos" : undefined), pronta: feitas > 0 && !conflitos,
       situacao: conflitos ? n(conflitos, "conflito", "conflitos") : feitas ? "Nenhum conflito" : "Aguarda a distribuição inicial", figura: <Choque />,
-      como: [<>Os conflitos aparecem no <B>Painel</B>, em vermelho.</>, <>Clique em <B>Resolver</B> e escolha outro dia, professor ou sala.</>] },
+      como: [<>Os conflitos aparecem no <B>Painel</B>, em vermelho.</>, <>Use <B>Resolver automaticamente</B> e confira as mudanças, ou <B>Resolver</B> para decidir um por um.</>] },
     { titulo: "Confirme e complete", porque: "O sistema indica alguém da área para disciplina que ninguém tem no cadastro. A palavra final é sua.", acao: "Abrir o Painel", ir: painel(), pronta: feitas > 0 && !restam,
       situacao: feitas ? (restam ? n(restam, "aula pendente", "aulas pendentes") : "Nada pendente") : "Aguarda a distribuição inicial", figura: <Escolha />,
       como: [<>No <B>Painel</B>, clique em <B>Confirmar ou trocar</B>. Confirmar põe a disciplina no cadastro do professor.</>, <>Para uma aula só, clique nela em <B>Distribuição</B>.</>] },
     { titulo: "Guarde uma versão e compare", porque: "Você testa outra ideia sem perder a atual.", acao: "Abrir versões", ir: versoes, pronta: dados.versoes.length > 0,
       situacao: dados.versoes.length ? n(dados.versoes.length, "versão guardada", "versões guardadas") : feitas ? "Nenhuma versão guardada" : "Aguarda a distribuição inicial", figura: <Comparar />,
-      como: [<>Em <B>Distribuição</B>, na parte <B>Versões</B>, clique em <B>Guardar versão atual</B>.</>, <>Mude o que quiser e compare. Clique em <B>Usar</B> para voltar a uma versão.</>] },
+      como: [<>Em <B>Distribuição</B>, abra <B>Mais opções</B>, <B>Versões</B>, e clique em <B>Guardar versão atual</B>.</>, <>Mude o que quiser e compare. Clique em <B>Usar</B> para voltar a uma versão.</>] },
   ];
   const agora = etapas.findIndex((e, i) => i > 0 && !e.pronta), prontas = etapas.filter((e) => e.pronta).length;
   const palavras = semAcento(busca).split(/\s+/).filter(Boolean), tem = (...t: string[]) => { const x = semAcento(t.join(" ")); return palavras.every((p) => x.includes(p)); };
-  const tarefas = TAREFAS.filter((t) => (!t.quem || (t.quem === "edita" ? edita : NUVEM && !!pessoa?.administra)) && (t.onde[0] !== "formulario" || NUVEM) && tem(t.nome, t.tambem ?? "", t.passos.join(" "))), duvidas = DUVIDAS.filter((d) => tem(...d));
+  const tarefas = TAREFAS.filter((t) => (!t.quem || (t.quem === "edita" ? edita : NUVEM && !!pessoa?.administra)) && (t.onde[0] !== "formulario" || NUVEM) && tem(t.nome, t.tambem ?? "", t.passos.join(" "))).sort((a, b) => (palavras.length ? Number(tem(b.nome)) - Number(tem(a.nome)) : 0)), duvidas = DUVIDAS.filter((d) => tem(...d));
   const grupos = [...new Set(tarefas.map((t) => t.grupo))];
   const imprimir = () => { setBusca(""); setTudo(true); setTimeout(() => { print(); setTudo(false); }, 150); };
   return (
@@ -70,7 +70,7 @@ export function ComoUsar({ abrirArquivos, verGuia }: { abrirArquivos: () => void
                 <ol className="mt-4 grid max-w-[68ch] gap-2">{e.como.map((c, j) => <li key={j} className="grid grid-cols-[22px_minmax(0,1fr)] gap-2 text-suave"><span aria-hidden className="font-semibold text-tinta">{"abc"[j]})</span><span>{c}</span></li>)}</ol>
                 {(edita || i === 0) && <button type="button" className={`botao mt-5 print:hidden ${i === agora ? "botao-forte" : ""}`} onClick={e.ir}>{e.acao}</button>}</div>
               <div aria-hidden className="hidden items-center justify-center rounded-xl bg-plano p-5 xl:flex print:hidden">{e.figura}</div></div></details></li>))}</ol>
-        <p className="mt-4 max-w-[75ch] text-suave">No fim, confira e entregue: em <a className="elo" href="#relatorios">Relatórios</a> estão o mapa de turmas e os horários dos professores. Baixe também um backup em <button type="button" className="elo" onClick={abrirArquivos}>Arquivos</button>{SERVIDOR ? "" : ", porque os dados ficam só neste navegador"}.</p></section>}
+        <p className="mt-4 max-w-[75ch] text-suave">Para testar sem mudar nada, use Simular. No fim, confira e entregue: em <a className="elo" href="#relatorios">Relatórios</a> estão o mapa de turmas e os horários dos professores. Baixe também um backup em <button type="button" className="elo" onClick={abrirArquivos}>Arquivos</button>{SERVIDOR ? "" : ", porque os dados ficam só neste navegador"}.</p></section>}
       {tarefas.length > 0 && <section className="folha mb-4"><h2 className="text-2xl font-bold">{palavras.length ? "Tarefas" : "Tarefas do dia a dia"}</h2>
         <div className="mt-3 grid gap-x-12 gap-y-6 lg:grid-cols-2">{grupos.map((g) => <div key={g}><h3 className="mb-1 font-semibold text-suave">{g}</h3><ul className="divide-y divide-linha border-y border-linha">{tarefas.filter((t) => t.grupo === g).map((t) => (
           <li key={t.nome}><details open={tudo || (palavras.length > 0 && tarefas.length <= 3)} className="group"><summary className="flex min-h-13 list-none items-center justify-between gap-4 py-3 font-semibold hover:underline [&::-webkit-details-marker]:hidden">{t.nome}<Seta /></summary>

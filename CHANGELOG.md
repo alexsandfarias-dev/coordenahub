@@ -1,5 +1,12 @@
 # Versões
 
+## 0.35.0 (27/12/2026)
+
+- Tutorial, Como usar e dúvidas atualizados com os recursos novos.
+- Painel: com professores que ainda não informaram os dias, mostra Distribuição provisória em vez de Planejamento concluído.
+- Distribuição: só Gerar distribuição fica à vista; as outras ações foram para Mais opções. O sábado some quando não há aula nele, e as aulas EAD ocupam uma linha.
+- Semana dos professores: manhã e noite juntas, busca, ordem por horas, total de cada um e os dias em que não pode.
+
 ## 0.34.0 (27/12/2026)
 
 - Política de Privacidade e Termos de Uso, em páginas que abrem sem login, com links no rodapé, na entrada e no formulário do professor.

@@ -60,3 +60,27 @@ export const CenaAjuda = () => <Cena>
   <g className="surge3"><Caixa x={24} y={60} l={312} a={58} r={9} /><text x="38" y="94">Trocar o professor</text><rect x="196" y="74" width="128" height="30" rx="8" className="fill-tinta" /><text x="260" y="94" textAnchor="middle" fontSize="13" className="fill-fundo">Mostrar na tela</text></g>
   <Mao className="mao-ajuda" />
 </Cena>;
+
+const BARRAS = [[40, 40, 38, 36, 20, 8, 0], [24, 24, 24, 23, 22, 22, 21], [34, 30, 26, 24, 22, 16, 12]];
+export const CenaCenarios = () => <Cena>
+  {BARRAS.map((l, n) => { const x = 18 + n * 112; return <g key={n}><Caixa x={x} y={16} l={100} a={100} r={10} />{n === 1 && <g className="surge3"><Caixa x={x} y={16} l={100} a={100} r={10} className="fill-fundo stroke-noite dark:stroke-manha" /></g>}
+    <circle cx={x + 18} cy={34} r="7" fill="none" strokeWidth="2" className="stroke-suave" />{n === 1 && <circle cx={x + 18} cy={34} r="4" className="surge3 fill-noite dark:fill-manha" />}<rect x={x + 32} y={30} width={[48, 54, 40][n]} height="8" rx="4" className="fill-linha" />
+    <g className={n ? `surge${n}` : ""}>{l.map((h, k) => <rect key={k} x={x + 14 + k * 11} y={104 - h * 1.25} width="8" height={h * 1.25} rx="2" className="fill-noite dark:fill-manha" />)}</g></g>; })}
+</Cena>;
+
+export const CenaConfirmar = () => <Cena>
+  {["Prof. Ana", "Prof. Caio"].map((t, n) => { const y = 14 + n * 54; return <g key={t}><Caixa x={24} y={y} l={312} a={46} r={10} /><text x="38" y={y + 20} fontSize="13">{["Cloud Computing", "Métodos Ágeis"][n]}</text><text x="38" y={y + 37} fontSize="13" fontWeight="400" className="fill-suave">{t}, da mesma área</text>
+    <g className={`some${n + 2}`}><rect x="230" y={y + 9} width="94" height="28" rx="8" className="fill-tinta" /><text x="277" y={y + 28} textAnchor="middle" fontSize="13" className="fill-fundo">Confirmar</text></g>
+    <g className={`surge${n + 2}`}><circle cx="308" cy={y + 23} r="11" className="fill-certo" /><Certo x={308} y={y + 23} className="stroke-fundo" /></g></g>; })}
+</Cena>;
+
+export const CenaSemana = () => <Cena>
+  <text x="18" y="30">Prof. Ana</text><rect x="106" y="21" width="150" height="9" rx="4.5" className="fill-linha" /><rect x="106" y="21" width="90" height="9" rx="4.5" className="surge4 fill-noite dark:fill-manha" /><text x="342" y="31" textAnchor="end" fontSize="13" className="surge4">18 h de 30</text>
+  {["Manhã", "Noite"].map((t, l) => <g key={t}><text x="18" y={68 + l * 40} fontSize="13" fontWeight="400" className="fill-suave">{t}</text>{[0, 1, 2, 3, 4].map((c) => { const q = [[1, 0, 2, 0, 0], [0, 2, 0, 3, 3]][l][c], x = 72 + c * 55, y = 46 + l * 40; return <g key={c}><rect x={x} y={y} width="50" height="34" rx="7" className="fill-linha" />{q > 0 && <rect x={x} y={y} width="50" height="34" rx="7" className={`surge${q}`} style={{ fill: `oklch(0.72 0.12 ${TONS[(c + l * 2) % 5]})` }} />}</g>; })}</g>)}
+</Cena>;
+
+export const CenaSimular = () => <Cena>
+  <Caixa x={18} y={22} l={140} a={88} r={10} /><text x="88" y="44" textAnchor="middle" fontSize="13">Real</text>{[0, 1, 2, 3, 4, 5].map((n) => <rect key={n} x={32 + (n % 3) * 39} y={54 + Math.floor(n / 3) * 25} width="34" height="20" rx="5" className="fill-linha" />)}
+  <path d="M168 66h22m-7-7l7 7-7 7" fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="surge1 stroke-suave" />
+  <g className="surge1"><Caixa x={202} y={22} l={140} a={88} r={10} className="fill-fundo stroke-manha" /><path d="M202 32a10 10 0 0 1 10-10h120a10 10 0 0 1 10 10v18H202z" className="fill-manha" /><text x="272" y="42" textAnchor="middle" fontSize="13" className="fill-na-manha">Simulação</text>{[0, 1, 2, 3, 4, 5].map((n) => <g key={n}><rect x={216 + (n % 3) * 39} y={56 + Math.floor(n / 3) * 25} width="34" height="20" rx="5" className="fill-linha" />{n !== 4 && <rect x={216 + (n % 3) * 39} y={56 + Math.floor(n / 3) * 25} width="34" height="20" rx="5" className={`surge${2 + (n % 3)}`} style={{ fill: `oklch(0.72 0.12 ${TONS[n % 5]})` }} />}</g>)}</g>
+</Cena>;

@@ -3,7 +3,7 @@ import { avisar } from "../loja";
 import { filtrar, pedirAjuda } from "./filtro";
 
 export interface Tarefa { nome: string; grupo: string; passos: string[]; /** Outras palavras com que alguém procuraria. */ tambem?: string;
-  tela: string; /** Nomes de data-guia, do preferido ao alternativo. */ onde: string[]; /** O que dizer junto do destaque. */ dica: string; /** Se o botão ainda não existe na tela. */ falta?: string;
+  tela: string; /** Nomes de data-guia, do preferido ao alternativo. */ onde: string[]; /** O que dizer junto do destaque. */ dica: string; /** Se o botão ainda não existe na tela. */ falta?: string; /** Opção dentro do menu Mais opções. */ item?: string;
   quem?: "edita" | "administra"; antes?: () => void }
 
 const turmas = () => filtrar({ ver: "turmas" });
@@ -18,16 +18,20 @@ export const TAREFAS: Tarefa[] = [
     passos: ["O Painel mostra quantas aulas estão sem professor e quantos conflitos existem.", "Em Distribuição, use Só pendentes para esconder as turmas prontas."] },
   { grupo: "Aulas", nome: "Juntar duas turmas na mesma aula", tambem: "unir turma conjunta", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["aula"], dica: "Clique na aula de uma das turmas e procure Assistir junto de outra turma.", falta: "Este curso e turno ainda não têm turmas. Escolha outro na faixa do alto.",
     passos: ["Clique na aula de uma das turmas.", "No fim da ficha, abra Assistir junto de outra turma e clique em Juntar.", "As duas passam a ter o mesmo professor e dia, e as horas contam uma vez."] },
-  { grupo: "Aulas", nome: "Criar ou excluir uma turma", tambem: "abrir nova turma apagar matriz", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["nova-turma"], dica: "Cria a turma já com as disciplinas do período.",
-    passos: ["Em Distribuição, clique em Nova turma e escolha o período e o turno.", "Para excluir ou trocar a matriz, use Opções, abaixo do código da turma."] },
+  { grupo: "Aulas", nome: "Criar ou excluir uma turma", tambem: "abrir nova turma apagar matriz", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["mais-opcoes"], item: "Nova turma", dica: "A turma já vem com as disciplinas do período.",
+    passos: ["Em Distribuição, abra Mais opções, clique em Nova turma e escolha o período e o turno.", "Para excluir ou trocar a matriz, use Opções, abaixo do código da turma."] },
   { grupo: "Aulas", nome: "Resolver os conflitos de uma vez", tambem: "choque automático corrigir sábado conflitar", quem: "edita", tela: "painel", onde: ["resolver"], dica: "Mostra a solução de cada conflito antes de mudar qualquer aula.", falta: "Não há conflitos neste momento.",
     passos: ["No Painel, em conflitos para resolver, clique em Resolver automaticamente.", "Confira as mudanças. O sistema troca primeiro o dia e depois o professor.", "Clique em Resolver. Se não gostar, use Desfazer."] },
-  { grupo: "Aulas", nome: "Fazer uma simulação ou um teste", tambem: "simular testar ensaiar experimentar cenário", quem: "edita", tela: "distribuicao", onde: ["simular"], dica: "Abre uma cópia só sua. Nada do que você fizer muda os dados reais.", falta: "Você já está em uma simulação. Use Encerrar, na faixa amarela.",
-    passos: ["Em Distribuição ou no Painel, clique em Simular. Uma faixa amarela indica que é uma simulação.", "Mude o que quiser: gere, remova, troque professores e dias. Só você vê.", "Clique em Encerrar para comparar com os dados reais e aplicar, guardar ou descartar."] },
-  { grupo: "Aulas", nome: "Remover toda a distribuição", tambem: "apagar limpar zerar recomeçar excluir tudo", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["remover"], dica: "Tira o professor e o dia das aulas. Você escolhe de onde e confirma antes.", falta: "Não há distribuição para remover neste momento.",
-    passos: ["Em Distribuição, clique em Remover distribuição.", "Escolha se vale para todos os cursos ou só para o curso aberto.", "O sistema guarda a atual em Versões. Para voltar atrás, clique em Usar."] },
-  { grupo: "Aulas", nome: "Testar outra distribuição sem perder a atual", tambem: "versão comparar cenário", quem: "edita", tela: "distribuicao", onde: ["versoes"], dica: "Leva às versões, no fim da página.", falta: "As versões aparecem depois que houver aulas atribuídas.",
-    passos: ["Em Distribuição, clique em Versões e depois em Guardar versão atual.", "Mude o que quiser. A tabela compara as duas.", "Clique em Usar para voltar à que preferir."] },
+  { grupo: "Aulas", nome: "Fazer uma simulação ou um teste", tambem: "simular testar ensaiar experimentar cenário", quem: "edita", tela: "distribuicao", onde: ["mais-opcoes"], item: "Simular", dica: "Abre uma cópia só sua. Nada do que você fizer muda os dados reais.", falta: "Você já está em uma simulação. Use Encerrar, na faixa amarela.",
+    passos: ["No Painel, clique em Simular. Em Distribuição, ele está em Mais opções. Uma faixa amarela indica que é uma simulação.", "Mude o que quiser: gere, remova, troque professores e dias. Só você vê.", "Clique em Encerrar para comparar com os dados reais e aplicar, guardar ou descartar."] },
+  { grupo: "Aulas", nome: "Remover toda a distribuição", tambem: "apagar limpar zerar recomeçar excluir tudo", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["mais-opcoes"], item: "Remover distribuição", dica: "Tira o professor e o dia das aulas. Você escolhe de onde e confirma antes.", falta: "Não há distribuição para remover neste momento.",
+    passos: ["Em Distribuição, abra Mais opções e clique em Remover distribuição.", "Escolha se vale para todos os cursos ou só para o curso aberto.", "O sistema guarda a atual em Versões. Para voltar atrás, clique em Usar."] },
+  { grupo: "Aulas", nome: "Testar outra distribuição sem perder a atual", tambem: "versão comparar cenário", quem: "edita", tela: "distribuicao", onde: ["mais-opcoes"], item: "Versões", dica: "Elas ficam no fim da página.", falta: "As versões aparecem depois que houver aulas atribuídas.",
+    passos: ["Em Distribuição, abra Mais opções, clique em Versões e depois em Guardar versão atual.", "Mude o que quiser. A tabela compara as duas.", "Clique em Usar para voltar à que preferir."] },
+  { grupo: "Professores", nome: "Ver a semana de cada professor", tambem: "manhã noite carga horas ocupado livre distribuído", tela: "distribuicao", antes: () => filtrar({ ver: "professores" }), onde: ["ver-por"], dica: "Em Professores, a semana inteira aparece junta, com o total de horas.",
+    passos: ["Em Distribuição, escolha Professores.", "Busque pelo nome ou ordene por horas.", "Clique em uma aula para mudá-la ou no nome para abrir a ficha."] },
+  { grupo: "Aulas", nome: "Encaixar um professor que não tem dia livre", tambem: "abrir espaço trocar remanejar", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["aula"], dica: "Na ficha da aula, procure o professor e use Abrir espaço na semana.", falta: "Este curso e turno ainda não têm turmas. Escolha outro na faixa do alto.",
+    passos: ["Clique na aula e encontre o professor na lista.", "Se nenhum dia servir, clique em Abrir espaço na semana.", "Confira quais aulas mudam de dia e confirme."] },
   { grupo: "Professores", nome: "Pedir os dias em que cada professor pode", tambem: "formulário disponibilidade link whatsapp", quem: "edita", tela: "professores", onde: ["formulario"], dica: "Cria um link individual para cada professor.", falta: "Cadastre os professores primeiro.",
     passos: ["Em Professores, clique em Enviar formulário e crie os links.", "Use Abrir no WhatsApp ou Copiar mensagem em cada nome.", "Quando ele responde, os dias e as disciplinas entram sozinhos no cadastro.", "Se preferir, marque você mesmo: toque nos dias ao lado do nome, na lista. Todos marca a semana inteira."] },
   { grupo: "Professores", nome: "Enviar o horário de cada professor", tambem: "whatsapp imagem quadro mandar", tela: "professores", onde: ["horarios"], dica: "Monta a imagem e a mensagem de cada professor.", falta: "Aparece depois que houver aulas atribuídas.",
@@ -58,7 +62,7 @@ export function mostrarNaTela(t: Tarefa) {
   let vezes = 0;
   const olhar = () => {
     const achou = t.onde.find(visivel);
-    if (achou) return pedirAjuda({ onde: achou, titulo: t.nome, texto: achou === "menu" ? `Toque em Menu e escolha a opção. ${t.dica}` : t.dica });
+    if (achou) return pedirAjuda({ onde: achou, titulo: t.nome, texto: achou === "mais-opcoes" && t.item ? `Abra Mais opções e escolha ${t.item}. ${t.dica}` : achou === "menu" ? `Toque em Menu e escolha a opção. ${t.dica}` : t.dica });
     if (vezes++ < 15) setTimeout(olhar, 100); else avisar(t.falta ?? "Não encontrei este botão na tela agora.");
   };
   setTimeout(olhar, 150);
