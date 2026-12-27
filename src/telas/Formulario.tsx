@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MAX_DISCIPLINAS, MAX_OBS, dataCurta, type Convite, type Resposta } from "../formulario";
 import { LIMITE, LIMITE_TURNO, semAcento } from "../regras";
+import { horarioDe } from "../tipos";
 import { Horarios } from "../ui/Horarios";
 import { Marca } from "../ui/pecas";
 
@@ -60,7 +61,7 @@ function Preencher({ c }: { c: Convite }) {
   return (
     <Pagina titulo="Disponibilidade docente" sub={<>{c.nome}, semestre {c.semestre}. Responda até {dataCurta(c.prazo)}.</>}>
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
-        <fieldset id="dias" className="folha min-w-0"><legend className="sr-only">Dias e turnos</legend><h2 className="text-xl font-bold">Quando você pode dar aula?</h2><p className="mt-1 mb-4 text-suave">Toque nos dias. Para marcar de segunda a sexta, toque em Manhã ou Noite.</p>
+        <fieldset id="dias" className="folha min-w-0"><legend className="sr-only">Dias e turnos</legend><h2 className="text-xl font-bold">Quando você pode dar aula?</h2><p className="mt-1 mb-4 text-suave">As aulas são das {horarioDe("M")} pela manhã e das {horarioDe("N")} à noite. Para marcar de segunda a sexta, toque em Manhã ou Noite.</p>
           <Horarios alto valor={r.disponibilidade} mudar={(disponibilidade) => { setR({ ...r, disponibilidade }); setErro(""); }} /></fieldset>
         <fieldset className="folha min-w-0"><legend className="sr-only">Disciplinas</legend><h2 className="text-xl font-bold">Quais disciplinas você leciona?</h2><p className="mt-1 mb-3 text-suave">{lista.length ? "Desmarque as que não leciona mais e acrescente as que faltam." : "Busque pelo nome e acrescente."}</p>
           {lista.length > 0 && <ul className="mb-4 divide-y divide-linha border-y border-linha">{lista.map((n) => <li key={n}><label className="flex min-h-12 cursor-pointer items-center gap-3 py-2"><input type="checkbox" className="size-5 shrink-0 accent-noite" checked={r.disciplinas.includes(n)} onChange={() => marcar(n)} />{n}</label></li>)}</ul>}

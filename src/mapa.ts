@@ -1,6 +1,6 @@
 /** Mapa de turmas: uma folha por curso e turno, turmas nas linhas e dias nas colunas. */
 import { horas, nomeSala, type AulaCheia } from "./regras";
-import { DIAS, MODALIDADES, TURNOS, type Dados, type Turma, type Turno } from "./tipos";
+import { DIAS, MODALIDADES, TURNOS, horarioDe, type Dados, type Turma, type Turno } from "./tipos";
 import { linhaItem, type ItemQuadro, type Quadro } from "./quadro";
 import type { Aba, Celula } from "./xlsxSaida";
 
@@ -22,7 +22,7 @@ export function planilhaDoMapa(d: Dados, folhas: FolhaMapa[]): Aba[] {
     const topo = f.turno === "M" ? "manha" : "noite", comSemDia = f.linhas.some((l) => l.semDia.length), nomes = ["Turma", "Período", ...DIAS.map((x) => x.nome[0].toUpperCase() + x.nome.slice(1)), ...(comSemDia ? ["Sem dia definido"] : [])];
     return {
       nome: `${f.sigla} ${f.turno === "M" ? "Manhã" : "Noite"}`, larguras: [14, 9, ...DIAS.map(() => 25), ...(comSemDia ? [32] : [])], fixas: 2, repetir: 2,
-      linhas: [[{ t: `${f.curso}, ${f.turno === "M" ? "manhã" : "noite"}, ${d.semestre}`, e: "titulo" }], nomes.map((t): Celula => ({ t, e: topo })),
+      linhas: [[{ t: `${f.curso}, ${f.turno === "M" ? "manhã" : "noite"} (${horarioDe(f.turno)}), ${d.semestre}`, e: "titulo" }], nomes.map((t): Celula => ({ t, e: topo })),
         ...f.linhas.map((l): Celula[] => [{ t: l.codigo, e: "forte" }, { t: `${l.turma.periodo}º`, e: "forte" }, ...l.dias.map(celula), ...(comSemDia ? [celula(l.semDia)] : [])])],
     };
   });
@@ -32,8 +32,8 @@ export function planilhaDoMapa(d: Dados, folhas: FolhaMapa[]): Aba[] {
 export function planilhaDosHorarios(d: Dados, quadros: Quadro[]): Aba[] {
   const celula = (l: ItemQuadro[]): Celula => ({ t: l.map(linhaItem).join("\n\n"), e: "corpo" });
   return [{
-    nome: "Horários dos professores", larguras: [26, 10, ...DIAS.map(() => 25), 32, 12], fixas: 2, repetir: 2,
+    nome: "Horários dos professores", larguras: [26, 15, ...DIAS.map(() => 25), 32, 12], fixas: 2, repetir: 2,
     linhas: [[{ t: `Horários dos professores, ${d.semestre}`, e: "titulo" }], ["Professor", "Turno", ...DIAS.map((x) => x.nome[0].toUpperCase() + x.nome.slice(1)), "Sem dia definido", "Horas"].map((t): Celula => ({ t, e: "noite" })),
-      ...quadros.flatMap((q) => (q.turnos.length ? q.turnos : [{ nome: "", dias: DIAS.map((): ItemQuadro[] => []) }]).map((t, i): Celula[] => [{ t: q.nome, e: "forte" }, { t: t.nome, e: "forte" }, ...t.dias.map(celula), celula(i ? [] : q.semDia), { t: i ? "" : horas(q.horas), e: "forte" }]))],
+      ...quadros.flatMap((q) => (q.turnos.length ? q.turnos : [{ nome: "", horario: "", dias: DIAS.map((): ItemQuadro[] => []) }]).map((t, i): Celula[] => [{ t: q.nome, e: "forte" }, { t: [t.nome, t.horario].filter(Boolean).join("\n"), e: "forte" }, ...t.dias.map(celula), celula(i ? [] : q.semDia), { t: i ? "" : horas(q.horas), e: "forte" }]))],
   }];
 }

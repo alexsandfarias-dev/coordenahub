@@ -44,7 +44,9 @@ export const DIAS = [
   { n: 1, curto: "Seg", nome: "segunda" }, { n: 2, curto: "Ter", nome: "terça" }, { n: 3, curto: "Qua", nome: "quarta" },
   { n: 4, curto: "Qui", nome: "quinta" }, { n: 5, curto: "Sex", nome: "sexta" }, { n: 6, curto: "Sáb", nome: "sábado" },
 ] as const;
-export const TURNOS: { id: Turno; nome: string }[] = [{ id: "M", nome: "Manhã" }, { id: "N", nome: "Noite" }];
+/** Cada aula ocupa o turno inteiro: três horas. */
+export const TURNOS: { id: Turno; nome: string; horario: string }[] = [{ id: "M", nome: "Manhã", horario: "08:30 às 11:30" }, { id: "N", nome: "Noite", horario: "18:30 às 21:30" }];
+export const horarioDe = (t: Turno) => TURNOS.find((x) => x.id === t)!.horario;
 export const MODALIDADES: Record<Modalidade, string> = { PRE: "Presencial", EAD: "EAD", EXT: "Extensão", EST: "Estágio", TCC: "TCC" };
 /** O que pode somar na carga do professor. EAD nunca soma. */
 export const CONTAVEIS: Modalidade[] = ["PRE", "EXT", "EST", "TCC"];

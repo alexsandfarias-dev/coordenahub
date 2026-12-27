@@ -25,7 +25,7 @@ export async function imagemDoQuadro(q: Quadro, provisorio: boolean): Promise<Bl
   const linhas = q.turnos.length ? DIAS.slice(0, ultimo).map((_, d) => Math.max(76, ...q.turnos.map((t) => t.dias[d].reduce((s, i) => s + aula(i, 0, dentro) + 14, 0) + 26))) : [];
   const nome = (letra(800, 54), quebrar(q.nome, L - 2 * M)), topo = 178 + nome.length * 60;
   const alturaSem = q.semDia.length ? 72 + q.semDia.reduce((s, i) => s + aula(i, 0, L - 2 * M - 48) + 16, 0) + 14 : 0;
-  const A = topo + 36 + (linhas.length ? 60 + linhas.reduce((a, b) => a + b + 8, 0) : 0) + (alturaSem ? alturaSem + 24 : 0) + 96 + (provisorio ? 40 : 0);
+  const A = topo + 36 + (linhas.length ? 92 + linhas.reduce((a, b) => a + b + 8, 0) : 0) + (alturaSem ? alturaSem + 24 : 0) + 96 + (provisorio ? 40 : 0);
   tela.width = L; tela.height = A;
   const caixa = (x: number, y: number, w: number, h: number, cor: string, r = 14) => { c.fillStyle = cor; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
   c.fillStyle = "#ffffff"; c.fillRect(0, 0, L, A);
@@ -37,8 +37,8 @@ export async function imagemDoQuadro(q: Quadro, provisorio: boolean): Promise<Bl
   letra(400, 30); c.fillStyle = "#d8dcf2"; c.fillText(`Quadro de horários, semestre ${q.semestre}`, M, 160 + nome.length * 60 - 8);
   let y = topo + 36;
   if (linhas.length) {
-    q.turnos.forEach((t, k) => { const x = M + DIA + k * coluna; caixa(x + 4, y, coluna - 8, 52, COR[t.id].topo, 12); c.fillStyle = COR[t.id].letra; letra(700, 28); c.textAlign = "center"; c.fillText(t.nome, x + coluna / 2, y + 36); c.textAlign = "left"; });
-    y += 60;
+    q.turnos.forEach((t, k) => { const x = M + DIA + k * coluna; caixa(x + 4, y, coluna - 8, 84, COR[t.id].topo, 12); c.fillStyle = COR[t.id].letra; letra(700, 28); c.textAlign = "center"; c.fillText(t.nome, x + coluna / 2, y + 36); letra(400, 25); c.fillText(t.horario, x + coluna / 2, y + 69); c.textAlign = "left"; });
+    y += 92;
     linhas.forEach((h, d) => {
       letra(700, 30); c.fillStyle = "#171a2b"; c.fillText(DIAS[d].curto, M, y + 46);
       q.turnos.forEach((t, k) => { const x = M + DIA + k * coluna, l = t.dias[d]; caixa(x + 4, y, coluna - 8, h, l.length ? COR[t.id].fundo : "#f4f5fa"); let yy = y + 18; for (const i of l) yy += aula(i, x + 22, dentro, yy) + 14; });

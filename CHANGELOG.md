@@ -1,5 +1,9 @@
 # Versões
 
+## 0.21.1 (26/12/2026)
+
+- Horário das aulas (08:30 às 11:30 e 18:30 às 21:30) nos mapas, quadros, mensagens e no formulário do professor.
+
 ## 0.21.0 (26/12/2026)
 
 - Mapa de turmas automático, em Relatórios: uma folha por curso e turno, com disciplina, professor e sala em cada dia. Sai em PDF deitado e em Excel, com uma aba por folha.
