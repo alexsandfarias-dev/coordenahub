@@ -19,9 +19,10 @@ export function Gaveta({ titulo, sub, fechar: sair, mudou = false, larga = false
   );
 }
 
-export function Barra({ valor, total, alem = false, meta = false, fina = false }: { valor: number; total: number; alem?: boolean; /** Fica verde ao completar. */ meta?: boolean; fina?: boolean }) {
+export function Barra({ valor, total, alem = false, meta = false, fina = false, rotulo }: { valor: number; total: number; alem?: boolean; /** Fica verde ao completar. */ meta?: boolean; fina?: boolean; /** Com nome, o leitor de tela anuncia o andamento; sem ele, o texto ao lado já diz. */ rotulo?: string }) {
   const p = total ? Math.min(100, (valor / total) * 100) : 0;
-  return <div className={`${fina ? "h-1 bg-linha" : "h-2.5 bg-plano"} overflow-hidden rounded-full`} aria-hidden><div className={`h-full rounded-full ${alem ? "bg-erro" : meta && p === 100 ? "bg-certo" : "bg-principal"}`} style={{ width: `${p}%` }} /></div>;
+  const leitura = rotulo ? { role: "progressbar", "aria-label": rotulo, "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": valor } as const : { "aria-hidden": true } as const;
+  return <div className={`${fina ? "h-1" : "h-2"} overflow-hidden rounded-sm bg-trilho`} {...leitura}><div className={`h-full rounded-sm ${alem ? "bg-erro" : meta && p === 100 ? "bg-certo" : "bg-principal"}`} style={{ width: `${p}%` }} /></div>;
 }
 
 export function Opcoes<T extends string>({ rotulo, valor, opcoes, mudar, className = "" }: { rotulo: string; valor: T; opcoes: { id: T; nome: string }[]; mudar: (v: T) => void; className?: string }) {

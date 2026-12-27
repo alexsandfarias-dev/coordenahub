@@ -63,7 +63,8 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
     { id: "conflitos", nome: "Resolver conflitos de horário", texto: `${conta(conflitos.length, "conflito precisa", "conflitos precisam")} de revisão.`, acao: "Resolver conflitos", ir: () => setResolvendo(true) },
     { id: "escolher", nome: "Confirmar professores", texto: `${conta(novas.length, "indicação", "indicações")} em disciplina fora do cadastro do professor.`, acao: "Confirmar ou trocar", ir: () => setConfirmando(true) },
   ];
-  const nTurmas = new Set(minhas.map((a) => a.turma.id)).size, nDisc = new Set(minhas.map((a) => chave(a.disc.nome))).size, rota = (h: string) => () => { location.hash = h; };
+  const nTurmas = new Set(minhas.map((a) => a.turma.id)).size, nDisc = new Set(minhas.map((a) => chave(a.disc.nome))).size;
+  const resumo = [`Semestre ${dados.semestre}`, conta(nTurmas, "turma", "turmas"), conta(total, "aula", "aulas"), conta(nDisc, "disciplina", "disciplinas"), conta(dados.professores.length, "professor", "professores"), ...(meus.filtra ? ["meus cursos"] : [])];
   const acima = dados.professores.filter((p) => an.cargas.get(p.id)!.alerta).length, faltam = total - feitas;
   /** O que pede decisão, na ordem em que atrapalha. */
   const decisoes = [
@@ -71,13 +72,6 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
     { n: conflitos.length, um: "conflito de horário ou carga", varios: "conflitos de horário ou carga", zero: "Nenhum conflito", erro: true, ir: () => document.getElementById("conflitos")?.scrollIntoView({ behavior: "smooth" }) },
     { n: acima, um: "professor acima do limite", varios: "professores acima do limite", zero: "Ninguém acima do limite", erro: true, ir: verProfessores("acima") },
     { n: semDias, um: "professor sem dias informados", varios: "professores sem dias informados", zero: "Todos informaram os dias", ir: verProfessores("disponibilidade") },
-  ];
-  const numeros = [
-    { nome: nTurmas === 1 ? "turma" : "turmas", n: nTurmas, ir: () => irPara({}) },
-    { nome: total === 1 ? "aula" : "aulas", n: total, ir: () => abrirRelatorio("turma") },
-    { nome: nDisc === 1 ? "disciplina" : "disciplinas", n: nDisc, ir: rota("cursos") },
-    { nome: dados.professores.length === 1 ? "professor" : "professores", n: dados.professores.length, ir: rota("professores") },
-    { nome: dados.salas.length === 1 ? "sala" : "salas", n: dados.salas.length, ir: () => { filtrar({ ver: "salas" }); location.hash = "distribuicao"; } },
   ];
   const correio = useCorreio(), envios = situacoes(dados, correio.convites, correio.respostas), enviados = envios.filter((x) => x.convite).length, responderam = envios.filter((x) => x.resposta).length, aEnviar = envios.filter((x) => x.situacao === "enviar").length;
   const formulario = NUVEM && edita && dados.professores.length > 0;
@@ -98,11 +92,11 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   return (
     <>
       <div className="pagina grid gap-4">
-      <section className="folha md:p-7"><div className="grid items-center gap-x-14 gap-y-6 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <section className="folha md:p-7"><div className="grid items-start gap-x-14 gap-y-6 pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <div><h1 className="text-3xl font-semibold">Distribuição da carga horária docente</h1>
-          <p className="mt-2 text-suave">Semestre letivo {dados.semestre}, {meus.filtra ? "meus cursos" : "cursos de computação"}</p>
+          <p className="mt-2 text-suave">{resumo.join(" · ")}</p>
           <div className="mt-4 flex flex-wrap gap-3"><a href="#como-usar" className="botao"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>{edita && !simulacao && <button type="button" className="botao" onClick={simular}>Simular</button>}</div></div>
-        {total > 0 && <div><Mapa aulas={minhas} cursos={meus.cursos} /><p className="mt-3"><strong>{feitas}</strong> <span>de {total} aulas atribuídas.</span> <span className="text-suave">Cada quadrado representa uma aula.</span></p></div>}
+        {total > 0 && <Progresso aulas={minhas} cursos={meus.cursos} />}
         {demo && <p className="lg:col-span-2">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-medium underline decoration-linha underline-offset-4 hover:decoration-current" onClick={() => mudar("Cursos e turmas de 2027.1 carregados.", inicial())}>Usar os cursos e turmas reais</button></p>}</div>
         <div data-guia="passos" className="border-t border-linha pt-5">{!edita ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-semibold">Consulta</h2><p className="mt-1 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p></div><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></div>
             : atual ? <Etapas atual={atual} etapas={passos.map((p) => ({ ...p, pronta: !quanto[p.id] && (p.id === "cadastro" || feitas > 0), aberta: quanto[p.id] > 0 && (p.id === "cadastro" || feitas > 0) }))}
@@ -113,7 +107,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
       <section aria-label="O que pede decisão"><ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{decisoes.map((x) => (
         <li key={x.um}>{x.n ? <button type="button" onClick={x.ir} className={`folha flex h-full w-full flex-col items-start !p-4 text-left hover:border-principal md:!p-5 ${x.erro ? "border-erro" : ""}`}><strong className={`block text-4xl leading-none font-semibold ${x.erro ? "text-erro" : ""}`}>{x.n}</strong><span className="mt-2 block leading-snug">{x.n === 1 ? x.um : x.varios}</span></button>
           : <div className="folha h-full !p-4 md:!p-5"><svg viewBox="0 0 24 24" className="my-1.5 size-6 text-certo" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span className="mt-2 block leading-snug text-suave">{x.zero}</span></div>}</li>))}</ul>
-        <ul aria-label="Totais" className="mt-3 flex flex-wrap gap-x-7 px-1">{numeros.map((x) => <li key={x.nome}><button type="button" onClick={x.ir} className="min-h-11 text-suave hover:underline"><strong className="font-semibold text-tinta">{x.n}</strong> {x.nome}</button></li>)}</ul></section>
+</section>
         {conflitos.length > 0 && <section id="conflitos" className="folha scroll-mt-6 border-erro"><div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"><h2 className="text-2xl font-semibold">{conta(conflitos.length, "conflito", "conflitos")} para resolver</h2>{edita && <button type="button" data-guia="resolver" className="botao botao-forte" onClick={() => setResolvendo(true)}>Resolver automaticamente</button>}</div>
           <ul className="mt-3 divide-y divide-linha border-y border-linha">{conflitos.map((c, i) => (
             <li key={i} className="flex items-center justify-between gap-4 py-2"><span>{c.texto}</span><button type="button" className="botao shrink-0" onClick={() => (c.aula ? setAula(c.aula.aula.id) : setProf(c.profId))}>Resolver</button></li>))}</ul></section>}
@@ -160,13 +154,13 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
 }
 const FORTE = "botao botao-forte";
 const LINK = "elo min-h-11 text-left font-medium";
-/** Uma casa por aula, uma faixa por curso. Acende quando a aula recebe professor. */
-function Mapa({ aulas, cursos }: { aulas: AulaCheia[]; cursos: Curso[] }) {
-  return <div aria-hidden className="grid max-w-[680px] gap-2.5">{cursos.map((c) => {
-    const l = aulas.filter((a) => a.turma.cursoId === c.id).sort((a, b) => a.turma.periodo - b.turma.periodo || a.codigo.localeCompare(b.codigo));
-    return l.length > 0 && <div key={c.id} className="grid grid-cols-[62px_minmax(0,1fr)] gap-2"><span className="text-xs leading-none font-medium text-suave">{c.sigla}</span><div className="flex flex-wrap gap-[3px]">{l.map((a) => <span key={a.aula.id} className={`size-2 rounded-[2px] transition-colors duration-500 motion-reduce:transition-none sm:size-2.5 ${a.alertas.length ? "bg-erro" : a.prof ? "bg-principal" : "bg-linha"}`} />)}</div></div>; })}</div>;
+/** Uma barra por curso: quantas aulas já têm professor. */
+function Progresso({ aulas, cursos }: { aulas: AulaCheia[]; cursos: Curso[] }) {
+  return <ul aria-label="Aulas com professor por curso" className="grid grid-cols-2 gap-x-8 gap-y-4">{cursos.map((c) => {
+    const l = aulas.filter((a) => a.turma.cursoId === c.id), com = l.filter((a) => a.prof).length;
+    return l.length > 0 && <li key={c.id}><span className="mb-1 flex justify-between gap-3 text-xs"><span className="font-medium">{c.sigla}</span><span>{Math.floor((com / l.length) * 100)}%</span></span><Barra valor={com} total={l.length} rotulo={`${c.nome}: ${com} de ${l.length} aulas com professor`} /><span className="mt-1 block text-xs text-suave">{com} de {l.length} {l.length === 1 ? "aula" : "aulas"}</span></li>; })}</ul>;
 }
-const Medida = ({ boas, ruins, total }: { boas: number; ruins: number; total: number }) => <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-linha"><span className="bg-principal" style={{ width: `${(boas / (total || 1)) * 100}%` }} /><span className="bg-erro" style={{ width: `${(ruins / (total || 1)) * 100}%` }} /></span>;
+const Medida = ({ boas, ruins, total }: { boas: number; ruins: number; total: number }) => <span aria-hidden className="flex h-2 overflow-hidden rounded-sm bg-trilho"><span className="bg-principal" style={{ width: `${(boas / (total || 1)) * 100}%` }} /><span className="bg-erro" style={{ width: `${(ruins / (total || 1)) * 100}%` }} /></span>;
 
 function Bloco({ t, aulas, codigo, varias }: { t: Turma; aulas: AulaCheia[]; codigo: string; /** Há outra turma do mesmo período e turno. */ varias: boolean }) {
   const com = aulas.filter((a) => a.prof).length, ruins = aulas.filter((a) => a.alertas.length).length;
