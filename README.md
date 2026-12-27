@@ -20,7 +20,7 @@ O **CoordenaHub** ajuda a coordenação dos cursos de computação da Fametro a 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/painel-escuro.png">
-  <img src="docs/imagens/painel.png" alt="Painel com as etapas do planejamento, as aulas sem professor e os conflitos">
+  <img src="docs/imagens/painel.png" alt="Painel com o andamento dos cursos, as etapas do planejamento e os indicadores">
 </picture>
 
 ## O que o sistema faz

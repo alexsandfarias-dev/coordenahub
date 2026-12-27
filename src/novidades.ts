@@ -1,6 +1,16 @@
 /** O que mudou para quem usa, em poucas linhas. O registro completo está no CHANGELOG.md. Quem só consulta não vê as que são de edição. */
 export interface Novidade { titulo: string; texto: string; /** Tela onde ela está. */ tela?: string; edita?: boolean }
 export const NOVIDADES: { versao: string; itens: Novidade[] }[] = [
+  { versao: "0.37.0", itens: [
+    { titulo: "Visual mais leve", texto: "Letras menos pesadas, bordas suaves e o mesmo desenho de botões e abas em todas as telas." },
+    { titulo: "Painel reorganizado", texto: "Título e ações no alto, e o andamento dos cursos em até três colunas.", tela: "painel" },
+    { titulo: "Foco mais claro", texto: "Quem usa o teclado vê um contorno na cor principal no item selecionado." },
+  ] },
+  { versao: "0.36.0", itens: [
+    { titulo: "Novo visual", texto: "Cores mais calmas, modo escuro mais suave e o amarelo só para avisos." },
+    { titulo: "Cursos por abas", texto: "Escolha a sigla e veja o resumo do curso e um cartão por período.", tela: "cursos" },
+    { titulo: "Indicadores do Painel", texto: "Cada um diz se está Pendente ou Tudo certo e leva ao que falta.", tela: "painel" },
+  ] },
   { versao: "0.35.0", itens: [
     { titulo: "Tutorial atualizado", texto: "Inclui os cenários, a confirmação de professores, a semana de cada um e a simulação. Clique em Ver tutorial.", tela: "como-usar" },
     { titulo: "Semana do professor", texto: "Manhã e noite aparecem juntas, com busca e total de horas. Em Distribuição, escolha Professores.", tela: "distribuicao" },
