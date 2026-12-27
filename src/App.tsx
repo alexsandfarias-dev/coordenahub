@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { desfazer, fecharAviso, useLoja } from "./loja";
-import { useMeus } from "./meus";
 import { NUVEM, SERVIDOR } from "./servidor";
 import { Arquivos } from "./telas/Arquivos";
 import { Busca } from "./telas/Busca";
@@ -84,15 +83,15 @@ export function App() {
             <a key={t.id} data-guia={t.id === "cursos" ? undefined : t.id} href={`#${t.id}`} aria-label={t.nome} title={dica(t.nome)} aria-current={tela === t.id ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-menu aria-[current]:font-medium aria-[current]:text-principal aria-[current]:[&>svg]:text-current lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-lg lg:px-3 lg:text-base lg:hover:bg-plano lg:aria-[current]:bg-principal-claro lg:aria-[current]:font-medium lg:aria-[current]:text-na-principal-claro lg:aria-[current]:[&>svg]:text-current curto:justify-center"><Icone d={t.icone} /><span className="curto:hidden">{t.nome}</span></a>
           ))}
         </nav>
-        <Andamento />
         <button type="button" data-guia="menu" className="botao px-4 lg:hidden" onClick={() => setMenu(true)}><Icone d="M4 7h16M4 12h16M4 17h16" />Menu</button>
-        <div className="hidden lg:flex lg:flex-col lg:items-stretch lg:gap-1 lg:pt-3">
+        <div className="hidden lg:mt-auto lg:flex lg:flex-col lg:items-stretch lg:gap-1 lg:pt-3">
           <a href="#como-usar" aria-label="Como usar" title={dica("Como usar")} aria-current={tela === "como-usar" ? "page" : undefined} className={`${ACAO} hidden lg:inline-flex lg:aria-[current]:bg-principal-claro lg:aria-[current]:font-medium lg:aria-[current]:text-na-principal-claro lg:aria-[current]:[&>svg]:text-current`}><Icone d={AJUDA} /><span className="curto:hidden">Como usar</span></a>
           <button type="button" className={ACAO} data-guia="arquivos" onClick={() => setArquivos(true)} aria-label="Arquivos" title={dica("Arquivos")}><Icone d={PASTA} /><span className="hidden lg:inline curto:hidden">Arquivos</span></button>
           {administra && <button type="button" data-guia="pessoas" className={ACAO} onClick={() => setPessoas(true)} aria-label="Usuários" title={dica("Usuários")}><Icone d={PESSOAS} /><span className="curto:hidden">Usuários</span></button>}
           <button type="button" className={ACAO} onClick={trocarTema} aria-label={escuro ? "Usar modo claro" : "Usar modo escuro"} title={dica(escuro ? "Modo claro" : "Modo escuro")}><Icone d={escuro ? SOL : LUA} /><span className="hidden lg:inline curto:hidden">{escuro ? "Modo claro" : "Modo escuro"}</span></button>
           {pessoa && <button type="button" className={ACAO} onClick={() => setConta(true)} aria-label={`Conta de ${pessoa.nome}`} title={dica(pessoa.nome)}><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-principal-claro text-sm font-medium text-na-principal-claro">{pessoa.nome[0].toUpperCase()}</span><span className="hidden truncate lg:inline curto:hidden">{pessoa.nome}</span></button>}
           <button type="button" className={`${ACAO} hidden lg:inline-flex`} onClick={recolher} aria-expanded={!curto} aria-label={curto ? "Expandir o menu" : "Recolher o menu"} title={dica("Expandir o menu")}><Icone d={curto ? "M6 6l6 6-6 6M13 6l6 6-6 6" : "M18 6l-6 6 6 6M11 6l-6 6 6 6"} /><span className="curto:hidden">Recolher menu</span></button>
+          <Situacao />
         </div>
       </header>
       {simulacao && <FaixaSimulacao s={simulacao} />}
@@ -115,16 +114,12 @@ export function App() {
   );
 }
 
-/** Quanto já foi distribuído, visível em todas as telas do computador. */
-function Andamento() {
-  const { dados, espera, simulacao } = useLoja();
-  const meus = useMeus(dados.cursos);
-  const { com, total } = useMemo(() => {
-    const turmas = new Map(dados.turmas.map((t) => [t.id, t.cursoId])), prof = new Map(dados.aulas.map((a) => [a.id, a.professorId]));
-    const l = dados.aulas.filter((a) => meus.tem(turmas.get(a.turmaId) ?? ""));
-    return { com: l.filter((a) => (a.juntoDe ? prof.get(a.juntoDe) : a.professorId)).length, total: l.length };
-  }, [dados, meus.cursos]);
-  return <a href="#painel" aria-label={`${com} de ${total} aulas com professor`} title={`${com} de ${total} aulas com professor`} className="mt-auto hidden rounded-lg px-3 py-2 hover:bg-plano lg:block curto:px-1.5" hidden={!total}><span aria-hidden className="hidden text-center text-sm font-semibold curto:block">{Math.floor((com / (total || 1)) * 100)}%</span><span className="text-base text-suave curto:hidden"><strong className="text-tinta">{com}</strong> de {total} com professor</span><span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-linha"><span className="block h-full rounded-full bg-principal" style={{ width: `${(com / (total || 1)) * 100}%` }} /></span>{SERVIDOR && <span className="mt-1.5 block text-sm text-suave curto:hidden">{simulacao ? "Simulação, só você vê" : espera ? "Aguardando conexão" : "Tudo salvo"}</span>}</a>;
+/** Se o que foi feito já está guardado, no rodapé do menu do computador. */
+function Situacao() {
+  const { espera, simulacao } = useLoja();
+  if (!SERVIDOR) return null;
+  const texto = simulacao ? "Simulação, só você vê" : espera ? "Aguardando conexão" : "Tudo salvo";
+  return <p title={texto} className="hidden items-center gap-3 px-3 pt-2 text-xs text-suave lg:flex curto:justify-center curto:px-0">{!simulacao && !espera && <Icone d="M5 12.5l4.5 4.5L19 7.5" />}<span className="curto:sr-only">{texto}</span></p>;
 }
 
 /** Popover nativo: fica acima da gaveta aberta. */
