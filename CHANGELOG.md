@@ -1,5 +1,9 @@
 # Versões
 
+## 0.37.1 (27/12/2026)
+
+- Textos das demonstrações do tutorial em peso 500: o 600 fica só no título da tela.
+
 ## 0.37.0 (27/12/2026)
 
 - Pesos um degrau mais leves: só o título da tela usa 600.
