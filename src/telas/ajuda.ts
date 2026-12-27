@@ -8,6 +8,8 @@ export interface Tarefa { nome: string; grupo: string; passos: string[]; /** Out
 
 const turmas = () => filtrar({ ver: "turmas" });
 export const TAREFAS: Tarefa[] = [
+  { grupo: "Aulas", nome: "Distribuir todas as aulas de uma vez", tambem: "gerar cenário automático preencher completar equilibrar carga cheia 30 horas", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["gerar"], dica: "Compara três cenários. Nada muda até você escolher um.",
+    passos: ["Em Distribuição, clique em Gerar distribuição.", "Compare carga cheia, carga equilibrada e completar e corrigir. As barras mostram a carga de cada professor.", "Clique em Usar, ou em Testar em simulação para mexer antes de valer.", "No Painel, confirme os professores indicados para disciplina nova."] },
   { grupo: "Aulas", nome: "Escolher ou trocar o professor de uma aula", tambem: "atribuir mudar docente", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["aula"], dica: "Clique em uma aula para ver quem pode assumi-la.", falta: "Este curso e turno ainda não têm turmas. Escolha outro na faixa do alto.",
     passos: ["Em Distribuição, escolha o curso e o turno.", "Clique na aula. O sistema mostra uma sugestão e quem já leciona a disciplina.", "Toque em um dia livre do professor. Ele e o dia ficam definidos de uma vez."] },
   { grupo: "Aulas", nome: "Mudar o dia de uma aula", tambem: "arrastar mover horário", quem: "edita", tela: "distribuicao", antes: turmas, onde: ["aula"], dica: "No computador, arraste a aula para outro dia. No celular, toque nela e troque o dia.", falta: "Este curso e turno ainda não têm turmas. Escolha outro na faixa do alto.",

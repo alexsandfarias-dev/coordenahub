@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { excluirProfessor, salvarProfessor } from "../acoes";
 import { useCorreio } from "../correio";
 import { igual } from "../diferenca";
-import { dataCurta, situacoes } from "../formulario";
+import { dadosDoProfessor, dataCurta, situacoes } from "../formulario";
 import { avisar, mudar, useLoja } from "../loja";
 import { LIMITE, LIMITE_TURNO, analisar, chave, horas, semAcento } from "../regras";
 import { CONTAVEIS, DIAS, MODALIDADES, novoId, type Professor } from "../tipos";
 import { NUVEM } from "../servidor";
+import { entregar } from "../ui/entregar";
 import { Horarios } from "../ui/Horarios";
 import { Cabecalho, Gaveta, Pergunta } from "../ui/pecas";
 import { Envios } from "./Envios";
@@ -99,8 +100,8 @@ export function FichaProfessor({ id, fechar }: { id: string; fechar: () => void 
       {!mudou && !simulacao && !!carga?.aulas.length && <button type="button" className="botao mt-5 mr-5" onClick={() => { fechar(); verQuadros(id); location.hash = "professores"; }}>Enviar quadro de horários</button>}
       {!mudou && original && <button type="button" className="elo mt-5 min-h-10" onClick={() => { fechar(); abrirRelatorio("semana", { professor: id, curso: TODOS }); }}>Ver a semana no relatório</button>}
       {!!carga?.aulas.length && <section className="mt-8"><h3 className="mb-1 text-lg font-bold">Aulas em {dados.semestre}</h3><ul className="divide-y divide-linha">{carga.aulas.map((a) => <li key={a.aula.id} className="py-2"><span className="font-semibold">{a.disc.nome}</span><br /><span className="text-suave">{a.codigo}, {a.aula.dia ? DIAS[a.aula.dia - 1].nome : "sem dia"}, {horas(a.horas)}</span></li>)}</ul></section>}
-      {original && <div className="mt-10 border-t border-linha pt-4"><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir professor</button></div>}
-      {perguntar && original && <Pergunta titulo={`Excluir ${original.nome}?`} texto={carga?.aulas.length ? `${carga.aulas.length === 1 ? "1 aula fica" : `${carga.aulas.length} aulas ficam`} sem professor.` : "O cadastro sai da lista. Nenhuma aula é afetada."} acao="Excluir professor" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${original.nome} excluído.`, excluirProfessor(dados, id)); fechar(); }} />}
+      {original && <div className="mt-10 flex flex-wrap gap-x-6 border-t border-linha pt-4"><button type="button" className="elo min-h-11" onClick={() => void entregar(`dados-de-${semAcento(original.nome).replace(/[^a-z0-9]+/g, "-")}.json`, JSON.stringify(dadosDoProfessor(dados, id, correio.convites, correio.respostas), null, 2), "application/json")}>Baixar os dados deste professor</button><button type="button" className="elo min-h-11 text-erro" onClick={() => setPerguntar(true)}>Excluir professor</button></div>}
+      {perguntar && original && <Pergunta titulo={`Excluir ${original.nome}?`} texto={`${!carga?.aulas.length ? "O cadastro sai da lista. Nenhuma aula é afetada." : carga.aulas.length === 1 ? "1 aula fica sem professor." : `${carga.aulas.length} aulas ficam sem professor.`}${NUVEM && !simulacao && correio.convites.some((c) => c.professorId === id) ? " O link e a resposta do formulário também são apagados, sem volta." : ""}`} acao="Excluir professor" fechar={() => setPerguntar(false)} confirmar={() => { mudar(`${original.nome} excluído.`, excluirProfessor(dados, id)); const l = correio.convites.filter((c) => c.professorId === id).map((c) => c.id); if (NUVEM && !simulacao && l.length) void import("../nuvem").then((n) => n.excluirConvites(l)).catch(() => avisar("O link do formulário não foi apagado. Cancele-o em Enviar formulário.")); fechar(); }} />}
     </Gaveta>
   );
 }

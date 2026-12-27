@@ -1,5 +1,5 @@
 /** Formulário que o professor preenche por um link só dele, sem login. */
-import { chave } from "./regras";
+import { analisar, chave } from "./regras";
 import { DIAS, TURNOS, type Casa, type Dados, type Professor } from "./tipos";
 
 /** O que o link abre. Só traz dados do próprio professor e a lista de disciplinas dos cursos. */
@@ -30,6 +30,25 @@ export function novoConvite(d: Dados, p: Professor, prazo: number): Convite {
   const opcoes = [...new Map([...d.disciplinas.map((x) => x.nome), ...p.disciplinas].map((n) => [chave(n), n])).values()].sort((a, b) => a.localeCompare(b));
   const nomes = new Map(opcoes.map((n) => [chave(n), n]));
   return { id: novoCodigo(), professorId: p.id, nome: p.nome, semestre: d.semestre, prazo, disponibilidade: p.disponibilidade, disciplinas: p.disciplinas.map((n) => nomes.get(chave(n))!), opcoes, enviado: null };
+}
+
+/** Prazo de guarda, dito na Política de Privacidade. */
+export const MESES_FORMULARIO = 6;
+/** Links vencidos há mais que o prazo de guarda. Resposta que ainda não entrou no cadastro espera. */
+export function paraApagar(convites: Convite[], respostas: RespostaRecebida[], agora = Date.now()): string[] {
+  const d = new Date(agora); d.setMonth(d.getMonth() - MESES_FORMULARIO);
+  const esperam = new Set(respostas.filter((r) => !r.aplicada).map((r) => r.id));
+  return convites.filter((c) => c.prazo < d.getTime() && !esperam.has(c.id)).map((c) => c.id);
+}
+
+/** Tudo o que o sistema guarda sobre um professor, para atender a um pedido de acesso (LGPD, artigo 18). */
+export function dadosDoProfessor(d: Dados, id: string, convites: Convite[], respostas: RespostaRecebida[]) {
+  const p = d.professores.find((x) => x.id === id)!, an = analisar(d), casa = (c: Casa) => `${DIAS[Number(c[1]) - 1].nome}, ${TURNOS.find((t) => t.id === c[0])!.nome.toLowerCase()}`, meus = new Map(convites.filter((c) => c.professorId === id).map((c) => [c.id, c]));
+  return {
+    sistema: "CoordenaHub", geradoEm: new Date().toISOString(), nome: p.nome, disciplinas: p.disciplinas, disponibilidade: p.disponibilidade.map(casa), limiteDeHoras: p.limite, maximoDeDias: p.maxDias, umTurnoPorDia: p.umTurno,
+    aulas: an.cargas.get(id)!.aulas.map((a) => ({ semestre: d.semestre, disciplina: a.disc.nome, turma: a.codigo, dia: a.aula.dia ? DIAS[a.aula.dia - 1].nome : null, horas: a.horas })),
+    formularios: [...meus.values()].map((c) => { const r = respostas.find((x) => x.id === c.id); return { semestre: c.semestre, prazo: new Date(c.prazo).toISOString(), resposta: r ? { quando: new Date(r.quando).toISOString(), disponibilidade: r.disponibilidade.map(casa), disciplinas: r.disciplinas, horasDesejadas: r.horas, observacao: r.obs } : null }; }),
+  };
 }
 
 export type Situacao = "sem" | "enviar" | "aguarda" | "respondeu" | "vencido";

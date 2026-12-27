@@ -57,3 +57,16 @@ export function resolver(d: Dados, escopo: (a: AulaCheia) => boolean): Solucao {
   const ajustes = atual.aulas.flatMap((a): Ajuste[] => { const e = eram.get(a.id)!; return e.professorId === a.professorId && e.dia === a.dia ? [] : [{ aulaId: a.id, antes: { professorId: e.professorId, dia: e.dia }, depois: { professorId: a.professorId, dia: a.dia } }]; });
   return { dados: atual, antes, restam: quantos, ajustes };
 }
+
+/** Abre um dia na semana do professor para ele assumir a aula, movendo outras aulas de dia. Escolhe o caminho com menos mudanças. */
+export function abrirEspaco(d: Dados, id: string, professorId: string): Solucao | null {
+  const an = analisar(d), a = an.porId.get(id)!, antes = an.conflitos.length;
+  let melhor: Solucao | null = null;
+  for (const dia of [1, 2, 3, 4, 5]) {
+    const r = resolver(trocar(d, [[id, professorId, dia]]), (x) => x.turma.turno === a.turma.turno), eram = new Map(d.aulas.map((x) => [x.id, x]));
+    if (r.restam > antes || r.dados.aulas.find((x) => x.id === id)!.professorId !== professorId) continue;
+    const ajustes = r.dados.aulas.flatMap((x): Ajuste[] => { const e = eram.get(x.id)!; return e.professorId === x.professorId && e.dia === x.dia ? [] : [{ aulaId: x.id, antes: { professorId: e.professorId, dia: e.dia }, depois: { professorId: x.professorId, dia: x.dia } }]; });
+    if (!melhor || ajustes.length < melhor.ajustes.length) melhor = { dados: r.dados, antes, restam: r.restam, ajustes };
+  }
+  return melhor;
+}

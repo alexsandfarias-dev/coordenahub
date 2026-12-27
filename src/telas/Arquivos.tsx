@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { comColunas, csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores } from "../arquivos";
-import { acrescentar, ehExemplo, exemplo, foraDosDados, inicial, vazio } from "../exemplo";
+import { ehExemplo, exemplo, inicial, vazio } from "../exemplo";
 import { mudar, useLoja } from "../loja";
 declare const __VERSAO__: string;
 import { NUVEM, SERVIDOR } from "../servidor";
@@ -17,7 +17,6 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
   const { dados, semBackup, pessoa, simulacao } = useLoja();
   const substitui = !SERVIDOR || !!pessoa?.administra; // com servidor, trocar tudo afeta todo mundo
   const [trocar, setTrocar] = useState<{ titulo: string; aviso: string; novo: () => Dados } | null>(null);
-  const fora = ehExemplo(dados) || !dados.professores.length ? [] : foraDosDados(dados);
   const [erro, setErro] = useState("");
   const importar = (ler: (t: string) => { dados: Dados; texto: string }, colunas: string[] = []) => async (f: File) => {
     setErro("");
@@ -42,9 +41,8 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
       {erro && <p role="alert" className="mb-4 rounded-lg bg-erro-claro px-4 py-3 whitespace-pre-line text-erro">{erro}</p>}
       <ul className="divide-y divide-linha border-y border-linha">{itens.map((i) => (
         <li key={i.nome} className="py-4"><h4 className="font-bold">{i.nome}</h4><p className="mb-3 text-suave">{i.texto}</p><div className="flex flex-wrap gap-2"><button type="button" className="botao" onClick={i.baixar}>{PREVIA ? "Copiar" : "Baixar"}</button>{i.importar && <Escolher nome={i.nome} aceita={i.aceita!} ao={i.importar} />}</div></li>))}</ul>
-      {fora.length > 0 && <section className="mt-6"><h3 className="font-bold">Fora da sua lista de professores</h3><p className="mb-1 text-suave">Estão na lista do sistema. Acrescentar não mexe na distribuição.</p><ul>{fora.map((x) => <li key={x.nome} className="flex items-center justify-between gap-3 py-1.5"><span>{x.nome}</span><button type="button" className="botao" onClick={() => mudar(`${x.nome} acrescentado.`, acrescentar(dados, [x]))}>Acrescentar</button></li>)}</ul></section>}
-      {substitui && <><div className="mt-6 flex flex-wrap gap-x-6"><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Recomeçar com professores e turmas?", aviso: "Professores e turmas de 2027.1 carregados.", novo: inicial })}>Recomeçar com professores e turmas</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Abrir a demonstração?", aviso: "Demonstração carregada.", novo: exemplo })}>Ver demonstração</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Começar do zero?", aviso: "Tudo foi apagado.", novo: vazio })}>Começar do zero</button></div>
-      <p className="mt-2 text-suave">Os três substituem o que está na tela. A demonstração usa professores fictícios.</p></>}
+      {substitui && <><div className="mt-6 flex flex-wrap gap-x-6"><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Recomeçar com cursos e turmas de 2027.1?", aviso: "Cursos e turmas de 2027.1 carregados.", novo: () => ({ ...inicial(), professores: ehExemplo(dados) ? [] : dados.professores }) })}>Recomeçar com cursos e turmas</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Abrir a demonstração?", aviso: "Demonstração carregada.", novo: exemplo })}>Ver demonstração</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Começar do zero?", aviso: "Tudo foi apagado.", novo: vazio })}>Começar do zero</button></div>
+      <p className="mt-2 text-suave">Os três substituem o que está na tela. Recomeçar mantém os professores do cadastro. A demonstração usa professores fictícios.</p></>}
       <p className="mt-6 text-suave">CoordenaHub {__VERSAO__}</p>
       {trocar && <Pergunta titulo={trocar.titulo} texto={`Isso substitui tudo o que está na tela${simulacao ? ", só na simulação" : SERVIDOR ? " para todos os coordenadores" : ""}${semBackup && !simulacao ? `, inclusive ${semBackup === 1 ? "1 alteração" : `${semBackup} alterações`} sem backup` : ""}.`} acao="Substituir" fechar={() => setTrocar(null)} confirmar={() => { void guardarCopia(dados, "antes").catch(() => {}).then(() => { mudar(trocar.aviso, trocar.novo()); fechar(); }); }} />}
     </Gaveta>

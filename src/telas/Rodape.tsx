@@ -5,7 +5,9 @@ declare const __VERSAO__: string;
 
 export const DUVIDAS: [string, string][] = [
   ["Por onde eu começo?", "Pela etapa em destaque no Painel. Ao concluir uma, a próxima fica em destaque."],
-  ["Gerar a distribuição muda o que eu já fiz?", "Não. O sistema só completa aulas vazias e mostra uma prévia antes de gravar. Se não gostar, use Desfazer ou Ctrl+Z."],
+  ["Qual é a diferença entre os três cenários?", "Carga cheia concentra as aulas para levar o máximo de professores a 30 horas. Carga equilibrada divide as horas conforme a disponibilidade. Completar e corrigir preenche o que falta e resolve conflitos, mudando o mínimo."],
+  ["Gerar a distribuição muda o que eu já fiz?", "Só se você quiser. Deixe marcado Manter as aulas que já têm professor. O cenário Completar e corrigir pode trocar alguma para resolver conflito, e mostra quantas mudam. A distribuição anterior fica em Versões."],
+  ["Por que nem todo professor chega a 30 horas?", "Porque a soma das aulas do semestre é menor que a soma dos limites. A janela Gerar distribuição mostra a conta e quantos professores podem chegar lá."],
   ["Como envio o horário a cada professor?", "Em Professores, use Enviar horários. O sistema monta a imagem e a mensagem de cada um para o WhatsApp, e avisa se o horário mudar depois do envio."],
   ["Onde encontro o mapa de turmas?", "Em Relatórios, em Mapa de turmas. Sai uma folha por curso e turno, para imprimir ou abrir no Excel."],
   ["Posso testar outra distribuição sem perder a atual?", "Sim. Em Distribuição, na parte Versões, guarde a atual e mude o que quiser. A tabela compara as duas, e você volta à anterior quando quiser."],
@@ -38,7 +40,7 @@ export function Rodape({ abrirArquivos }: { abrirArquivos: () => void }) {
   return (
     <footer className="mt-6 border-t border-linha bg-fundo text-[15px] print:hidden"><div className="mx-auto flex w-full max-w-[1420px] flex-col-reverse items-center gap-x-10 px-4 py-3 md:px-6 lg:flex-row lg:justify-between">
       <p className="py-2 text-center text-suave"><Autoria /></p>
-      <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-6"><a className="elo flex min-h-11 items-center" href="#como-usar">Como usar</a><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button>
+      <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-6"><a className="elo flex min-h-11 items-center" href="#como-usar">Como usar</a><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button><a className="elo flex min-h-11 items-center" href="#privacidade" target="_blank" rel="noopener">Privacidade</a><a className="elo flex min-h-11 items-center" href="#termos" target="_blank" rel="noopener">Termos</a>
         <button type="button" className="elo min-h-11" onClick={() => setNovidades(true)}>Novidades da versão {__VERSAO__}</button></nav>
       </div>{novidades && <Novidades fechar={() => setNovidades(false)} />}</footer>
   );

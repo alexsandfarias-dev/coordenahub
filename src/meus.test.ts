@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { excluirProfessor, removerDistribuicao } from "./acoes";
 import { lerBackup } from "./arquivos";
-import { inicial } from "./exemplo";
+import { inicial } from "./testes/base";
 import { incompleta, passoAtual, separar } from "./meus";
 import { analisar, escolherPorDisciplina, planejar, semQuemLecione } from "./regras";
 import { guardarVersao, medir, temVersaoIgual, usarVersao } from "./versoes";

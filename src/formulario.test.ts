@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { montar, receberResposta, type Documentos } from "./banco";
-import { inicial } from "./exemplo";
-import { codigoDaUrl, comResposta, linkDe, mensagem, novoCodigo, novoConvite, situacoes, type Resposta } from "./formulario";
+import { inicial } from "./testes/base";
+import { codigoDaUrl, comResposta, dadosDoProfessor, paraApagar, linkDe, mensagem, novoCodigo, novoConvite, situacoes, type Resposta } from "./formulario";
 import { bancoDeMemoria, type Mundo } from "./testes/bancoDeMemoria";
 import type { Casa } from "./tipos";
 
@@ -59,5 +59,20 @@ describe("formulário do professor", () => {
     const ca = um(a, { enviado: 1 }), l = situacoes(d, [ca, um(b), um(c, { enviado: 1 }), um(e, { prazo: 5 }), um(f, { semestre: "2020.1" })], [{ ...r(), id: ca.id, quando: 1, aplicada: true }]);
     expect(l.slice(0, 5).map((x) => x.situacao)).toEqual(["respondeu", "enviar", "aguarda", "vencido", "sem"]);
     expect(mensagem(ca, "https://x/")).toContain(ca.id);
+  });
+});
+
+describe("proteção de dados", () => {
+  const d = inicial(), p = d.professores[0], agora = new Date("2027-08-01T12:00:00").getTime(), c = (id: string, prazo: string) => ({ ...novoConvite(d, p, new Date(prazo).getTime()), id });
+  const r = { id: "velho2", quando: 0, aplicada: false, disponibilidade: ["M1" as const], disciplinas: [], horas: 12, obs: "oi" };
+  it("apaga só links vencidos há mais de seis meses e já recebidos", () => {
+    const l = [c("velho", "2027-01-31T23:59:59"), c("velho2", "2027-01-10T23:59:59"), c("novo", "2027-02-02T23:59:59")];
+    expect(paraApagar(l, [r], agora)).toEqual(["velho"]);
+    expect(paraApagar(l, [{ ...r, aplicada: true }], agora)).toEqual(["velho", "velho2"]);
+  });
+  it("a cópia dos dados traz só o professor pedido", () => {
+    const outro = { ...c("x", "2027-02-02"), professorId: d.professores[1].id }, x = dadosDoProfessor(d, p.id, [c("velho2", "2027-01-10"), outro], [r]);
+    expect(x).toMatchObject({ nome: p.nome, disciplinas: p.disciplinas, formularios: [{ resposta: { observacao: "oi", disponibilidade: ["segunda, manhã"] } }] });
+    expect(JSON.stringify(x)).not.toContain(d.professores[1].nome);
   });
 });

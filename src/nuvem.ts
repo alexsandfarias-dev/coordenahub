@@ -3,7 +3,7 @@ import { receberResposta, sessao, type Acesso, type Banco } from "./banco";
 import { publicarCorreio } from "./correio";
 import type { Mudancas } from "./diferenca";
 import { DOMINIO } from "./firebase";
-import type { Convite, Resposta, RespostaRecebida } from "./formulario";
+import { paraApagar, type Convite, type Resposta, type RespostaRecebida } from "./formulario";
 import type { Avisar, Pessoa } from "./servidor";
 
 export interface Conta { email: string; nome: string }
@@ -46,7 +46,7 @@ export async function conectar(tela: Avisar): Promise<{ dados: Awaited<ReturnTyp
 }
 /** Cada resposta nova passa para o cadastro assim que alguém da coordenação está com o sistema aberto. */
 function acompanharCorreio(banco: Banco, quem: Acesso, tela: Avisar) {
-  let recebendo = false, fila: RespostaRecebida[] = [];
+  let recebendo = false, limpou = false, fila: RespostaRecebida[] = [];
   const receber = async () => {
     if (recebendo) return;
     recebendo = true;
@@ -56,7 +56,8 @@ function acompanharCorreio(banco: Banco, quem: Acesso, tela: Avisar) {
     recebendo = false;
     if (nomes.length) tela({ aviso: nomes.length === 1 ? `Resposta de ${nomes[0]} recebida.` : `${nomes.length} respostas de professores recebidas.` });
   };
-  banco.observarCorreio((convites, respostas) => { publicarCorreio({ pronto: true, negado: false, convites, respostas }); fila = respostas.filter((r) => !r.aplicada); void receber(); }, (e) => { console.warn("Formulários indisponíveis", e); publicarCorreio({ negado: true }); });
+  banco.observarCorreio((convites, respostas) => { publicarCorreio({ pronto: true, negado: false, convites, respostas }); fila = respostas.filter((r) => !r.aplicada); void receber();
+    if (!limpou) { limpou = true; const ids = paraApagar(convites, respostas).slice(0, 200); if (ids.length) banco.excluirConvites(ids).catch((e) => console.warn("Limpeza adiada", e)); } }, (e) => { console.warn("Formulários indisponíveis", e); publicarCorreio({ negado: true }); });
 }
 export const convite = async (id: string) => (await abrir()).banco.convite(id);
 export const responder = async (id: string, r: Resposta) => (await abrir()).banco.responder(id, r);

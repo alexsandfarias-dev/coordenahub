@@ -3,11 +3,13 @@ import { juntar, moverAula, mudarAula, mudarSala, separar } from "../acoes";
 import { mudar, useLoja } from "../loja";
 import { analisar, candidatos, diaPara, horas, limiteDe, nomeSala, semAcento, semelhanca, type AulaCheia, type Candidato } from "../regras";
 import { DIAS, MODALIDADES, nomeDia } from "../tipos";
+import { abrirEspaco, type Solucao } from "../resolver";
 import { Gaveta } from "../ui/pecas";
 
 export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
   const { dados } = useLoja();
   const [busca, setBusca] = useState("");
+  const [espaco, setEspaco] = useState<{ p: string; s: Solucao | null } | null>(null);
   const an = useMemo(() => analisar(dados), [dados]);
   const a = an.porId.get(id);
   if (!a) return null;
@@ -30,7 +32,12 @@ export function FichaAula({ id, fechar }: { id: string; fechar: () => void }) {
   const presencial = a.disc.modalidade === "PRE";
   /** O primeiro que leciona, cabe na carga e tem o dia livre. */
   const sugestao = a.prof ? undefined : candidatos(dados, an, a).filter((c) => c.leciona && !c.excesso).map((c) => ({ c, dia: diaPara(a, c) })).find((x) => x.dia !== undefined);
-  const linha = (c: Candidato) => <Linha key={c.prof.id} c={c} a={a} atribuir={atribuir} />;
+  if (espaco) { const p = dados.professores.find((x) => x.id === espaco.p)!, dia = (n: number | null) => (n ? nomeDia(n) : "sem dia"), nome = (x: string | null) => dados.professores.find((y) => y.id === x)?.nome ?? "sem professor"; return (
+    <Gaveta titulo={espaco.s ? `Abrir espaço para ${p.nome}` : "Não há como abrir espaço"} sub={`${a.disc.nome}, ${a.codigo}`} fechar={fechar}>
+      {espaco.s ? <><p className="mb-3 text-suave">Estas aulas mudam para tudo caber sem conflito.</p><ul className="mb-5 divide-y divide-linha border-y border-linha">{espaco.s.ajustes.map((x) => { const y = an.porId.get(x.aulaId)!; return <li key={x.aulaId} className="py-3"><strong className="font-semibold">{y.disc.nome}</strong> <span className="text-suave">{y.codigo}</span><p>{x.antes.professorId !== x.depois.professorId && <>{nome(x.antes.professorId)} → <strong className="font-semibold">{nome(x.depois.professorId)}</strong>, </>}{x.antes.dia !== x.depois.dia ? <>{dia(x.antes.dia)} → <strong className="font-semibold">{dia(x.depois.dia)}</strong></> : dia(x.depois.dia)}</p></li>; })}</ul>
+        <button type="button" className="botao botao-forte mb-3 w-full" onClick={() => { mudar(`${a.disc.nome}: ${p.nome}.`, espaco.s!.dados); fechar(); }}>{espaco.s.ajustes.length === 1 ? "Confirmar" : `Confirmar as ${espaco.s.ajustes.length} mudanças`}</button></> : <p className="mb-5">Nenhuma troca de dia faz esta aula caber na semana de {p.nome}. Escolha outro professor ou marque mais dias para ele.</p>}
+      <button type="button" className="botao w-full" onClick={() => setEspaco(null)}>Voltar</button></Gaveta>); }
+  const linha = (c: Candidato) => <Linha key={c.prof.id} c={c} a={a} atribuir={atribuir} abrir={() => setEspaco({ p: c.prof.id, s: abrirEspaco(dados, id, c.prof.id) })} />;
   return (
     <Gaveta titulo={a.disc.nome} sub={`${a.codigo}, ${horas(a.horas)} por semana${a.disc.modalidade === "PRE" ? "" : `, ${MODALIDADES[a.disc.modalidade]}`}${dados.contam.includes(a.disc.modalidade) ? "" : ", não soma na carga"}`} fechar={fechar}>
       {a.alertas.map((t) => <p key={t} className="mb-3 rounded-lg bg-erro-claro px-4 py-3 text-erro">{t}</p>)}
@@ -60,7 +67,7 @@ const ESTILO = {
   indisponivel: "border-transparent bg-plano text-suave line-through",
   turma: "border-dashed border-linha text-suave",
 };
-function Linha({ c, a, atribuir }: { c: Candidato; a: AulaCheia; atribuir: (p: string | null, d: number | null) => void }) {
+function Linha({ c, a, atribuir, abrir }: { /** Procura trocas de dia que façam a aula caber. */ abrir: () => void; c: Candidato; a: AulaCheia; atribuir: (p: string | null, d: number | null) => void }) {
   return (
     <li className={`border-t border-linha py-3 ${c.atual ? "-mx-5 border-transparent bg-plano px-5" : ""}`}>
       <div className="flex items-baseline justify-between gap-3"><strong className="font-semibold">{c.prof.nome}</strong>
@@ -72,8 +79,9 @@ function Linha({ c, a, atribuir }: { c: Candidato; a: AulaCheia; atribuir: (p: s
           <button key={d.n} type="button" disabled={d.estado !== "livre" || aqui} title={d.motivo} aria-label={`${c.prof.nome}, ${aqui ? `${nomeDia(d.n)}: dia atual` : d.motivo}`} onClick={() => atribuir(c.prof.id, d.n)}
             className={`min-h-11 rounded-lg border font-semibold ${aqui ? "border-noite bg-noite text-na-noite" : ESTILO[d.estado]}`}>{DIAS[d.n - 1].curto}</button>); })}
       </div>}
+      <div className="flex flex-wrap gap-x-5">{!c.excesso && !c.atual && a.disc.modalidade === "PRE" && !c.dias.some((d) => d.estado === "livre" && d.n < 6) && <button type="button" className="elo mt-1 min-h-10 font-semibold" onClick={abrir}>Abrir espaço na semana</button>}
       <button type="button" className="elo mt-1 min-h-10" onClick={() => (c.atual ? atribuir(null, a.aula.dia) : atribuir(c.prof.id, a.aula.dia))}>
-        {c.atual ? "Retirar professor" : a.aula.dia ? `Atribuir e manter ${nomeDia(a.aula.dia)}` : a.disc.modalidade === "PRE" ? "Atribuir sem definir o dia" : "Atribuir"}</button>
+        {c.atual ? "Retirar professor" : a.aula.dia ? `Atribuir e manter ${nomeDia(a.aula.dia)}` : a.disc.modalidade === "PRE" ? "Atribuir sem definir o dia" : "Atribuir"}</button></div>
     </li>
   );
 }

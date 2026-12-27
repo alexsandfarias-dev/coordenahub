@@ -1,9 +1,9 @@
 /** Dados com que o sistema abre (`inicial`) e demonstração com professores inventados (`exemplo`). */
 import { criarTurma, moverAula, mudarAula, salvarDisciplina, trocarMatriz } from "./acoes";
-import * as fametro from "./fametro";
+import { TURMAS as TURMAS_REAIS } from "./fametro";
 import { ANTIGAS, GRADES, ULTIMA_ENTRADA_ANTIGA } from "./grades";
-import { analisar, chave, entrada, planejar, semAcento } from "./regras";
-import { CONTAVEIS, novoId, type Turma, type Casa, type Curso, type Dados, type Disciplina, type Professor, type Turno } from "./tipos";
+import { analisar, chave, entrada, planejar } from "./regras";
+import { CONTAVEIS, type Turma, type Casa, type Curso, type Dados, type Disciplina, type Professor, type Turno } from "./tipos";
 
 const CURSOS: Curso[] = [
   { id: "ads", sigla: "ADS", nome: "Análise e Desenvolvimento de Sistemas", periodos: 5 },
@@ -71,34 +71,23 @@ function corrigirMatrizes(d: Dados, cursos: string[]): Dados {
   const com = { ...d, disciplinas: [...d.disciplinas, ...d.cursos.filter((c) => ids.has(c.id)).flatMap(daAntiga)] };
   return alvo.reduce((x, t) => trocarMatriz(x, t.id, matrizPara(d, t.cursoId, t.periodo)), com);
 }
-/** Traz para dados já guardados o que foi conferido depois: matriz das turmas, nome em ADS e disciplinas que faltavam aos professores. */
+/** Traz para dados já guardados o que foi conferido depois: matriz das turmas e nome em ADS. */
 export function atualizarGrades(d: Dados): Dados {
-  const x = corrigirMatrizes(d, d.cursos.map((c) => c.id)), lista = new Map(fametro.PROFESSORES.map(([n, l]) => [semAcento(n), l]));
+  const x = corrigirMatrizes(d, d.cursos.map((c) => c.id));
   return {
     ...x, disciplinas: x.disciplinas.map((y) => (comNomeErrado(x, y) ? { ...y, nome: "Análise e Projetos de Sistemas Computacionais" } : y)),
-    professores: x.professores.map((p) => { const tem = new Set(p.disciplinas.map(chave)), faltam = (lista.get(semAcento(p.nome)) ?? []).filter((n) => !tem.has(chave(n))); return faltam.length ? { ...p, disciplinas: [...p.disciplinas, ...faltam].sort((a, b) => a.localeCompare(b)) } : p; }),
   };
 }
 
-/** Professores e turmas reais, com tudo por distribuir. */
+/** Cursos e turmas reais, com tudo por distribuir. Os professores entram por planilha. */
 export function inicial(): Dados {
-  let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas: daGrade(), professores: fametro.PROFESSORES.map(([nome, disciplinas], i) => ({ id: `r${i}`, nome, limite: null, disponibilidade: [], maxDias: null, umTurno: false, disciplinas })) };
-  for (const [cursoId, turmas] of Object.entries(fametro.TURMAS)) for (const [periodo, turno, numero] of turmas) {
+  let d: Dados = { ...vazio(), cursos: CURSOS, disciplinas: daGrade() };
+  for (const [cursoId, turmas] of Object.entries(TURMAS_REAIS)) for (const [periodo, turno, numero] of turmas) {
     const r = criarTurma(d, { cursoId, periodo, turno, matriz: matrizPara(d, cursoId, periodo) });
     d = { ...r.dados, turmas: r.dados.turmas.map((t) => (t.id === r.turma.id ? { ...t, numero } : t)) };
   }
   return d;
 }
-
-/** Professores da lista de partida que não estão nos dados deste navegador. */
-export function foraDosDados(d: Dados) {
-  const tem = new Set(d.professores.map((p) => semAcento(p.nome)));
-  return fametro.PROFESSORES.filter(([nome]) => !tem.has(semAcento(nome))).map(([nome, disciplinas]) => ({ nome, disciplinas, dispensado: d.dispensados.includes(nome) }));
-}
-export const acrescentar = (d: Dados, novos: { nome: string; disciplinas: string[] }[]): Dados => ({
-  ...d, dispensados: d.dispensados.filter((n) => !novos.some((x) => x.nome === n)),
-  professores: [...d.professores, ...novos.map(({ nome, disciplinas }) => ({ id: novoId(), nome, limite: null, disponibilidade: [], maxDias: null, umTurno: false, disciplinas }))],
-});
 
 /** Todos os professores são da demonstração. */
 export const ehExemplo = (d: Dados) => d.professores.length > 0 && d.professores.every((p) => /^p\d+$/.test(p.id));

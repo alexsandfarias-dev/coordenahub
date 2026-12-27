@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
-import { acrescentar, ehExemplo, foraDosDados, atualizarGrades, inicial, temGradePronta, turmasParaCorrigir, usarGrade } from "../exemplo";
+import { useMemo, useState } from "react";
+import { ehExemplo, atualizarGrades, inicial, temGradePronta, turmasParaCorrigir, usarGrade } from "../exemplo";
 import { diasSemBaixar } from "../copias";
 import { useCorreio } from "../correio";
 import { situacoes } from "../formulario";
 import { dadosDoNavegador, mudar, simular, useLoja } from "../loja";
 import { incompleta, passoAtual, useMeus, type Passo } from "../meus";
-import { analisar, chave, codigoTurma, planejar, semQuemLecione, type AulaCheia } from "../regras";
+import { analisar, chave, codigoTurma, semQuemLecione, type AulaCheia } from "../regras";
 import { NUVEM, SERVIDOR } from "../servidor";
 import { TURNOS, type Curso, type Turma } from "../tipos";
 import { PREVIA, baixarBackup } from "../ui/entregar";
 import { Barra, Pergunta } from "../ui/pecas";
-import { Completar } from "./Completar";
+import { aConfirmar } from "../cenarios";
+import { Cenarios } from "./Cenarios";
+import { Confirmar } from "./Confirmar";
 import { ResolverConflitos } from "./ResolverConflitos";
 import { Etapas } from "./Etapas";
 import { Atividade } from "./Atividade";
@@ -31,6 +33,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const [completando, setCompletando] = useState(false);
   const [escolhendo, setEscolhendo] = useState(false);
   const [porDisciplina, setPorDisciplina] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [corrigindo, setCorrigindo] = useState(false);
   const erradas = useMemo(() => turmasParaCorrigir(dados), [dados]);
   const abertos = useAbertos();
@@ -38,28 +41,25 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const minhas = an.aulas.filter((a) => meus.tem(a.turma.cursoId));
   const feitas = minhas.filter((a) => a.prof).length, total = minhas.length;
   const conflitos = an.conflitos.filter((c) => c.cursos.some(meus.tem));
-  // Calculado depois de desenhar a tela, para o Painel abrir na hora.
-  const [plano, setPlano] = useState<{ feitas: number; propostas: number } | null>(null);
-  useEffect(() => { const t = setTimeout(() => { const p = planejar(dados, (a) => meus.tem(a.turma.cursoId)); setPlano({ feitas: p.feitas, propostas: p.propostas.length }); }, 30); return () => clearTimeout(t); }, [dados, ids]);
   const verProfessores = (m: Pendencia) => () => { mostrarProfessores(m); location.hash = "professores"; };
   const conta = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
   const semDisciplina = dados.professores.filter((p) => !p.disciplinas.length).length;
   const semDias = dados.professores.filter((p) => !p.disponibilidade.length).length;
   const semGrade = meus.cursos.filter((c) => !dados.disciplinas.some((d) => d.cursoId === c.id));
-  const demo = ehExemplo(dados), novos = demo || !dados.professores.length ? [] : foraDosDados(dados).filter((x) => !x.dispensado);
+  const demo = ehExemplo(dados), semProfessores = !dados.professores.length;
   const cadastrarGrade = (c: Curso) => () => { if (temGradePronta(dados, c)) return mudar(`Grade de ${c.nome} incluída.`, usarGrade(dados, c)); filtrar({ curso: c.id }); location.hash = "cursos"; };
-  const semDono = useMemo(() => semQuemLecione(dados, an, (a) => meus.tem(a.turma.cursoId)), [dados, an, ids]), quantas = semDono.reduce((n, g) => n + g.aulas.length, 0);
-  const restam = minhas.filter(incompleta).length, semProf = minhas.some((a) => !a.junto && !a.prof), edita = !pessoa || pessoa.edita;
-  const quanto: Record<Passo, number> = { cadastro: erradas.length + semDisciplina + semGrade.length, preencher: plano?.feitas ?? 0, conflitos: conflitos.length, escolher: restam };
+  const semDono = useMemo(() => semQuemLecione(dados, an, (a) => meus.tem(a.turma.cursoId)), [dados, an, ids]);
+  const restam = minhas.filter(incompleta).length, novas = useMemo(() => aConfirmar(an.aulas.filter((a) => meus.tem(a.turma.cursoId))), [an, ids]), edita = !pessoa || pessoa.edita;
+  const quanto: Record<Passo, number> = { cadastro: erradas.length + Number(semProfessores) + semDisciplina + semGrade.length, preencher: restam, conflitos: conflitos.length, escolher: novas.length };
   const atual = passoAtual(quanto, feitas > 0 && !erradas.length);
   const aulas = (n: number) => conta(n, "aula", "aulas");
   const passos: { id: Passo; nome: string; texto: string; acao: string; ir: () => void }[] = [
     erradas.length ? { id: "cadastro", nome: "Corrigir a matriz das turmas", texto: `${conta(erradas.length, "turma entrou", "turmas entraram")} na matriz antiga e ${erradas.length === 1 ? "está" : "estão"} com disciplinas da nova`, acao: "Corrigir", ir: () => setCorrigindo(true) } :
+    semProfessores ? { id: "cadastro", nome: "Cadastrar os professores", texto: "Importe a planilha com nome e disciplinas, em Arquivos, ou cadastre um por um.", acao: "Abrir Professores", ir: () => { location.hash = "professores"; } } :
     { id: "cadastro", nome: "Completar o cadastro docente", texto: [semDisciplina && `${conta(semDisciplina, "professor", "professores")} sem disciplina`, semGrade.length && `${conta(semGrade.length, "curso", "cursos")} sem grade`].filter(Boolean).join(" e "), acao: "Completar cadastro", ir: semDisciplina ? verProfessores("disciplina") : () => cadastrarGrade(semGrade[0])() },
-    { id: "preencher", nome: "Gerar a distribuição inicial", texto: plano ? `${aulas(plano.feitas)} ${plano.feitas === 1 ? "pode ser atribuída" : "podem ser atribuídas"} a professores que já lecionam a disciplina.` : "Calculando.", acao: "Visualizar prévia", ir: () => setCompletando(true) },
+    { id: "preencher", nome: feitas ? "Completar a distribuição" : "Gerar a distribuição", texto: `${aulas(restam)} sem professor ou sem dia. Compare três cenários e escolha um.`, acao: "Comparar cenários", ir: () => setCompletando(true) },
     { id: "conflitos", nome: "Resolver conflitos de horário", texto: `${conta(conflitos.length, "conflito precisa", "conflitos precisam")} de revisão.`, acao: "Resolver conflitos", ir: () => setResolvendo(true) },
-    semDono.length ? { id: "escolher", nome: "Concluir as atribuições pendentes", texto: `${aulas(quantas)} de ${conta(semDono.length, "disciplina", "disciplinas")} que ninguém leciona no cadastro.`, acao: "Escolher por disciplina", ir: () => setPorDisciplina(true) } :
-    { id: "escolher", nome: "Concluir as atribuições pendentes", texto: `${aulas(restam)} ${semProf ? "sem professor" : "sem dia"}.`, acao: "Escolher professores", ir: () => abrirRelatorio("disciplina", { situacao: semProf ? "sem" : "semdia" }) },
+    { id: "escolher", nome: "Confirmar professores", texto: `${conta(novas.length, "indicação", "indicações")} em disciplina fora do cadastro do professor.`, acao: "Confirmar ou trocar", ir: () => setConfirmando(true) },
   ];
   const nTurmas = new Set(minhas.map((a) => a.turma.id)).size, nDisc = new Set(minhas.map((a) => chave(a.disc.nome))).size, rota = (h: string) => () => { location.hash = h; };
   const acima = dados.professores.filter((p) => an.cargas.get(p.id)!.alerta).length, faltam = total - feitas;
@@ -82,7 +82,6 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const abrirEnvios = () => { verEnvios(true); location.hash = "professores"; };
   const semBaixar = diasSemBaixar();
   const pendencias = [
-    ...(novos.length ? [{ titulo: novos.length === 1 ? `${novos[0].nome} não está na sua lista` : `${novos.length} professores não estão na sua lista`, porque: novos.length === 1 ? "Faz parte da lista de professores do sistema." : novos.slice(0, 4).map((x) => x.nome).join(", ") + (novos.length > 4 ? ` e mais ${novos.length - 4}.` : "."), acao: "Acrescentar", ir: () => mudar(novos.length === 1 ? `${novos[0].nome} acrescentado.` : `${novos.length} professores acrescentados.`, acrescentar(dados, novos)) }] : []),
     ...(edita && !simulacao && (semBackup >= 10 || (feitas > 0 && (semBaixar === null || semBaixar >= 7))) ? [{ titulo: semBaixar === null ? "Nenhum backup baixado neste computador" : semBaixar >= 7 ? `Último backup há ${semBaixar} dias` : `${semBackup} alterações sem backup`, porque: "O navegador guarda uma cópia por dia. O arquivo no computador é a sua garantia.", acao: PREVIA ? "Copiar backup" : "Baixar backup", ir: () => baixarBackup(dados) }] : []),
     ...(semDisciplina && atual !== "cadastro" ? [{ titulo: `${conta(semDisciplina, "professor", "professores")} sem disciplina`, porque: "Não entram nas sugestões nem na distribuição automática.", acao: "Completar", ir: verProfessores("disciplina") }] : []),
     ...(semDias && !formulario ? [{ titulo: `${conta(semDias, "professor", "professores")} sem dias informados`, porque: "O sistema aceita qualquer dia e turno para eles.", acao: "Completar", ir: verProfessores("disponibilidade") }] : []),
@@ -92,7 +91,7 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
   const [antigos] = useState(() => (pessoa?.administra && !dados.cursos.length ? dadosDoNavegador() : null));
   if (!an.aulas.length) return (
     <div className="pagina"><h1 className="text-3xl font-bold">Nada para distribuir ainda</h1>
-      <p className="mt-2 max-w-prose text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{antigos && <button type="button" className="botao botao-forte" onClick={() => mudar("Dados deste navegador enviados.", antigos)}>Enviar os dados deste navegador</button>}{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className={`botao ${antigos ? "" : "botao-forte"}`} onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Carregar professores e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
+      <p className="mt-2 max-w-prose text-suave">Cadastre um curso com suas disciplinas e crie a primeira turma. As aulas dela aparecem no quadro.</p><div className="mt-5 flex flex-wrap gap-3">{antigos && <button type="button" className="botao botao-forte" onClick={() => mudar("Dados deste navegador enviados.", antigos)}>Enviar os dados deste navegador</button>}{(!pessoa || pessoa.administra) && !dados.cursos.length && <button type="button" className={`botao ${antigos ? "" : "botao-forte"}`} onClick={() => mudar("Cursos e turmas de 2027.1 carregados.", inicial())}>Carregar cursos e turmas de 2027.1</button>}<a className="botao" href="#cursos">Cadastrar curso</a></div></div>
   );
   return (
     <>
@@ -102,10 +101,10 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
           <p className="mt-2 text-lg">Semestre letivo {dados.semestre}, {meus.filtra ? "meus cursos" : "cursos de computação"}</p>
           <div className="mt-4 flex flex-wrap gap-3"><a href="#como-usar" className="inline-flex min-h-11 items-center gap-2.5 rounded-lg border-2 border-white/45 px-4 font-bold hover:border-white hover:bg-white/10"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1 1-1.1 1.8M12 16.8v.1" /></svg>Como usar o sistema</a>{edita && !simulacao && <button type="button" className="min-h-11 rounded-lg border-2 border-white/45 px-4 font-bold hover:border-white hover:bg-white/10" onClick={simular}>Simular</button>}</div></div>
         {total > 0 && <div><Mapa aulas={minhas} cursos={meus.cursos} /><p className="mt-3"><strong className="text-2xl">{feitas}</strong> <span className="text-lg">de {total} aulas atribuídas.</span> <span className="opacity-85">Cada quadrado representa uma aula.</span></p></div>}
-        {demo && <p className="lg:col-span-2">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Professores e turmas de 2027.1 carregados.", inicial())}>Usar os professores reais</button></p>}</div>
+        {demo && <p className="lg:col-span-2">Demonstração com professores fictícios. <button type="button" className="min-h-10 font-semibold underline decoration-white/50 underline-offset-4 hover:decoration-current" onClick={() => mudar("Cursos e turmas de 2027.1 carregados.", inicial())}>Usar os cursos e turmas reais</button></p>}</div>
         <div data-guia="passos" className="rounded-2xl bg-fundo p-5 text-tinta">{!edita ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-bold">Consulta</h2><p className="mt-1 text-suave">Seu acesso permite acompanhar a distribuição, sem alterá-la.</p></div><button type="button" className={FORTE} onClick={() => irPara({})}>Ver o quadro</button></div>
-            : atual ? <Etapas atual={atual} etapas={passos.map((p) => ({ ...p, pronta: !quanto[p.id] && (p.id === "cadastro" || (feitas > 0 && (p.id !== "preencher" || !!plano))), aberta: quanto[p.id] > 0 && (p.id === "cadastro" || feitas > 0) }))}
-                extra={atual === "cadastro" && !erradas.length && plano?.feitas ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button> : atual === "escolher" && plano?.propostas ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Ver {conta(plano.propostas, "proposta", "propostas")} do sistema</button> : null} />
+            : atual ? <Etapas atual={atual} etapas={passos.map((p) => ({ ...p, pronta: !quanto[p.id] && (p.id === "cadastro" || feitas > 0), aberta: quanto[p.id] > 0 && (p.id === "cadastro" || feitas > 0) }))}
+                extra={atual === "cadastro" && !erradas.length && !semProfessores && restam ? <button type="button" className={LINK} onClick={() => setCompletando(true)}>Gerar a distribuição mesmo assim</button> : atual === "preencher" && semDono.length ? <button type="button" className={LINK} onClick={() => setPorDisciplina(true)}>Escolher antes quem dá as {semDono.length} disciplinas sem professor no cadastro</button> : null} />
             : total > 0 ? <div className="flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-bold">Planejamento concluído</h2><p className="mt-1 text-suave">Todas as aulas têm professor e não há conflito de horário.</p></div><button type="button" className={FORTE} onClick={() => abrirRelatorio("resumo")}>Ver relatórios</button></div> : <p className="text-lg">Estes cursos ainda não têm aulas para distribuir.</p>}</div>
       </section>
       <section aria-label="O que pede decisão"><ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{decisoes.map((x) => (
@@ -145,10 +144,11 @@ export function Painel({ verHistorico }: { verHistorico: () => void }) {
       </div>
       </div>
       {resolvendo && <ResolverConflitos escopo={(a) => meus.tem(a.turma.cursoId)} nosCursos={(c) => c.cursos.some(meus.tem)} fechar={() => setResolvendo(false)} />}
-      {completando && <Completar lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
+      {completando && <Cenarios lugares={[...(meus.filtra ? [{ nome: "Meus cursos", serve: (a: AulaCheia) => meus.tem(a.turma.cursoId) }] : []), { nome: "Todos os cursos e turnos", serve: () => true }]} fechar={() => setCompletando(false)} />}
+      {confirmando && <Confirmar serve={(a) => meus.tem(a.turma.cursoId)} fechar={() => setConfirmando(false)} />}
       {porDisciplina && <PorDisciplina serve={(a) => meus.tem(a.turma.cursoId)} fechar={() => setPorDisciplina(false)} />}
       {corrigindo && (() => { const depois = atualizarGrades(dados), ficam = new Set(depois.aulas.map((a) => a.id)), perde = an.aulas.filter((a) => a.prof && !ficam.has(a.aula.id)).length;
-        return <Pergunta titulo={`Corrigir ${conta(erradas.length, "turma", "turmas")}?`} texto={`Quem entrou até 2024.2 volta para a matriz com que entrou. Os professores também recebem as disciplinas dos planos de 2026.2. ${perde ? `${conta(perde, "aula já com professor sai", "aulas já com professor saem")}, por não existir na matriz da turma.` : "Nada do que você distribuiu se perde."}`} acao="Corrigir" fechar={() => setCorrigindo(false)} confirmar={() => mudar("Matrizes corrigidas.", depois)} />; })()}
+        return <Pergunta titulo={`Corrigir ${conta(erradas.length, "turma", "turmas")}?`} texto={`Quem entrou até 2024.2 volta para a matriz com que entrou. ${perde ? `${conta(perde, "aula já com professor sai", "aulas já com professor saem")}, por não existir na matriz da turma.` : "Nada do que você distribuiu se perde."}`} acao="Corrigir" fechar={() => setCorrigindo(false)} confirmar={() => mudar("Matrizes corrigidas.", depois)} />; })()}
       {escolhendo && <MeusCursos fechar={() => setEscolhendo(false)} />}
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
       {prof && <FichaProfessor id={prof} fechar={() => setProf(null)} />}

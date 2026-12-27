@@ -32,6 +32,8 @@ Cada versão tem número em `package.json`, registro em [CHANGELOG.md](../CHANGE
 | Arquivo | O que faz |
 |---|---|
 | `src/regras.ts` | Conflitos, carga, sugestões e distribuição automática (funções puras) |
+| `src/cenarios.ts` | Os três cenários de distribuição e as indicações a confirmar |
+| `src/indicadores.ts` | Números da tela Indicadores |
 | `src/acoes.ts` | Alterações dos dados |
 | `src/formulario.ts` | Links individuais e respostas dos professores |
 | `src/banco.ts` | Gravação compartilhada, fila e conflitos entre pessoas |

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { criarSalas, criarTurma, excluirProfessor, excluirSala, mudarSala, salasDasTurmas, excluirTurma, juntar, moverAula, separar, mudarAula, salvarDisciplina } from "./acoes";
 import { csvDisciplinas, csvProfessores, csvQuadro, importarDisciplinas, importarProfessores, lerBackup, lerCsv } from "./arquivos";
-import { acrescentar, ehExemplo, exemplo, foraDosDados, inicial, vazio } from "./exemplo";
+import { ehExemplo, exemplo, inicial as deFabrica, vazio } from "./exemplo";
+import { inicial } from "./testes/base";
 import { LIMITE_TURNO, analisar, candidatos, limiteDe, chave, aprovar, codigoTurma, horasSemana, nomeSala, planejar } from "./regras";
 import { SEM_FILTRO, agrupar, filtrarAulas, horasNaCarga, resumir } from "./relatorio";
 import { aplicar, diferenca, intacta, vazia } from "./diferenca";
@@ -205,15 +206,11 @@ describe("proteção dos dados", () => {
     const csv = `curso;periodo;disciplina;ch\nADS;${ead.periodo};${ead.nome};90`;
     expect(importarDisciplinas(d, csv).dados.disciplinas.find((x) => x.id === ead.id)).toEqual({ ...ead, ch: 90 });
   });
-  it("devolve um professor que falta sem mexer nas aulas", () => {
-    let d = inicial();
-    const eu = d.professores[3];
-    d = { ...mudarAula(d, d.aulas[0].id, { professorId: "r0", dia: 1 }), professores: d.professores.filter((p) => p !== eu) };
-    expect(foraDosDados(d)).toEqual([{ nome: eu.nome, disciplinas: eu.disciplinas, dispensado: false }]);
-    const r = acrescentar(d, foraDosDados(d));
-    expect(r.professores.at(-1)).toMatchObject({ nome: eu.nome, disciplinas: eu.disciplinas });
-    expect(r.aulas).toEqual(d.aulas);
-    expect(foraDosDados(excluirProfessor(r, r.professores.at(-1)!.id))[0].dispensado).toBe(true);
+  it("o sistema não traz professor nenhum, e excluir um não guarda o nome", () => {
+    expect(deFabrica().professores).toEqual([]);
+    const d = { ...inicial(), dispensados: ["Alguém"] }, r = excluirProfessor(d, "r0");
+    expect(JSON.stringify(r)).not.toContain(d.professores[0].nome);
+    expect(r.dispensados).toEqual([]);
   });
 });
 

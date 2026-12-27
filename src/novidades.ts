@@ -1,6 +1,15 @@
 /** O que mudou para quem usa, em poucas linhas. O registro completo está no CHANGELOG.md. Quem só consulta não vê as que são de edição. */
 export interface Novidade { titulo: string; texto: string; /** Tela onde ela está. */ tela?: string; edita?: boolean }
 export const NOVIDADES: { versao: string; itens: Novidade[] }[] = [
+  { versao: "0.34.0", itens: [
+    { titulo: "Privacidade e termos", texto: "A Política de Privacidade e os Termos de Uso abrem no rodapé, na entrada e no formulário do professor." },
+    { titulo: "Sair e apagar deste computador", texto: "Para computador compartilhado: tira as cópias que ficam no navegador. Está em seu nome, no menu." },
+  ] },
+  { versao: "0.33.0", itens: [
+    { titulo: "Três cenários de distribuição", texto: "Carga cheia, equilibrada ou completar e corrigir. Todas as aulas recebem professor e dia, e você compara antes de escolher.", tela: "distribuicao", edita: true },
+    { titulo: "Abrir espaço na semana", texto: "Na ficha da aula, o sistema acha as trocas de dia para um professor sem horário livre assumi-la.", tela: "distribuicao", edita: true },
+    { titulo: "Indicadores", texto: "Ocupação dos professores, dias mais cheios e disciplinas que dependem de uma só pessoa.", tela: "relatorios" },
+  ] },
   { versao: "0.32.0", itens: [
     { titulo: "Conflitos resolvidos de uma vez", texto: "O botão Resolver automaticamente, no Painel, mostra a solução de cada conflito e aplica todas com um clique.", tela: "painel", edita: true },
   ] },

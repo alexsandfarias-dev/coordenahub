@@ -79,7 +79,7 @@ Mais detalhes em [Desenvolvimento](docs/DESENVOLVIMENTO.md), [Firebase](docs/FIR
 
 - Só entram usuários autorizados, com a conta institucional da Fametro. O sistema não vê nem guarda senhas.
 - Horários, limites e respostas dos professores ficam no banco de dados, protegidos por [regras de acesso](firestore.rules), e nunca neste repositório.
-- Os nomes e as disciplinas em `src/fametro.ts` foram incluídos com autorização. Não acrescente contatos, horários ou outros dados pessoais.
+- O código não traz nome nem dado de professor. Eles entram por planilha, em Arquivos, e ficam no banco de dados.
 - Backups e planilhas ficam em `dados-locais/`, que o Git ignora.
 
 ---

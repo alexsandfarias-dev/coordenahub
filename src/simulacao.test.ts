@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { excluirProfessor, mudarAula, removerDistribuicao } from "./acoes";
-import { inicial } from "./exemplo";
+import { inicial } from "./testes/base";
 import { planejar } from "./regras";
 import { juntar } from "./simulacao";
 

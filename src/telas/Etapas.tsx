@@ -4,7 +4,7 @@ import type { Passo } from "../meus";
 export interface Etapa { id: Passo; nome: string; texto: string; acao: string; ir: () => void; pronta: boolean; /** Pode ser aberta agora, mesmo sem ser a atual. */ aberta: boolean }
 const TEMPO = 3600;
 /** O que cada etapa é, quando não há número a mostrar. */
-const RESUMO: Record<Passo, string> = { cadastro: "As disciplinas que cada professor leciona.", preencher: "Cada aula vai para quem já leciona a disciplina.", conflitos: "Professor, turma ou sala em dois lugares ao mesmo tempo.", escolher: "Aulas que ficaram sem professor ou sem dia." };
+const RESUMO: Record<Passo, string> = { cadastro: "As disciplinas que cada professor leciona.", preencher: "Três cenários para comparar, com professor e dia em todas as aulas.", conflitos: "Professor, turma ou sala em dois lugares ao mesmo tempo.", escolher: "Quem vai dar uma disciplina que não está no cadastro dele." };
 
 /** As etapas, com um destaque que as percorre. O botão é sempre o da etapa atual e não sai do lugar. */
 export function Etapas({ etapas, atual, extra }: { etapas: Etapa[]; atual: Passo; extra?: ReactNode }) {

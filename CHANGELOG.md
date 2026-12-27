@@ -1,5 +1,24 @@
 # Versões
 
+## 0.34.0 (27/12/2026)
+
+- Política de Privacidade e Termos de Uso, em páginas que abrem sem login, com links no rodapé, na entrada e no formulário do professor.
+- Os nomes dos professores saíram do código, que é público. Eles ficam só no banco e entram por planilha, em Arquivos. Quem já tem professores cadastrados não perde nada.
+- Formulário: aviso sobre o uso dos dados antes de enviar.
+- Links e respostas do formulário são apagados seis meses depois do prazo.
+- Professores: Baixar os dados deste professor atende a pedidos de acesso. Excluir um professor também apaga o link e a resposta dele.
+- Conta: Sair e apagar deste computador tira as cópias automáticas do navegador.
+- Segurança: o navegador só carrega código do próprio sistema e do login do Google (CSP), e o sistema não abre dentro da página de outro site.
+
+## 0.33.0 (27/12/2026)
+
+- Gerar distribuição passou a comparar três cenários: Carga cheia, Carga equilibrada e Completar e corrigir. Os três dão professor e dia a todas as aulas que cabem nas regras, sem criar conflito. Dá para manter o que já está definido, usar direto ou testar em simulação. A distribuição anterior fica em Versões.
+- Quando ninguém tem a disciplina no cadastro, o sistema indica alguém de disciplina parecida ou da mesma área. O Painel lista essas indicações para confirmar ou trocar.
+- Extensão, estágio e TCC também recebem dia. EAD continua sem ocupar dia.
+- Ficha da aula: Abrir espaço na semana procura trocas de dia para um professor sem horário livre assumir a aula.
+- Relatórios: Indicadores, com ocupação dos professores, aulas por dia, andamento por turno e disciplinas em risco. Substitui o Resumo por curso, que continua na mesma tela.
+- O Painel abre mais rápido: não calcula mais uma distribuição inteira a cada mudança.
+
 ## 0.32.1 (27/12/2026)
 
 - Correção: aula EAD com dia marcado contava como conflito. EAD não ocupa sala nem horário, e agora não choca com nada.

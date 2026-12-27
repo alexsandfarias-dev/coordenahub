@@ -18,6 +18,11 @@ const loja = async (modo: IDBTransactionMode) => (await abrir()).transaction("co
 
 export async function listarCopias(): Promise<Copia[]> { const l = await pedido((await loja("readonly")).getAll() as IDBRequest<Guardada[]>); return l.map(({ conteudo: _, ...c }) => c).sort((a, b) => (a.id < b.id ? 1 : -1)); }
 export async function lerCopia(id: string): Promise<string> { const c = await pedido((await loja("readonly")).get(id) as IDBRequest<Guardada | undefined>); if (!c) throw new Error("Esta cópia não existe mais."); return c.conteudo; }
+/** Tira deste navegador as cópias, a simulação e as preferências. Os dados da nuvem não mudam. */
+export async function apagarDesteComputador() {
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith("coordenahub:")) localStorage.removeItem(k); } catch { /* sem armazenamento */ }
+  await pedido((await loja("readwrite")).clear());
+}
 let pausadas = false;
 /** Durante a simulação, nada do que está na tela pode virar cópia dos dados reais. */
 export const pausarCopias = (sim: boolean) => { pausadas = sim; };

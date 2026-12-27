@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { mudarAula } from "./acoes";
-import { inicial } from "./exemplo";
+import { inicial } from "./testes/base";
 import { analisar, aprovar, planejar } from "./regras";
 import { resolver } from "./resolver";
 import { SEMANA_TODA, type Casa } from "./tipos";

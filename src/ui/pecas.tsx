@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /** Painel lateral no computador, folha inferior no celular. */
-export function Gaveta({ titulo, sub, fechar: sair, mudou = false, children }: { titulo: string; sub?: ReactNode; fechar: () => void; /** Há algo digitado e não salvo: pergunta antes de fechar. */ mudou?: boolean; children: ReactNode }) {
+export function Gaveta({ titulo, sub, fechar: sair, mudou = false, larga = false, children }: { /** Para comparar lado a lado. */ larga?: boolean; titulo: string; sub?: ReactNode; fechar: () => void; /** Há algo digitado e não salvo: pergunta antes de fechar. */ mudou?: boolean; children: ReactNode }) {
   const [perguntar, setPerguntar] = useState(false), fechar = () => (mudou ? setPerguntar(true) : sair());
   const ref = useRef<HTMLDialogElement>(null), id = useId();
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   return (
-    <dialog ref={ref} className="gaveta" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); fechar(); }} onMouseDown={(e) => { if (e.target === ref.current) fechar(); }}>
+    <dialog ref={ref} className={`gaveta ${larga ? "gaveta-larga" : ""}`} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); fechar(); }} onMouseDown={(e) => { if (e.target === ref.current) fechar(); }}>
       <div className="flex max-h-[inherit] min-h-full flex-col overflow-y-auto sm:h-full" >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 bg-fundo px-5 pt-5 pb-3">
           <div className="min-w-0"><h2 id={id} className="text-xl leading-tight font-bold">{titulo}</h2>{sub && <p className="mt-1 text-suave">{sub}</p>}</div>

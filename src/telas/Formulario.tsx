@@ -3,6 +3,7 @@ import { MAX_DISCIPLINAS, MAX_OBS, dataCurta, type Convite, type Resposta } from
 import { LIMITE, LIMITE_TURNO, semAcento } from "../regras";
 import { horarioDe } from "../tipos";
 import { Horarios } from "../ui/Horarios";
+import { LinkLegal } from "./Legal";
 import { Marca } from "../ui/pecas";
 
 /** O que já foi enviado deste aparelho, para corrigir sem preencher de novo. O banco não devolve respostas a quem não fez login. */
@@ -69,10 +70,10 @@ function Preencher({ c }: { c: Convite }) {
           {busca.trim() && (achadas.length ? <ul className="mt-1 rounded-lg border border-linha">{achadas.map((n) => <li key={n}><button type="button" className="min-h-12 w-full px-3 py-2 text-left hover:bg-plano" onClick={() => incluir(n)}>{n}</button></li>)}</ul> : <p className="mt-2 text-suave">Nenhuma outra disciplina com esse nome nos cursos.</p>)}</fieldset>
         <div className="folha"><h2 className="text-xl font-bold">Algo mais?</h2><p className="mt-1 mb-4 text-suave">Opcional.</p>
           <label className="rotulo" htmlFor="fo-h">Quantas horas por semana gostaria de lecionar</label><input id="fo-h" type="number" inputMode="numeric" min={1} max={LIMITE} className="campo min-h-12 max-w-32" value={horas} onChange={(e) => setHoras(e.target.value)} /><p className="mt-1 text-suave">Até {LIMITE}, com no máximo {LIMITE_TURNO} por turno. É uma sugestão: quem define é a coordenação.</p>
-          <label className="rotulo mt-5" htmlFor="fo-o">Observação para a coordenação</label><textarea id="fo-o" rows={3} maxLength={MAX_OBS} className="campo py-2.5" value={r.obs} onChange={(e) => setR({ ...r, obs: e.target.value })} /><p className="mt-1 text-suave">Não é preciso explicar motivos pessoais.</p></div>
+          <label className="rotulo mt-5" htmlFor="fo-o">Observação para a coordenação</label><textarea id="fo-o" rows={3} maxLength={MAX_OBS} className="campo py-2.5" value={r.obs} onChange={(e) => setR({ ...r, obs: e.target.value })} /><p className="mt-1 text-suave">Não é preciso explicar motivos pessoais. Não informe dados de saúde nem documentos.</p></div>
         <div>{erro && <p role="alert" className="mb-3 rounded-lg bg-erro-claro px-4 py-3 text-erro">{erro}</p>}
           <button className="min-h-14 w-full rounded-lg bg-manha px-5 text-lg font-bold text-na-manha hover:brightness-105 disabled:opacity-60" disabled={estado === "enviando"}>{estado === "enviando" ? "Enviando…" : "Enviar resposta"}</button>
-          <p className="mt-3 px-1 text-suave">Sua resposta é vista apenas pela coordenação dos cursos de computação.</p></div>
+          <p className="mt-3 px-1 text-suave">Usamos estes dados só para planejar as aulas de {c.semestre}. A coordenação dos cursos de computação vê a sua resposta. Saiba mais na <LinkLegal qual="privacidade">Política de Privacidade</LinkLegal>.</p></div>
       </form></Pagina>
   );
 }

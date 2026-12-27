@@ -6,7 +6,7 @@ import { analisar } from "../regras";
 import { SERVIDOR } from "../servidor";
 import { Gaveta } from "../ui/pecas";
 import { MAXIMO, guardarVersao, temVersaoIgual } from "../versoes";
-import type { Lugar } from "./Completar";
+import type { Lugar } from "./Cenarios";
 
 /** Tira professor e dia das aulas, para recomeçar. Antes, guarda a distribuição como versão, que qualquer coordenador pode usar de volta. */
 export function RemoverDistribuicao({ lugares, fechar }: { lugares: Lugar[]; fechar: () => void }) {

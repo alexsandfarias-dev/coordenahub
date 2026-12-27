@@ -1,5 +1,5 @@
 /** Alterações dos dados. Cada função recebe um estado e devolve outro, sem mudar o original. */
-import { chave, semAcento } from "./regras";
+import { analisar, candidatos, chave, diaPara, semAcento } from "./regras";
 import { novoId, type Aula, type Dados, type Disciplina, type Professor, type Sala, type Turma } from "./tipos";
 
 const troca = <T extends { id: string }>(l: T[], item: T) => (l.some((x) => x.id === item.id) ? l.map((x) => (x.id === item.id ? item : x)) : [...l, item]);
@@ -77,7 +77,7 @@ export function salvarDisciplina(d: Dados, x: Disciplina): Dados {
 export const excluirDisciplina = (d: Dados, id: string): Dados => ({ ...d, disciplinas: d.disciplinas.filter((x) => x.id !== id), aulas: semAulas(d.aulas, (a) => a.disciplinaId === id) });
 
 export const salvarProfessor = (d: Dados, p: Professor): Dados => ({ ...d, professores: troca(d.professores, p) });
-export const excluirProfessor = (d: Dados, id: string): Dados => ({ ...d, dispensados: [...d.dispensados, ...d.professores.filter((p) => p.id === id).map((p) => p.nome)], professores: d.professores.filter((p) => p.id !== id), aulas: d.aulas.map((a) => (a.professorId === id ? { ...a, professorId: null } : a)) });
+export const excluirProfessor = (d: Dados, id: string): Dados => ({ ...d, dispensados: [], professores: d.professores.filter((p) => p.id !== id), aulas: d.aulas.map((a) => (a.professorId === id ? { ...a, professorId: null } : a)) });
 
 export const salvarCurso = (d: Dados, c: Dados["cursos"][number]): Dados => ({ ...d, cursos: troca(d.cursos, c) });
 export function excluirCurso(d: Dados, id: string): Dados {
@@ -94,3 +94,18 @@ export function criarSalas(d: Dados, texto: string): Dados {
 export const excluirSala = (d: Dados, id: string): Dados => ({ ...d, salas: d.salas.filter((s) => s.id !== id), turmas: d.turmas.map((t) => (t.salaId === id ? { ...t, salaId: null } : t)), aulas: d.aulas.map((a) => (a.salaId === id ? { ...a, salaId: null } : a)) });
 export const salasDasTurmas = (d: Dados, m: Record<string, string | null>): Dados => ({ ...d, turmas: d.turmas.map((t) => (t.id in m ? { ...t, salaId: m[t.id] } : t)) });
 export const mudarSala = (d: Dados, aulaId: string, salaId: string | null): Dados => ({ ...d, aulas: d.aulas.map((a) => (a.id === aulaId ? { ...a, salaId } : a)) });
+
+/** Passa as aulas a outro professor, no mesmo dia ou em outro livre, e põe as disciplinas no cadastro dele. A que não cabe fica com quem está. */
+export function passarPara(d: Dados, ids: string[], professorId: string): { dados: Dados; passaram: number } {
+  let passaram = 0;
+  for (const id of ids) {
+    const an = analisar(d), a = an.porId.get(id), c = a && candidatos(d, an, a).find((x) => x.prof.id === professorId);
+    if (!a || !c || c.excesso) continue;
+    const dia = diaPara(a, c) ?? (a.aula.dia ? diaPara({ ...a, aula: { ...a.aula, dia: null }, disc: { ...a.disc, modalidade: "PRE" } }, c) : undefined);
+    if (dia === undefined && a.aula.dia) continue;
+    if (dia === undefined && a.disc.modalidade === "PRE") continue;
+    d = mudarAula(d, id, { professorId, dia: dia ?? null }); passaram++;
+    if (!c.leciona) d = { ...d, professores: d.professores.map((p) => (p.id === professorId ? { ...p, disciplinas: [...p.disciplinas, a.disc.nome].sort((x, y) => x.localeCompare(y)) } : p)) };
+  }
+  return { dados: d, passaram };
+}

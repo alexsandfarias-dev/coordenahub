@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mudarAula } from "./acoes";
-import { inicial } from "./exemplo";
+import { inicial } from "./testes/base";
 import { montarMapa, planilhaDoMapa, planilhaDosHorarios } from "./mapa";
 import { assinatura, quadroDe, textoDoQuadro } from "./quadro";
 import { analisar, planejar } from "./regras";

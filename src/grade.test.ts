@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { criarTurma, disciplinasDe, mudarAula, trocarMatriz } from "./acoes";
 import { csvDisciplinas, importarDisciplinas, lerBackup } from "./arquivos";
-import { atualizarGrades, inicial, matrizPara, temGradePronta, turmasParaCorrigir, usarGrade } from "./exemplo";
+import { atualizarGrades, matrizPara, temGradePronta, turmasParaCorrigir, usarGrade } from "./exemplo";
+import { inicial } from "./testes/base";
 import { ANTIGAS } from "./grades";
 import { analisar } from "./regras";
 import type { Dados } from "./tipos";
@@ -36,7 +37,7 @@ test("corrigir dados guardados dá o mesmo quadro de quem começa agora, e só �
   expect([turmasParaCorrigir(v).length, turmasParaCorrigir(r).length, turmasParaCorrigir(d).length]).toEqual([21, 0, 0]);
   expect(quadro(r)).toEqual(quadro(d));
   expect(new Set(r.aulas.map((a) => `${a.turmaId}/${a.disciplinaId}`)).size).toBe(r.aulas.length);
-  expect(r.professores.map((p) => [...p.disciplinas].sort())).toEqual(d.professores.map((p) => [...p.disciplinas].sort()));
+  expect(r.professores).toEqual(v.professores);
 });
 test("corrigir mantém professor e dia do que existe nas duas matrizes", () => {
   let v = antigo(); const p = v.professores[0].id;

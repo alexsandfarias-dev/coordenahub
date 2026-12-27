@@ -25,7 +25,7 @@ export function EscolherRelatorio() {
       { nome: "Aulas por disciplina", texto: "Quem leciona cada disciplina, em todas as turmas.", icone: LIVRO, visao: "disciplina" },
       { nome: "Aulas por turma", texto: "As disciplinas de cada turma.", icone: TURMA, visao: "turma" }] },
     { nome: "Visão geral", opcoes: [
-      { nome: "Resumo por curso", texto: "Totais dos cursos e horas de cada professor.", icone: BARRAS, visao: "resumo" },
+      { nome: "Indicadores", texto: "Ocupação dos professores, dias cheios e disciplinas em risco.", icone: BARRAS, visao: "resumo" },
       { nome: "Semana completa", texto: "Todas as aulas de cada dia, de manhã e à noite.", icone: SEMANA, visao: "semana" }] },
   ];
   return (

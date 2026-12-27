@@ -7,7 +7,7 @@ import { analisar, codigoTurma, nomeSala, type AulaCheia } from "../regras";
 import { DIAS, MODALIDADES, TURNOS, nomeDia, nomeMatriz, type Turma, type Turno } from "../tipos";
 import { Cabecalho, Gaveta, Opcoes, Pergunta } from "../ui/pecas";
 import { tom } from "../ui/tom";
-import { Completar, type Lugar } from "./Completar";
+import { Cenarios, type Lugar } from "./Cenarios";
 import { FichaAula } from "./FichaAula";
 import { RemoverDistribuicao } from "./RemoverDistribuicao";
 import { CadastrarSalas, SalasDasTurmas } from "./Salas";
@@ -45,7 +45,7 @@ export function Distribuicao() {
     : porSala ? dados.salas.map((s) => { const l = an.aulas.filter((a) => a.sala?.id === s.id && a.turma.turno === f.turno && a.aula.dia && !a.junto), dias = new Set(l.map((a) => a.aula.dia)).size; return { id: s.id, nome: nomeSala(s), sub: dias ? `${dias} de 6 dias` : "Livre", aulas: l }; })
     : dados.professores.map((p) => ({ id: p.id, nome: p.nome, sub: "", alerta: an.cargas.get(p.id)!.alerta, aulas: an.cargas.get(p.id)!.aulas.filter((a) => a.turma.turno === f.turno) })).filter((l) => l.aulas.some((a) => meus.tem(a.turma.cursoId)));
   const pede = (a: AulaCheia) => incompleta(a) || a.alertas.length > 0;
-  const incompletas = porTurma && linhas.some((l) => l.aulas.some(incompleta)), pendentes = porTurma ? linhas.reduce((n, l) => n + l.aulas.filter(pede).length, 0) : 0, filtrando = soPendentes && porTurma && pendentes > 0;
+  const pendentes = porTurma ? linhas.reduce((n, l) => n + l.aulas.filter(pede).length, 0) : 0, filtrando = soPendentes && porTurma && pendentes > 0;
   const vistas = filtrando ? linhas.filter((l) => l.aulas.some(pede)) : linhas;
 
   /** Onde gerar ou remover: do que está na tela até tudo. */
@@ -65,7 +65,7 @@ export function Distribuicao() {
       </div>
       <div className="folha">
         {porTurma && <div className="mb-5 flex flex-wrap items-center gap-3">
-          {incompletas && <button type="button" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}
+          {(!pessoa || pessoa.edita) && <button type="button" data-guia="gerar" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}
           <button type="button" data-guia="nova-turma" className="botao" onClick={() => setNova(true)}>Nova turma</button>
           {(!pessoa || pessoa.edita) && dados.aulas.some((a) => a.professorId || a.dia) && <button type="button" data-guia="remover" className="botao" onClick={() => setRemovendo(true)}>Remover distribuição</button>}
           {pendentes > 0 && <button type="button" data-guia="pendentes" aria-pressed={soPendentes} className="botao aria-pressed:border-tinta aria-pressed:bg-plano md:ml-auto" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="font-normal text-suave">{pendentes}</span></>}</button>}
@@ -82,7 +82,7 @@ export function Distribuicao() {
                 <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-24 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden md:flex"}`}>
                   <span className="pt-2.5 font-semibold text-suave md:hidden">{d.curto}</span><div className="grid w-full grid-cols-1 gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
               {(soltas.length > 0 || (arrastando && porTurma && l.aulas.some((a) => a.aula.id === arrastando))) && <Alvo ativo={porTurma && !!arrastando && l.aulas.some((a) => a.aula.id === arrastando)} soltar={(id) => mover(id, null)} className="mt-1 rounded-xl md:col-span-6 md:col-start-2">
-                <p className="mb-1.5 text-suave">Sem dia definido</p><div className="grid min-h-12 gap-1.5 md:grid-cols-3 xl:grid-cols-4">{soltas.map(cartao)}</div></Alvo>}
+                <p className="mb-1.5 text-suave">{soltas.length > 0 && soltas.every((a) => a.disc.modalidade === "EAD") ? "EAD, não ocupa dia" : "Sem dia definido"}</p><div className="grid min-h-12 gap-1.5 md:grid-cols-3 xl:grid-cols-4">{soltas.map(cartao)}</div></Alvo>}
             </section>); })}
         </div> : porSala ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma sala cadastrada</h2><p className="mt-1 max-w-prose text-suave">Cadastre as salas e diga qual é a de cada turma. O sistema mostra onde há espaço e avisa quando duas turmas caem na mesma.</p><button type="button" className="botao botao-forte mt-4" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>
         : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
@@ -92,7 +92,7 @@ export function Distribuicao() {
       </div>{comVersoes && <div className="mt-4"><Versoes edita={!pessoa || pessoa.edita} /></div>}</div>
       {aula && an.porId.has(aula) && <FichaAula id={aula} fechar={() => setAula(null)} />}
       {removendo && <RemoverDistribuicao lugares={[...lugares].reverse()} fechar={() => setRemovendo(false)} />}
-      {completando && <Completar lugares={lugares} fechar={() => setCompletando(false)} />}
+      {completando && <Cenarios lugares={lugares} fechar={() => setCompletando(false)} />}
       {excluir && (() => { const l = linhas.find((x) => x.id === excluir); const com = l?.aulas.filter((a) => a.prof).length ?? 0; return l && <Pergunta titulo={`Excluir a turma ${l.nome}?`} texto={`Saem as ${l.aulas.length} aulas dela${com ? `, ${com} já com professor` : ""}.`} acao="Excluir turma" fechar={() => setExcluir(null)} confirmar={() => mudar(`Turma ${l.nome} excluída.`, excluirTurma(dados, l.id))} />; })()}
       {trocando && (() => { const l = linhas.find((x) => x.id === trocando), t = l?.turma; if (!l || !t) return null;
         const para = matrizes[(matrizes.indexOf(t.matriz) + 1) % matrizes.length], depois = trocarMatriz(dados, t.id, para), ficam = new Set(depois.aulas.map((a) => a.id)), perde = l.aulas.filter((a) => a.prof && !ficam.has(a.aula.id)).length;

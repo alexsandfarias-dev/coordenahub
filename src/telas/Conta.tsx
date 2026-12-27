@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { useLoja } from "../loja";
+import { apagarDesteComputador, pausarCopias } from "../copias";
+import { avisar, useLoja } from "../loja";
 import { cookie } from "../django";
 import { NUVEM, historico, type Alteracao } from "../servidor";
 import { Gaveta } from "../ui/pecas";
 
 export function Conta({ fechar }: { fechar: () => void }) {
-  const { pessoa } = useLoja();
+  const { pessoa, espera } = useLoja();
+  const sair = async (apagar: boolean) => {
+    if (apagar) { pausarCopias(true); try { await apagarDesteComputador(); } catch { pausarCopias(false); fechar(); return avisar("Não foi possível apagar os dados deste computador. Tente de novo."); } }
+    await (await import("../nuvem")).sair();
+  };
   const [itens, setItens] = useState<Alteracao[]>([]);
   const [mais, setMais] = useState(false);
   const [estado, setEstado] = useState<"lendo" | "pronto" | "erro">("lendo");
@@ -14,7 +19,7 @@ export function Conta({ fechar }: { fechar: () => void }) {
   if (!pessoa) return null;
   return (
     <Gaveta titulo={pessoa.nome} sub={pessoa.administra ? "Administrador" : pessoa.edita ? "Coordenador" : "Somente leitura"} fechar={fechar}>
-      {NUVEM ? <><p className="mb-3 break-all text-suave">{pessoa.login}</p><button type="button" className="botao mb-8" onClick={() => void import("../nuvem").then((n) => n.sair())}>Sair</button></>
+      {NUVEM ? <><p className="mb-3 break-all text-suave">{pessoa.login}</p><div className="flex flex-wrap gap-3"><button type="button" className="botao" onClick={() => void sair(false)}>Sair</button><button type="button" className="botao" disabled={!!espera} onClick={() => void sair(true)}>Sair e apagar deste computador</button></div><p className="mt-2 mb-8 text-suave">{espera ? "Há alterações esperando conexão. Aguarde antes de apagar." : "Em computador compartilhado, use a segunda opção. Ela tira daqui as cópias automáticas e as simulações. A distribuição na nuvem continua."}</p></>
       : <div className="mb-8 flex flex-wrap gap-3"><a className="botao" href="/senha/">Trocar senha</a>{pessoa.administra && <a className="botao" href="/admin/contas/usuario/">Usuários</a>}
         <form method="post" action="/sair/"><input type="hidden" name="csrfmiddlewaretoken" value={cookie("csrftoken")} /><button className="botao">Sair</button></form></div>}
       <h3 className="text-lg font-bold">Últimas alterações</h3>
