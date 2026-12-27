@@ -29,7 +29,7 @@ export function Etapas({ etapas, atual, extra }: { etapas: Etapa[]; atual: Passo
   }, [foco]);
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-y-3" onPointerEnter={(e) => { if (e.pointerType === "mouse") setSobre(true); }} onPointerLeave={() => setSobre(false)} onFocus={(e) => { if (e.target.matches(":focus-visible")) setSobre(true); }} onBlur={() => setSobre(false)}>
-      <div className="flex items-center gap-1"><h2 className="text-xl font-bold">Etapas do planejamento</h2>
+      <div className="flex items-center gap-1"><h2 className="text-xl font-semibold">Etapas do planejamento</h2>
         <button type="button" className="ml-auto grid size-11 place-items-center rounded-lg text-suave hover:bg-plano hover:text-tinta lg:ml-0" onClick={() => setParado(!parado)} aria-label={parado ? "Continuar a animação das etapas" : "Pausar a animação das etapas"}>
           <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden><path d={parado ? "M8 5.5v13l11-6.5z" : "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"} /></svg></button></div>
       <div className="relative -mx-3 lg:order-last lg:col-span-2">
@@ -37,11 +37,11 @@ export function Etapas({ etapas, atual, extra }: { etapas: Etapa[]; atual: Passo
         <ol ref={lista} className="relative grid lg:grid-cols-4">{etapas.map((e, i) => { const eAtual = i === agora, focada = i === foco; return (
           <li key={e.id} aria-current={eAtual ? "step" : undefined} data-guia={eAtual ? "etapa-atual" : undefined} className="group/etapa relative flex gap-4 px-3 py-2.5 lg:block lg:py-3">
             <span aria-hidden className={`absolute top-[46px] -bottom-1.5 left-[27px] w-0.5 rounded group-last/etapa:hidden lg:top-[27px] lg:right-[-4px] lg:bottom-auto lg:left-[54px] lg:h-0.5 lg:w-auto ${e.pronta ? "bg-noite dark:bg-manha" : "bg-linha"}`} />
-            <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full text-[15px] font-bold motion-safe:transition-transform motion-safe:duration-300 ${focada ? "motion-safe:scale-110" : ""} ${eAtual ? "bg-manha text-na-manha" : e.pronta ? "bg-noite text-na-noite" : "bg-fundo text-suave shadow-[inset_0_0_0_2px_var(--linha)]"}`}>{e.pronta ? "✓" : i + 1}
+            <span aria-hidden className={`relative grid size-8 shrink-0 place-items-center rounded-full text-base font-semibold motion-safe:transition-transform motion-safe:duration-300 ${focada ? "motion-safe:scale-110" : ""} ${eAtual ? "bg-manha text-na-manha" : e.pronta ? "bg-noite text-na-noite" : "bg-fundo text-suave shadow-[inset_0_0_0_2px_var(--linha)]"}`}>{e.pronta ? "✓" : i + 1}
               {focada && anda && <svg key={foco} viewBox="0 0 40 40" className="anel absolute -inset-1 -rotate-90" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><circle cx="20" cy="20" r="18.5" pathLength="1" style={{ animationDuration: `${TEMPO}ms` }} /></svg>}</span>
-            <div className="min-w-0 lg:mt-3 lg:pr-3"><div className="flex flex-wrap items-center gap-x-2.5">{!eAtual && e.aberta ? <button type="button" className="elo text-left leading-snug font-semibold" onClick={e.ir}>{e.nome}</button> : <h3 className={`leading-snug ${eAtual ? "font-bold" : "font-semibold"}`}>{e.nome}</h3>}{eAtual && <span className="rounded-md bg-manha px-2 text-[14px] font-semibold text-na-manha">Agora</span>}{e.pronta && <span className="sr-only">Concluída</span>}</div>
-              <p className="mt-0.5 text-[15px] leading-snug text-suave">{eAtual || e.aberta ? e.texto : RESUMO[e.id]}</p></div></li>); })}</ol></div>
-      <div className="mt-4 grid gap-x-6 gap-y-1 border-t border-linha pt-4 lg:mt-0 lg:flex lg:flex-row-reverse lg:items-center lg:border-0 lg:pt-0"><button type="button" data-guia="acao-etapa" className="min-h-12 rounded-lg bg-manha px-6 font-bold text-na-manha hover:brightness-105" onClick={etapa.ir}>{etapa.acao}</button>{extra}</div>
+            <div className="min-w-0 lg:mt-3 lg:pr-3"><div className="flex flex-wrap items-center gap-x-2.5">{!eAtual && e.aberta ? <button type="button" className="elo text-left leading-snug font-medium" onClick={e.ir}>{e.nome}</button> : <h3 className={`leading-snug ${eAtual ? "font-semibold" : "font-semibold"}`}>{e.nome}</h3>}{eAtual && <span className="rounded-md bg-manha px-2 text-sm font-semibold text-na-manha">Agora</span>}{e.pronta && <span className="sr-only">Concluída</span>}</div>
+              <p className="mt-0.5 text-base leading-snug text-suave">{eAtual || e.aberta ? e.texto : RESUMO[e.id]}</p></div></li>); })}</ol></div>
+      <div className="mt-4 grid gap-x-6 gap-y-1 border-t border-linha pt-4 lg:mt-0 lg:flex lg:flex-row-reverse lg:items-center lg:border-0 lg:pt-0"><button type="button" data-guia="acao-etapa" className="min-h-12 rounded-lg bg-manha px-6 font-medium text-na-manha hover:brightness-105" onClick={etapa.ir}>{etapa.acao}</button>{extra}</div>
     </div>
   );
 }

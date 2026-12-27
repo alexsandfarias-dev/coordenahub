@@ -37,10 +37,10 @@ export function Arquivos({ fechar }: { fechar: () => void }) {
     <Gaveta titulo="Arquivos" fechar={fechar}>
       <p className="mb-4">{SERVIDOR ? `Os dados ficam ${NUVEM ? "na nuvem" : "no servidor"} e são os mesmos para todos os coordenadores.` : "Os dados ficam só neste navegador. Para levar a outro computador ou enviar a um colega, use o backup."}</p>
       <Backup restaura={!SERVIDOR || !!pessoa?.edita} fechar={fechar} />
-      <h3 className="mb-2 text-lg font-bold">Planilhas</h3>
+      <h3 className="mb-2 text-lg font-semibold">Planilhas</h3>
       {erro && <p role="alert" className="mb-4 rounded-lg bg-erro-claro px-4 py-3 whitespace-pre-line text-erro">{erro}</p>}
       <ul className="divide-y divide-linha border-y border-linha">{itens.map((i) => (
-        <li key={i.nome} className="py-4"><h4 className="font-bold">{i.nome}</h4><p className="mb-3 text-suave">{i.texto}</p><div className="flex flex-wrap gap-2"><button type="button" className="botao" onClick={i.baixar}>{PREVIA ? "Copiar" : "Baixar"}</button>{i.importar && <Escolher nome={i.nome} aceita={i.aceita!} ao={i.importar} />}</div></li>))}</ul>
+        <li key={i.nome} className="py-4"><h4 className="font-semibold">{i.nome}</h4><p className="mb-3 text-suave">{i.texto}</p><div className="flex flex-wrap gap-2"><button type="button" className="botao" onClick={i.baixar}>{PREVIA ? "Copiar" : "Baixar"}</button>{i.importar && <Escolher nome={i.nome} aceita={i.aceita!} ao={i.importar} />}</div></li>))}</ul>
       {substitui && <><div className="mt-6 flex flex-wrap gap-x-6"><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Recomeçar com cursos e turmas de 2027.1?", aviso: "Cursos e turmas de 2027.1 carregados.", novo: () => ({ ...inicial(), professores: ehExemplo(dados) ? [] : dados.professores }) })}>Recomeçar com cursos e turmas</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Abrir a demonstração?", aviso: "Demonstração carregada.", novo: exemplo })}>Ver demonstração</button><button type="button" className="elo min-h-11" onClick={() => setTrocar({ titulo: "Começar do zero?", aviso: "Tudo foi apagado.", novo: vazio })}>Começar do zero</button></div>
       <p className="mt-2 text-suave">Os três substituem o que está na tela. Recomeçar mantém os professores do cadastro. A demonstração usa professores fictícios.</p></>}
       <p className="mt-6 text-suave">CoordenaHub {__VERSAO__}</p>

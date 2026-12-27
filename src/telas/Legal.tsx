@@ -12,7 +12,7 @@ export type PaginaLegal = "privacidade" | "termos";
 export const legalDaUrl = (h: string): PaginaLegal | null => (h === "#privacidade" ? "privacidade" : h === "#termos" ? "termos" : null);
 export const LinkLegal = ({ qual, children }: { qual: PaginaLegal; children: ReactNode }) => <a className="elo" href={`#${qual}`} target="_blank" rel="noopener">{children}</a>;
 
-const Contato = () => (CONTATO ? <a className="elo font-semibold text-tinta" href={`mailto:${CONTATO}`}>{CONTATO}</a> : <>procure o {RESPONSAVEL}, na coordenação dos cursos de computação da Fametro</>);
+const Contato = () => (CONTATO ? <a className="elo font-medium text-tinta" href={`mailto:${CONTATO}`}>{CONTATO}</a> : <>procure o {RESPONSAVEL}, na coordenação dos cursos de computação da Fametro</>);
 const L = ({ children }: { children: ReactNode[] }) => <ul className="grid list-disc gap-2 pl-5">{children.map((c, i) => <li key={i}>{c}</li>)}</ul>;
 type Parte = [titulo: string, texto: ReactNode];
 
@@ -54,9 +54,9 @@ export function Legal({ qual }: { qual: PaginaLegal }) {
   const { resumo, partes } = qual === "privacidade" ? PRIVACIDADE : TERMOS, titulo = qual === "privacidade" ? "Política de Privacidade" : "Termos de Uso", outra: PaginaLegal = qual === "privacidade" ? "termos" : "privacidade";
   document.title = `${titulo} | CoordenaHub`;
   return (
-    <div className="min-h-dvh"><header className="bg-noite text-na-noite"><div className="mx-auto max-w-[760px] px-4 pt-5 pb-8 md:pt-8"><a href="#painel" className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight"><Marca />CoordenaHub</a><h1 className="mt-6 text-3xl leading-tight font-bold md:text-4xl">{titulo}</h1><p className="mt-2">Atualização: {ATUALIZADA}</p></div></header>
+    <div className="min-h-dvh"><header className="bg-noite text-na-noite"><div className="mx-auto max-w-[760px] px-4 pt-5 pb-8 md:pt-8"><a href="#painel" className="inline-flex items-center gap-2.5 text-lg font-medium tracking-tight"><Marca />CoordenaHub</a><h1 className="mt-6 text-3xl leading-tight font-semibold md:text-4xl">{titulo}</h1><p className="mt-2">Atualização: {ATUALIZADA}</p></div></header>
       <main className="mx-auto max-w-[760px] px-4 py-6"><p className="text-xl leading-relaxed">{resumo}</p>
-        {partes.map(([t, c]) => <section key={t} className="mt-8 leading-relaxed"><h2 className="mb-2 text-xl font-bold">{t}</h2>{c}</section>)}
+        {partes.map(([t, c]) => <section key={t} className="mt-8 leading-relaxed"><h2 className="mb-2 text-xl font-semibold">{t}</h2>{c}</section>)}
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-x-6 border-t border-linha pt-4 text-suave print:hidden"><p><Autoria /></p><a className="elo flex min-h-11 items-center" href={`#${outra}`}>{outra === "termos" ? "Termos de Uso" : "Política de Privacidade"}</a></footer></main></div>
   );
 }

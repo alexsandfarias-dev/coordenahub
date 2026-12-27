@@ -23,9 +23,9 @@ export const DUVIDAS: [string, string][] = [
 export function Duvidas({ lista = DUVIDAS, abertas = false }: { lista?: typeof DUVIDAS; abertas?: boolean }) {
   return (
     <section id="duvidas" aria-labelledby="duvidas-t" className="scroll-mt-4"><div className="folha grid gap-x-14 gap-y-3 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <div><h2 id="duvidas-t" className="text-2xl font-bold">Dúvidas comuns</h2><p className="mt-1 text-suave">Se a sua não estiver aqui, fale com o administrador do sistema.</p></div>
+      <div><h2 id="duvidas-t" className="text-2xl font-semibold">Dúvidas comuns</h2><p className="mt-1 text-suave">Se a sua não estiver aqui, fale com o administrador do sistema.</p></div>
       <div className="divide-y divide-linha border-y border-linha">{lista.map(([p, r]) => (
-        <details key={p} open={abertas} className="group"><summary className="flex min-h-13 list-none items-center justify-between gap-4 py-3 font-semibold hover:underline [&::-webkit-details-marker]:hidden">{p}<Seta /></summary><p className="max-w-[68ch] pb-4 text-suave">{r}</p></details>))}</div>
+        <details key={p} open={abertas} className="group"><summary className="flex min-h-13 list-none items-center justify-between gap-4 py-3 font-medium hover:underline [&::-webkit-details-marker]:hidden">{p}<Seta /></summary><p className="max-w-[68ch] pb-4 text-suave">{r}</p></details>))}</div>
     </div></section>
   );
 }
@@ -38,7 +38,7 @@ export const Autoria = () => <>© 2026 CoordenaHub · Prof. Alexsander Farias</>
 export function Rodape({ abrirArquivos }: { abrirArquivos: () => void }) {
   const [novidades, setNovidades] = useState(false);
   return (
-    <footer className="mt-6 border-t border-linha bg-fundo text-[15px] print:hidden"><div className="mx-auto flex w-full max-w-[1420px] flex-col-reverse items-center gap-x-10 px-4 py-3 md:px-6 lg:flex-row lg:justify-between">
+    <footer className="mt-6 border-t border-linha bg-fundo text-base print:hidden"><div className="mx-auto flex w-full max-w-[1420px] flex-col-reverse items-center gap-x-10 px-4 py-3 md:px-6 lg:flex-row lg:justify-between">
       <p className="py-2 text-center text-suave"><Autoria /></p>
       <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-6"><a className="elo flex min-h-11 items-center" href="#como-usar">Como usar</a><a className="elo flex min-h-11 items-center" href="#duvidas">Dúvidas</a><button type="button" className="elo min-h-11" onClick={abrirArquivos}>Backup e planilhas</button><a className="elo flex min-h-11 items-center" href="#privacidade" target="_blank" rel="noopener">Privacidade</a><a className="elo flex min-h-11 items-center" href="#termos" target="_blank" rel="noopener">Termos</a>
         <button type="button" className="elo min-h-11" onClick={() => setNovidades(true)}>Novidades da versão {__VERSAO__}</button></nav>

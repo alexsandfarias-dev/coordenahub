@@ -37,11 +37,11 @@ export function SalasDasTurmas({ turno, fechar }: { turno: Turno; fechar: () => 
     <Gaveta titulo="Salas das turmas" sub="A sala escolhida vale para todas as aulas da turma." fechar={fechar}>
       <Opcoes<Turno> rotulo="Turno" valor={t} opcoes={TURNOS} mudar={setT} />
       {meus.cursos.map((c) => { const l = dados.turmas.filter((x) => x.cursoId === c.id && x.turno === t).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero); return l.length > 0 && (
-        <section key={c.id} className="mt-6"><h3 className="text-lg font-bold">{c.nome}</h3><ul className="mt-1 divide-y divide-linha border-y border-linha">{l.map((x) => {
+        <section key={c.id} className="mt-6"><h3 className="text-lg font-semibold">{c.nome}</h3><ul className="mt-1 divide-y divide-linha border-y border-linha">{l.map((x) => {
           const junto = de(x.id) ? dados.turmas.filter((y) => y.id !== x.id && y.turno === t && de(y.id) === de(x.id)) : [];
           return <li key={x.id} className="py-2"><label className="flex items-center justify-between gap-4"><span><strong className="font-semibold">{codigoTurma(dados, x)}</strong><span className="block text-suave">{x.periodo}º período</span></span>
             <select className="campo w-44" value={de(x.id)} onChange={(e) => setEscolhas({ ...escolhas, [x.id]: e.target.value })}><option value="">Sem sala</option>{dados.salas.map((s) => <option key={s.id} value={s.id}>{nomeSala(s)}</option>)}</select></label>
-            {junto.length > 0 && <p className="mt-1 text-[15px] text-erro">Mesma sala de {junto.map((y) => codigoTurma(dados, y)).join(", ")}. Só funciona em dias diferentes.</p>}</li>; })}</ul></section>); })}
+            {junto.length > 0 && <p className="mt-1 text-base text-erro">Mesma sala de {junto.map((y) => codigoTurma(dados, y)).join(", ")}. Só funciona em dias diferentes.</p>}</li>; })}</ul></section>); })}
       <button type="button" className="botao botao-forte sticky bottom-4 mt-6 w-full disabled:border-linha disabled:bg-plano disabled:text-suave disabled:opacity-100" disabled={!mudadas.length} onClick={() => { mudar(mudadas.length === 1 ? "Sala de 1 turma definida." : `Salas de ${mudadas.length} turmas definidas.`, salasDasTurmas(dados, Object.fromEntries(mudadas.map((x) => [x.id, de(x.id) || null])))); fechar(); }}>{mudadas.length ? `Salvar ${mudadas.length === 1 ? "1 turma" : `${mudadas.length} turmas`}` : "Nada mudou"}</button>
     </Gaveta>
   );

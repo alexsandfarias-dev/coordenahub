@@ -43,7 +43,7 @@ export function Quadros({ id, fechar }: { id: string; fechar: () => void }) {
   return (
     <Gaveta titulo="Quadros de horários" sub="Envie a cada professor o horário dele, em imagem e mensagem prontas para o WhatsApp." fechar={fechar}>
       {!lista.length ? <p>Nenhum professor tem aula ainda. Gere a distribuição primeiro.</p> : <>
-        <div role="group" aria-label="Mostrar" className="-mx-5 flex gap-1 overflow-x-auto px-5">{abas.map(([i, nome, q]) => (!i || q > 0 || i === aba) && <button key={i} type="button" aria-pressed={aba === i} onClick={() => setAba(i)} className="min-h-11 shrink-0 rounded-lg px-3 font-semibold hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{q}</span></button>)}</div>
+        <div role="group" aria-label="Mostrar" className="-mx-5 flex gap-1 overflow-x-auto px-5">{abas.map(([i, nome, q]) => (!i || q > 0 || i === aba) && <button key={i} type="button" aria-pressed={aba === i} onClick={() => setAba(i)} className="min-h-11 shrink-0 rounded-lg px-3 font-medium hover:bg-plano aria-pressed:bg-noite aria-pressed:text-na-noite">{nome} <span className="font-normal opacity-80">{q}</span></button>)}</div>
         <button type="button" className="botao mt-3 w-full" onClick={() => imprimir()}>Imprimir todos os horários</button>
         <input type="search" className="campo mt-3" placeholder="Buscar professor" aria-label="Buscar professor" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <ul className="mt-3 divide-y divide-linha border-y border-linha">{vistos.map((q) => { const s = situacao(q), e = envios[q.id]; return (
@@ -79,7 +79,7 @@ function Enviar({ q, enviado, marcar }: { q: Quadro; enviado: boolean; marcar: (
         <button type="button" className="elo min-h-11 text-left" onClick={() => imprimir(q.id)}>Imprimir ou salvar em PDF</button></div>
       {enviado && <p className="mt-2 text-certo">Marcado como enviado.</p>}
       {falhou ? <p className="mt-4 text-suave">Não foi possível montar a imagem. A mensagem funciona normalmente.</p> : img ? <img src={img.url} alt={`Quadro de horários de ${q.nome}`} className="mt-4 w-full rounded-xl border border-linha" /> : <p role="status" className="mt-4 text-suave">Montando a imagem…</p>}
-      <details className="mt-4"><summary className="min-h-11 content-center font-semibold">Ver a mensagem</summary><p className="rounded-lg bg-plano p-4 whitespace-pre-line">{texto.replace(/\*/g, "")}</p></details>
+      <details className="mt-4"><summary className="min-h-11 content-center font-medium">Ver a mensagem</summary><p className="rounded-lg bg-plano p-4 whitespace-pre-line">{texto.replace(/\*/g, "")}</p></details>
     </>
   );
 }

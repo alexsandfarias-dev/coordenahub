@@ -13,7 +13,7 @@ import { Legal, legalDaUrl } from "./telas/Legal";
 const raiz = createRoot(document.getElementById("app")!);
 const abrir = () => iniciar().then(
   () => raiz.render(<StrictMode><App /></StrictMode>),
-  () => raiz.render(<main className="mx-auto max-w-lg px-4 py-16"><h1 className="text-3xl font-bold">Não foi possível falar com o servidor</h1><p className="mt-2 mb-5">Confira a sua conexão. Se continuar, avise quem cuida do sistema.</p><button type="button" className="botao botao-forte" onClick={() => location.reload()}>Tentar de novo</button></main>),
+  () => raiz.render(<main className="mx-auto max-w-lg px-4 py-16"><h1 className="text-3xl font-semibold">Não foi possível falar com o servidor</h1><p className="mt-2 mb-5">Confira a sua conexão. Se continuar, avise quem cuida do sistema.</p><button type="button" className="botao botao-forte" onClick={() => location.reload()}>Tentar de novo</button></main>),
 );
 const legal = legalDaUrl(location.hash), formulario = NUVEM && location.hash.startsWith("#responder=");
 // Colar um link com o sistema já aberto só muda o fim do endereço: recarrega para trocar de página.

@@ -14,7 +14,7 @@ export function EscolherNaLinha({ a, an, abrir }: { a: AulaCheia; an: Analise; a
     if (x) mudar(`${a.disc.nome}: ${x.c.prof.nome}${x.dia ? `, ${nomeDia(x.dia)}` : ""}.`, mudarAula(dados, a.aula.id, { professorId: id, dia: x.dia ?? null }));
   };
   return (
-    <><select className="campo min-h-10 max-w-72 border-dashed border-suave font-semibold print:hidden" aria-label={`Professor de ${a.disc.nome}, ${a.codigo}`} value="" onChange={(e) => escolher(e.target.value)}>
+    <><select className="campo min-h-10 max-w-72 border-dashed border-suave font-medium print:hidden" aria-label={`Professor de ${a.disc.nome}, ${a.codigo}`} value="" onChange={(e) => escolher(e.target.value)}>
       <option value="">Escolher professor</option>
       {grupos.map(([nome, eh]) => { const l = cabem.filter((x) => eh(x.c)); return l.length > 0 && <optgroup key={nome} label={nome}>{l.map(({ c, dia }) => <option key={c.prof.id} value={c.prof.id}>{c.prof.nome} ({dia ? `${DIAS[dia - 1].curto}, ` : ""}{c.horas} de {limiteDe(c.prof)} h)</option>)}</optgroup>; })}
       <option value="ficha">Ver todos e escolher o dia</option></select><span className="hidden text-suave print:inline">Sem professor</span></>

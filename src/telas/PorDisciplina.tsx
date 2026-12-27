@@ -27,7 +27,7 @@ export function PorDisciplina({ serve, fechar }: { serve: (a: AulaCheia) => bool
         const opcao = (p: (typeof nomes)[number]) => <option key={p.id} value={p.id}>{p.nome}, {horas(an2.cargas.get(p.id)!.horas)}</option>;
         const cursos = [...new Set(g.aulas.map((a) => dados.cursos.find((c) => c.id === a.turma.cursoId)!.sigla))].join(", ");
         return (
-          <li key={g.chave} className="py-3"><label htmlFor={`pd-${g.chave}`} className="block leading-snug font-semibold">{g.nome}</label>
+          <li key={g.chave} className="py-3"><label htmlFor={`pd-${g.chave}`} className="block leading-snug font-medium">{g.nome}</label>
             <p className="mb-2 text-suave">{aulas(g.aulas.length)}, {cursos}</p>
             <select id={`pd-${g.chave}`} className="campo" value={dono} onChange={(e) => escolherDono(g.chave, e.target.value)}>
               <option value="">Escolher professor</option>

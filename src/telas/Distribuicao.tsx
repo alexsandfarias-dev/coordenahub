@@ -42,7 +42,7 @@ export function Distribuicao() {
   };
   const cartao = (a: AulaCheia) => <Cartao key={a.aula.id} a={a} rotulo={porTurma ? "professor" : "ambos"} apagado={filtrando && !pede(a)} abrir={() => setAula(a.aula.id)} arrastar={porTurma ? setArrastando : undefined} />;
 
-  if (!curso) return <div className="pagina"><h1 className="text-3xl font-bold">Cadastre um curso primeiro</h1><p className="mt-2 text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
+  if (!curso) return <div className="pagina"><h1 className="text-3xl font-semibold">Cadastre um curso primeiro</h1><p className="mt-2 text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
 
   const turmas = dados.turmas.filter((t) => t.cursoId === curso.id && t.turno === f.turno).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
   const linhas: { id: string; nome: string; sub: string; aulas: AulaCheia[]; turma?: Turma }[] = porTurma
@@ -73,8 +73,8 @@ export function Distribuicao() {
         ]} />
         {edita && <button type="button" data-guia="gerar" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}</Cabecalho>
       <div className={`faixa mb-4 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-4 md:px-6 ${f.turno === "M" && !porProf ? "bg-manha text-na-manha" : "bg-noite text-na-noite"}`}>
-        {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-bold md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
-          : <p className="flex min-h-12 items-center text-xl font-bold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
+        {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="min-h-12 max-w-full min-w-0 rounded-lg bg-transparent pr-2 text-xl font-medium md:text-2xl [&_option]:bg-fundo [&_option]:text-base [&_option]:text-tinta [&>optgroup]:bg-fundo [&>optgroup]:text-base [&>optgroup]:text-tinta">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
+          : <p className="flex min-h-12 items-center text-xl font-semibold md:text-2xl">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
           {!porProf && <Opcoes<Turno> rotulo="Turno" valor={f.turno} opcoes={TURNOS} mudar={(turno) => filtrar({ turno })} />}
           <span data-guia="ver-por"><Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }, { id: "salas", nome: "Salas" }]} mudar={(ver) => filtrar({ ver })} /></span>
@@ -86,7 +86,7 @@ export function Distribuicao() {
           <div aria-hidden className="sticky top-[var(--faixa,0px)] z-10 hidden grid-cols-[120px_repeat(var(--dias),minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{dias.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
           {vistas.map((l) => { const semDia = l.aulas.filter((a) => !a.aula.dia), ead = semDia.filter((a) => a.disc.modalidade === "EAD"), soltas = semDia.filter((a) => a.disc.modalidade !== "EAD"); return (
             <section key={l.id} id={l.turma ? `turma-${l.id}` : undefined} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[120px_repeat(var(--dias),minmax(0,1fr))]">
-              <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-lg leading-tight font-bold">{l.nome}</h2>{l.sub && <p className="text-suave">{l.sub}</p>}</div>
+              <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-lg leading-tight font-semibold">{l.nome}</h2>{l.sub && <p className="text-suave">{l.sub}</p>}</div>
                 {l.turma && <details className="text-right md:text-left"><summary className="min-h-10 list-none content-center text-suave underline decoration-linha underline-offset-4 hover:decoration-current [&::-webkit-details-marker]:hidden" aria-label={`Opções da turma ${l.nome}`}>Opções</summary><div className="flex gap-3 md:block">{matrizes.length > 1 && <button type="button" className="elo block min-h-10 text-left text-suave" aria-label={`Trocar a matriz da turma ${l.nome}`} onClick={() => setTrocando(l.id)}>Trocar matriz</button>}<button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => setExcluir(l.id)}>Excluir turma</button></div></details>}</div>
               {dias.map((d) => { const aqui = l.aulas.filter((a) => a.aula.dia === d.n); const daLinha = !!arrastando && l.aulas.some((a) => a.aula.id === arrastando); return (
                 <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-24 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden md:flex"}`}>
@@ -95,8 +95,8 @@ export function Distribuicao() {
                 <p className="mb-1.5 text-suave">Sem dia definido</p><div className="grid min-h-12 gap-1.5 md:grid-cols-3 xl:grid-cols-4">{soltas.map(cartao)}</div></Alvo>}
               {ead.length > 0 && <div className="md:col-start-2 md:-col-end-1"><SemDia aulas={ead} texto={(a) => `${a.prof?.nome ?? "Escolher professor"}${a.junto ? `, junto de ${a.junto}` : ""}`} abrir={setAula} /></div>}
             </section>); })}
-        </div> : porSala ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma sala cadastrada</h2><p className="mt-1 max-w-prose text-suave">Cadastre as salas e diga qual é a de cada turma. O sistema mostra onde há espaço e avisa quando duas turmas caem na mesma.</p><button type="button" className="botao botao-forte mt-4" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>
-        : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-bold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
+        </div> : porSala ? <div className="border-t border-linha py-8"><h2 className="text-xl font-semibold">Nenhuma sala cadastrada</h2><p className="mt-1 max-w-prose text-suave">Cadastre as salas e diga qual é a de cada turma. O sistema mostra onde há espaço e avisa quando duas turmas caem na mesma.</p><button type="button" className="botao botao-forte mt-4" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>
+        : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-semibold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
             <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
             {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
           : null}
@@ -132,7 +132,7 @@ function Cartao({ a, rotulo, apagado, abrir, arrastar }: { a: AulaCheia; /** Já
   return (
     <button type="button" data-guia="aula" onClick={abrir} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
-      className={`w-full rounded-lg border px-2.5 py-2 text-left text-[15px] leading-snug hyphens-auto wrap-anywhere hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
+      className={`w-full rounded-lg border px-2.5 py-2 text-left text-base leading-snug hyphens-auto wrap-anywhere hover:border-tinta ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
       <span className="block font-semibold">{a.disc.nome}</span>
       <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "professor" ? a.prof?.nome ?? "Escolher professor" : `${a.codigo}, ${a.prof?.nome ?? "sem professor"}`}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{a.sala && rotulo === "professor" && a.aula.salaId && `, ${nomeSala(a.sala).toLowerCase()}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
     </button>

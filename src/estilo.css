@@ -16,6 +16,16 @@
   --erro: #ff9288; --erro-claro: #43211f; --certo: #6ed3a4; --foco: #93a5ff;
 }
 @theme inline {
+  /* Escala de texto. Pesos: 400 no texto, 500 em botões, abas e item ativo, 600 só em títulos e números. */
+  --text-xs: 0.8125rem; --text-xs--line-height: 1.4;   /* 13: detalhe */
+  --text-sm: 0.875rem; --text-sm--line-height: 1.45;   /* 14: apoio */
+  --text-base: 0.9375rem; --text-base--line-height: 1.5; /* 15: texto */
+  --text-lg: 1rem; --text-lg--line-height: 1.4;        /* 16: título de cartão e etapa */
+  --text-xl: 1.125rem; --text-xl--line-height: 1.35;   /* 18: título de seção */
+  --text-2xl: 1.125rem; --text-2xl--line-height: 1.35;
+  --text-3xl: 1.75rem; --text-3xl--line-height: 1.2;   /* 28: título da página */
+  --text-4xl: 2rem; --text-4xl--line-height: 1.1;      /* 32: número de indicador */
+  --font-weight-bold: 600; --font-weight-extrabold: 600;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --color-pagina: var(--pagina); --color-fundo: var(--fundo); --color-plano: var(--plano); --color-tinta: var(--tinta); --color-suave: var(--suave); --color-linha: var(--linha); --color-cartao: var(--cartao);
   --color-manha: var(--manha); --color-na-manha: var(--na-manha); --color-noite: var(--noite); --color-na-noite: var(--na-noite);
@@ -27,15 +37,16 @@
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
+  b, strong, th { font-weight: 600; }
   dialog { color: inherit; }
 }
 @layer components {
   .pagina { @apply mx-auto w-full max-w-[1420px] px-4 py-5 md:px-6 md:py-6; }
   .folha { @apply rounded-2xl border border-linha bg-fundo p-5 md:p-6; }
-  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-linha bg-cartao px-4 font-semibold whitespace-nowrap hover:border-tinta disabled:opacity-50; }
+  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-linha bg-cartao px-4 font-medium whitespace-nowrap hover:border-tinta disabled:opacity-50; }
   .botao-forte { @apply border-tinta bg-tinta text-fundo hover:opacity-90; }
-  .campo { @apply min-h-11 w-full rounded-lg border border-linha bg-cartao px-3 text-base; }
-  .rotulo { @apply mb-1 block font-semibold; }
+  .campo { @apply min-h-11 w-full rounded-lg border border-linha bg-cartao px-3 text-lg md:text-base; }
+  .rotulo { @apply mb-1 block font-medium; }
   .cor { border-color: oklch(0.8 0.09 var(--tom)); background: oklch(0.93 0.055 var(--tom)); }
   .escuro .cor { border-color: oklch(0.52 0.09 var(--tom)); background: oklch(0.36 0.07 var(--tom)); }
   .elo { @apply underline decoration-linha underline-offset-4 hover:decoration-current; }
