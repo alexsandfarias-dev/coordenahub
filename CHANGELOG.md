@@ -1,5 +1,11 @@
 # Versões
 
+## 0.31.0 (27/12/2026)
+
+- Professores: o botão Todos marca de segunda a sexta, de manhã e à noite, com um toque; se já estiver tudo marcado, vira Limpar. Um atalho preenche de uma vez quem está sem dias, sem mexer em quem já informou.
+- O mesmo atalho na ficha e no formulário que o professor responde pelo celular.
+- Manhã e Noite passaram a ter aparência de botão.
+
 ## 0.30.0 (27/12/2026)
 
 - Simulação: botão Simular, no Painel e em Distribuição. Tudo o que a pessoa muda fica só no navegador dela, e uma faixa amarela indica isso em todas as telas. Ao encerrar, o sistema compara com os dados reais e permite aplicar, guardar em Versões ou descartar.

@@ -46,6 +46,8 @@ export const DIAS = [
 ] as const;
 /** Cada aula ocupa o turno inteiro: três horas. */
 export const TURNOS: { id: Turno; nome: string; horario: string }[] = [{ id: "M", nome: "Manhã", horario: "08:30 às 11:30" }, { id: "N", nome: "Noite", horario: "18:30 às 21:30" }];
+/** De segunda a sexta, de manhã e à noite. Sábado é exceção e se marca à parte. */
+export const SEMANA_TODA = TURNOS.flatMap((t) => [1, 2, 3, 4, 5].map((n) => `${t.id}${n}` as Casa));
 export const horarioDe = (t: Turno) => TURNOS.find((x) => x.id === t)!.horario;
 export const MODALIDADES: Record<Modalidade, string> = { PRE: "Presencial", EAD: "EAD", EXT: "Extensão", EST: "Estágio", TCC: "TCC" };
 /** O que pode somar na carga do professor. EAD nunca soma. */

@@ -55,7 +55,7 @@ function Preencher({ c }: { c: Convite }) {
   };
   if (estado === "pronto") return (
     <Pagina titulo="Resposta enviada" sub={c.nome}><div className="folha"><p className="text-lg">Agradecemos a sua colaboração. A coordenação já pode considerar a sua disponibilidade no planejamento de {c.semestre}.</p>
-      <div className="pointer-events-none mt-5" inert><Horarios valor={r.disponibilidade} mudar={() => {}} /></div>
+      <div className="pointer-events-none mt-5" inert><Horarios fixo valor={r.disponibilidade} mudar={() => {}} /></div>
       <p className="mt-4 text-suave">Você pode corrigir a resposta até {dataCurta(c.prazo)}, por este mesmo link.</p><button type="button" className="botao mt-4" onClick={() => setEstado("")}>Corrigir resposta</button></div></Pagina>
   );
   return (
