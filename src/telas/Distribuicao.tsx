@@ -42,7 +42,7 @@ export function Distribuicao() {
   };
   const cartao = (a: AulaCheia) => <Cartao key={a.aula.id} a={a} rotulo={porTurma ? "professor" : "ambos"} apagado={filtrando && !pede(a)} abrir={() => setAula(a.aula.id)} arrastar={porTurma ? setArrastando : undefined} />;
 
-  if (!curso) return <div className="pagina"><h1 className="text-3xl font-semibold">Cadastre um curso primeiro</h1><p className="mt-2 text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
+  if (!curso) return <div className="pagina"><h1 className="titulo-pagina">Cadastre um curso primeiro</h1><p className="mt-2 text-sm text-suave">As turmas e o quadro nascem das disciplinas do curso.</p><a className="botao botao-forte mt-5" href="#cursos">Cadastrar curso</a></div>;
 
   const turmas = dados.turmas.filter((t) => t.cursoId === curso.id && t.turno === f.turno).sort((a, b) => a.periodo - b.periodo || a.numero - b.numero);
   const linhas: { id: string; nome: string; sub: string; aulas: AulaCheia[]; turma?: Turma }[] = porTurma
@@ -62,7 +62,7 @@ export function Distribuicao() {
     <>
       <div className="pagina">
       <Cabecalho titulo="Distribuição" sub={porSala ? "Veja onde cada sala está ocupada e onde há espaço." : porTurma ? "Clique em uma aula para escolher o professor. No computador, arraste para mudar o dia." : "A semana de cada professor, de manhã e à noite. Clique em uma aula para alterar."}>
-        {porTurma && pendentes > 0 && <button type="button" data-guia="pendentes" aria-pressed={soPendentes} className="botao aria-pressed:border-principal aria-pressed:bg-plano" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="rounded-md bg-aviso px-1.5 text-sm text-na-aviso">{pendentes}</span></>}</button>}
+        {porTurma && pendentes > 0 && <button type="button" data-guia="pendentes" aria-pressed={soPendentes} className="botao aria-pressed:border-principal aria-pressed:bg-plano" onClick={() => setSoPendentes(!soPendentes)}>{soPendentes ? "Mostrar todas as turmas" : <>Só pendentes <span className="selo bg-aviso text-na-aviso">{pendentes}</span></>}</button>}
         <Menu rotulo="Mais opções" guia="mais-opcoes" itens={[
           ...(edita ? [{ nome: "Nova turma", texto: `Em ${curso.nome}.`, ir: () => setNova(true) }] : []),
           ...(edita && !simulacao ? [{ nome: "Simular", texto: "Teste em uma cópia só sua.", ir: simular }] : []),
@@ -73,8 +73,8 @@ export function Distribuicao() {
         ]} />
         {edita && <button type="button" data-guia="gerar" className="botao botao-forte" onClick={() => setCompletando(true)}>Gerar distribuição</button>}</Cabecalho>
       <div className="folha mb-6 flex flex-wrap items-center gap-3">
-        {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="campo w-auto max-w-full min-w-0 text-lg! font-semibold">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
-          : <p className="flex min-h-11 items-center px-2 text-lg font-semibold">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
+        {porTurma ? <select aria-label="Curso" value={curso.id} onChange={(e) => filtrar({ curso: e.target.value })} className="campo w-auto max-w-full min-w-0 text-lg! font-medium">{outros.length ? <><optgroup label="Meus cursos">{meus.cursos.map(opcao)}</optgroup><optgroup label="Outros cursos">{outros.map(opcao)}</optgroup></> : meus.cursos.map(opcao)}</select>
+          : <p className="flex min-h-11 items-center px-2 text-lg font-medium">{porSala ? "Uso das salas" : meus.filtra ? "Professores dos meus cursos" : "Semana dos professores"}</p>}
         <div className="flex flex-wrap gap-3 md:ml-auto">
           {!porProf && <Opcoes<Turno> rotulo="Turno" valor={f.turno} opcoes={TURNOS} mudar={(turno) => filtrar({ turno })} />}
           <span data-guia="ver-por"><Opcoes rotulo="Ver por" valor={f.ver} opcoes={[{ id: "turmas", nome: "Turmas" }, { id: "professores", nome: "Professores" }, { id: "salas", nome: "Salas" }]} mudar={(ver) => filtrar({ ver })} /></span>
@@ -83,21 +83,21 @@ export function Distribuicao() {
       <div className="folha">
         {porSala && dados.salas.length > 0 && <div className="mb-5 flex flex-wrap items-center gap-3"><button type="button" className="botao botao-forte" onClick={() => setSalas("turmas")}>Salas das turmas</button><button type="button" className="botao" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>}
         {porProf ? <SemanaProfessores an={an} serve={meus.tem} filtra={meus.filtra} abrirAula={setAula} abrirProfessor={setProf} /> : linhas.length ? <div className="grid gap-4 md:gap-0" style={{ "--dias": dias.length } as CSSProperties}>
-          <div aria-hidden className="sticky top-[var(--faixa,0px)] z-10 hidden grid-cols-[120px_repeat(var(--dias),minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-semibold text-suave md:grid"><span />{dias.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
+          <div aria-hidden className="sticky top-[var(--faixa,0px)] z-10 hidden grid-cols-[120px_repeat(var(--dias),minmax(0,1fr))] gap-1.5 bg-fundo py-2 font-medium text-sm text-suave md:grid"><span />{dias.map((d) => <span key={d.n} className="px-2">{d.curto}</span>)}</div>
           {vistas.map((l) => { const semDia = l.aulas.filter((a) => !a.aula.dia), ead = semDia.filter((a) => a.disc.modalidade === "EAD"), soltas = semDia.filter((a) => a.disc.modalidade !== "EAD"); return (
             <section key={l.id} id={l.turma ? `turma-${l.id}` : undefined} aria-label={l.nome} className="grid gap-1.5 border-t border-linha pt-3 pb-4 md:grid-cols-[120px_repeat(var(--dias),minmax(0,1fr))]">
-              <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="text-base font-semibold">{l.nome}</h2>{l.sub && <p className="text-xs text-suave">{l.sub}</p>}</div>
-                {l.turma && <details className="text-right md:text-left"><summary className="min-h-10 list-none content-center text-suave underline decoration-linha underline-offset-4 hover:decoration-current [&::-webkit-details-marker]:hidden" aria-label={`Opções da turma ${l.nome}`}>Opções</summary><div className="flex gap-3 md:block">{matrizes.length > 1 && <button type="button" className="elo block min-h-10 text-left text-suave" aria-label={`Trocar a matriz da turma ${l.nome}`} onClick={() => setTrocando(l.id)}>Trocar matriz</button>}<button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => setExcluir(l.id)}>Excluir turma</button></div></details>}</div>
+              <div className="flex items-baseline justify-between gap-3 md:block md:pr-2"><div><h2 className="titulo-cartao">{l.nome}</h2>{l.sub && <p className="text-xs text-suave">{l.sub}</p>}</div>
+                {l.turma && <details className="text-right md:text-left"><summary className="min-h-10 list-none content-center text-sm text-suave underline decoration-linha underline-offset-4 hover:decoration-current [&::-webkit-details-marker]:hidden" aria-label={`Opções da turma ${l.nome}`}>Opções</summary><div className="flex gap-3 md:block">{matrizes.length > 1 && <button type="button" className="elo block min-h-10 text-left text-suave" aria-label={`Trocar a matriz da turma ${l.nome}`} onClick={() => setTrocando(l.id)}>Trocar matriz</button>}<button type="button" className="elo min-h-10 text-suave" aria-label={`Excluir turma ${l.nome}`} onClick={() => setExcluir(l.id)}>Excluir turma</button></div></details>}</div>
               {dias.map((d) => { const aqui = l.aulas.filter((a) => a.aula.dia === d.n); const daLinha = !!arrastando && l.aulas.some((a) => a.aula.id === arrastando); return (
                 <Alvo key={d.n} ativo={porTurma && daLinha} soltar={(id) => mover(id, d.n)} className={`grid grid-cols-[44px_minmax(0,1fr)] items-start gap-1.5 rounded-xl md:flex md:min-h-18 md:flex-col md:bg-plano md:p-1.5 ${aqui.length ? "" : "hidden border-linha md:flex md:border md:border-dashed"}`}>
-                  <span className="pt-2.5 font-semibold text-suave md:hidden">{d.curto}</span><div className="grid w-full grid-cols-1 gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
+                  <span className="pt-2.5 font-medium text-sm text-suave md:hidden">{d.curto}</span><div className="grid w-full grid-cols-1 gap-1.5">{aqui.map(cartao)}</div></Alvo>); })}
               {(soltas.length > 0 || (arrastando && porTurma && l.aulas.some((a) => a.aula.id === arrastando))) && <Alvo ativo={porTurma && !!arrastando && l.aulas.some((a) => a.aula.id === arrastando)} soltar={(id) => mover(id, null)} className="mt-1 rounded-xl md:col-start-2 md:-col-end-1">
                 <SemDia rotulo="Sem dia definido" aulas={soltas} texto={(a) => `${a.prof?.nome ?? "Escolher professor"}${a.disc.modalidade !== "PRE" ? ` (${MODALIDADES[a.disc.modalidade]})` : ""}${a.junto ? `, junto de ${a.junto}` : ""}${a.sala && a.aula.salaId ? `, ${nomeSala(a.sala).toLowerCase()}` : ""}`} abrir={setAula} apagado={(a) => filtrando && !pede(a)} arrastar={porTurma ? setArrastando : undefined} /></Alvo>}
               {ead.length > 0 && <div className="md:col-start-2 md:-col-end-1"><SemDia rotulo="EAD" aulas={ead} apagado={(a) => filtrando && !pede(a)} texto={(a) => `${a.prof?.nome ?? "Escolher professor"}${a.junto ? `, junto de ${a.junto}` : ""}`} abrir={setAula} /></div>}
             </section>); })}
-        </div> : porSala ? <div className="border-t border-linha py-8"><h2 className="text-xl font-semibold">Nenhuma sala cadastrada</h2><p className="mt-1 max-w-prose text-suave">Cadastre as salas e diga qual é a de cada turma. O sistema mostra onde há espaço e avisa quando duas turmas caem na mesma.</p><button type="button" className="botao botao-forte mt-4" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>
-        : porTurma ? <div className="border-t border-linha py-8"><h2 className="text-xl font-semibold">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
-            <p className="mt-1 text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
+        </div> : porSala ? <div className="border-t border-linha py-8"><h2 className="titulo-secao">Nenhuma sala cadastrada</h2><p className="mt-1 max-w-prose text-sm text-suave">Cadastre as salas e diga qual é a de cada turma. O sistema mostra onde há espaço e avisa quando duas turmas caem na mesma.</p><button type="button" className="botao botao-forte mt-4" onClick={() => setSalas("cadastro")}>Cadastrar salas</button></div>
+        : porTurma ? <div className="border-t border-linha py-8"><h2 className="titulo-secao">Nenhuma turma {f.turno === "M" ? "de manhã" : "à noite"} em {curso.nome}</h2>
+            <p className="mt-1 text-sm text-suave">{dados.disciplinas.some((x) => x.cursoId === curso.id) ? "Crie uma turma e as disciplinas do período aparecem aqui." : "O curso ainda não tem disciplinas. Cadastre ou importe a grade antes de criar turmas."}</p>
             {!dados.disciplinas.some((x) => x.cursoId === curso.id) && <a className="botao mt-4" href="#cursos">Cadastrar disciplinas</a>}</div>
           : null}
       </div>{comVersoes && <div className="mt-6"><Versoes edita={edita} /></div>}</div>
@@ -133,8 +133,8 @@ function Cartao({ a, rotulo, apagado, abrir, arrastar }: { a: AulaCheia; /** Já
     <button type="button" data-guia="aula" onClick={abrir} draggable={!!arrastar} style={tom(a.disc.nome)} title={erro ? a.alertas.join(" ") : undefined}
       onDragStart={(e) => { e.dataTransfer.setData("text/plain", a.aula.id); e.dataTransfer.effectAllowed = "move"; setTimeout(() => arrastar?.(a.aula.id)); }} onDragEnd={() => arrastar?.(null)}
       className={`w-full rounded-lg border px-2.5 py-2 text-left text-base leading-snug hyphens-auto wrap-anywhere hover:border-principal ${erro ? "border-erro bg-erro-claro" : a.prof ? "cor" : rotulo !== "professor" ? "border-linha bg-cartao" : "border-dashed border-suave"} ${arrastar ? "md:cursor-grab" : ""} ${apagado ? "opacity-45 hover:opacity-100 focus-visible:opacity-100" : ""}`}>
-      <span className="block font-semibold">{a.disc.nome}</span>
-      <span className={`mt-0.5 block ${erro ? "text-erro" : "text-suave"}`}>{rotulo === "professor" ? a.prof?.nome ?? "Escolher professor" : `${a.codigo}, ${a.prof?.nome ?? "sem professor"}`}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{a.sala && rotulo === "professor" && a.aula.salaId && `, ${nomeSala(a.sala).toLowerCase()}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
+      <span className="block font-medium">{a.disc.nome}</span>
+      <span className={`mt-0.5 block ${erro ? "text-erro" : "text-sm text-suave"}`}>{rotulo === "professor" ? a.prof?.nome ?? "Escolher professor" : `${a.codigo}, ${a.prof?.nome ?? "sem professor"}`}{a.disc.modalidade !== "PRE" && ` (${MODALIDADES[a.disc.modalidade]})`}{a.junto && `, junto de ${a.junto}`}{a.sala && rotulo === "professor" && a.aula.salaId && `, ${nomeSala(a.sala).toLowerCase()}`}{erro && <span className="sr-only">. Conflito: {a.alertas.join(" ")}</span>}</span>
     </button>
   );
 }
@@ -154,7 +154,7 @@ function NovaTurma({ cursoId, turno, fechar }: { cursoId: string; turno: Turno; 
         <select id="nt-p" className="campo mb-5" value={periodo} onChange={(e) => setPeriodo(Number(e.target.value))}>{Array.from({ length: curso.periodos }, (_, i) => <option key={i} value={i + 1}>{i + 1}º período</option>)}</select>
         <p className="rotulo">Turno</p><Opcoes<Turno> rotulo="Turno da turma" valor={t} opcoes={TURNOS} mudar={setT} />
         {matrizes.length > 1 && <><label className="rotulo mt-5" htmlFor="nt-m">Matriz</label><select id="nt-m" className="campo" value={matriz} onChange={(e) => setEscolhida(e.target.value)}>{matrizes.map((m) => <option key={m} value={m}>{nomeMatriz(m)}</option>)}</select></>}
-        <p className="my-5 text-suave">{n ? `A turma recebe as ${n} disciplinas do ${periodo}º período.` : `O ${periodo}º período não tem disciplinas nesta matriz. Cadastre em Cursos.`}</p>
+        <p className="my-5 text-sm text-suave">{n ? `A turma recebe as ${n} disciplinas do ${periodo}º período.` : `O ${periodo}º período não tem disciplinas nesta matriz. Cadastre em Cursos.`}</p>
         <button className="botao botao-forte" disabled={!n}>Criar turma</button>
       </form>
     </Gaveta>

@@ -38,16 +38,16 @@ export function TabelaProfessores({ lista, an, edita, abrir, aoMarcar }: { lista
   const preencherVazios = () => { for (const p of vazios) { agora.current.rascunho = { ...agora.current.rascunho, [p.id]: SEMANA_TODA }; aoMarcar(p.id); } guardar(); };
   return (
     <>
-      {edita && vazios.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-principal-claro px-5 py-4"><p className="mr-auto"><strong className="font-semibold">{vazios.length === 1 ? "1 professor sem dias" : `${vazios.length} professores sem dias`}</strong><span className="block text-suave">Podem em qualquer dia? Preencha todos de uma vez. Quem já informou não muda.</span></p>
+      {edita && vazios.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-principal-claro px-5 py-4"><p className="mr-auto"><strong className="font-medium">{vazios.length === 1 ? "1 professor sem dias" : `${vazios.length} professores sem dias`}</strong><span className="block text-sm text-suave">Podem em qualquer dia? Preencha todos de uma vez. Quem já informou não muda.</span></p>
         <button type="button" className="botao" onClick={preencherVazios}>Marcar todos os dias para {vazios.length === 1 ? "ele" : `os ${vazios.length}`}</button></div>}
-      <p className="mb-3 text-suave">{edita ? "Toque em um dia para marcar ou desmarcar. Todos, Manhã e Noite marcam de segunda a sexta. " : ""}<span className="whitespace-nowrap">O ponto <span aria-hidden className="mx-0.5 inline-block size-1.5 rounded-full bg-tinta align-middle" /> indica dia em que já há aula.</span></p>
+      <p className="mb-3 text-sm text-suave">{edita ? "Toque em um dia para marcar ou desmarcar. Todos, Manhã e Noite marcam de segunda a sexta. " : ""}<span className="whitespace-nowrap">O ponto <span aria-hidden className="mx-0.5 inline-block size-1.5 rounded-full bg-tinta align-middle" /> indica dia em que já há aula.</span></p>
       <ul className="divide-y divide-linha border-y border-linha">{lista.map((p) => {
         const c = an.cargas.get(p.id)!, tem = rascunho[p.id] ?? p.disponibilidade, comAula = new Set(c.aulas.filter((a) => a.aula.dia).map((a) => `${a.turma.turno}${a.aula.dia}` as Casa));
         const fora = tem.length ? c.aulas.filter((a) => a.aula.dia && !tem.includes(`${a.turma.turno}${a.aula.dia}` as Casa)).length : 0;
         const regras = [p.maxDias !== null && `até ${p.maxDias === 1 ? "1 dia" : `${p.maxDias} dias`}`, p.umTurno && "um turno por dia"].filter(Boolean).join(", ");
         return (
           <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-2 py-2.5 lg:grid-cols-[minmax(0,1fr)_auto_100px] lg:px-2">
-            <div className="min-w-0"><button type="button" className="min-h-7 max-w-full text-left font-semibold hover:underline" onClick={() => abrir(p.id)}>{p.nome}</button>
+            <div className="min-w-0"><button type="button" className="min-h-7 max-w-full text-left font-medium hover:underline" onClick={() => abrir(p.id)}>{p.nome}</button>
               <p className="truncate text-xs text-suave" title={p.disciplinas.join(", ")}>{p.disciplinas.length ? `${p.disciplinas.slice(0, 2).join(", ")}${p.disciplinas.length > 2 ? ` e mais ${p.disciplinas.length - 2}` : ""}` : "Nenhuma disciplina informada"}</p>
               {regras && <p className="text-xs text-suave">Pode {regras}</p>}
               {fora > 0 ? <button type="button" className="min-h-7 text-left text-xs font-medium text-erro underline underline-offset-4" onClick={() => abrirRelatorio("professor", { professor: p.id })}>{fora === 1 ? "1 aula fora destes dias" : `${fora} aulas fora destes dias`}</button>

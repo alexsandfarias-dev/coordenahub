@@ -35,10 +35,10 @@ export function EscolherRelatorio() {
   ];
   return (
     <div className="pagina"><Cabecalho titulo="Relatórios" sub="O que você quer ver ou imprimir? Todos saem em papel, PDF e planilha." />
-      <div className="grid gap-6">{grupos.map((g) => <section key={g.nome}><h2 className="mb-3 text-xl font-semibold">{g.nome}</h2>
+      <div className="grid gap-6">{grupos.map((g) => <section key={g.nome}><h2 className="titulo-secao mb-3">{g.nome}</h2>
         <ul className={`grid grid-cols-1 gap-3 ${grade(g.opcoes.length)}`}>{g.opcoes.map((o) => <li key={o.nome}><button type="button" data-guia={o.visao === "horarios" ? "horarios-professores" : o.visao} onClick={() => abrirRelatorio(o.visao, { ...SEM_FILTRO, ...o.f })} className="folha flex h-full min-h-22 w-full items-start gap-3 text-left hover:border-principal">
           <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-principal-claro text-link"><svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={o.icone} /></svg></span>
-          <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2"><strong className="text-lg">{o.nome}</strong>{o.n ? <span className="rounded-md bg-aviso px-2 text-sm font-medium text-na-aviso">{o.n}</span> : null}</span><span className="mt-0.5 line-clamp-2 text-sm text-suave">{o.texto}</span></span>
+          <span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-x-2"><strong className="text-lg">{o.nome}</strong>{o.n ? <span className="selo bg-aviso text-na-aviso">{o.n}</span> : null}</span><span className="mt-0.5 line-clamp-2 text-sm text-suave">{o.texto}</span></span>
           <svg viewBox="0 0 24 24" className="size-5 shrink-0 self-center text-icone" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m9 6 6 6-6 6" /></svg></button></li>)}</ul></section>)}</div></div>
   );
 }

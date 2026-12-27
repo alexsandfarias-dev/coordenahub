@@ -21,16 +21,18 @@
   --certo-claro: #1c3229; --certo: #4cc38a; --atencao: #f0c46b; --erro: #f08a80; --erro-claro: #3a2224; --foco: #a9b7f5;
 }
 @theme inline {
-  /* Escala de texto. Pesos: 400 no texto, 500 em botões, abas e item ativo, 600 só em títulos e números. */
-  --text-xs: 0.8125rem; --text-xs--line-height: 1.4;   /* 13: detalhe */
-  --text-sm: 0.875rem; --text-sm--line-height: 1.45;   /* 14: apoio */
+  /* Escala de texto. Pesos: 400 no texto e no apoio, 500 em títulos, botões, abas e números, 600 só no título da página. */
+  --text-selo: 0.75rem; --text-selo--line-height: 1.5;  /* 12: selo */
+  --text-xs: 0.8125rem; --text-xs--line-height: 1.4;    /* 13: rótulo e detalhe */
+  --text-sm: 0.875rem; --text-sm--line-height: 1.45;    /* 14: apoio, botão, lista */
   --text-base: 0.9375rem; --text-base--line-height: 1.5; /* 15: texto */
-  --text-lg: 1rem; --text-lg--line-height: 1.4;        /* 16: título de cartão e etapa */
-  --text-xl: 1.125rem; --text-xl--line-height: 1.35;   /* 18: título de seção */
-  --text-2xl: 1.125rem; --text-2xl--line-height: 1.35;
-  --text-3xl: 1.75rem; --text-3xl--line-height: 1.2;   /* 28: título da página */
-  --text-4xl: 2rem; --text-4xl--line-height: 1.1;      /* 32: número de indicador */
-  --font-weight-bold: 600; --font-weight-extrabold: 600;
+  --text-lg: 0.9375rem; --text-lg--line-height: 1.4;    /* 15: título de cartão, etapa e linha */
+  --text-xl: 1.0625rem; --text-xl--line-height: 1.35;   /* 17: título de seção */
+  --text-2xl: 1.0625rem; --text-2xl--line-height: 1.35;
+  --text-3xl: 1.625rem; --text-3xl--line-height: 1.2;   /* 26: título da página */
+  --text-4xl: 2rem; --text-4xl--line-height: 1.1;       /* 32: número de indicador */
+  --text-papel: 0.6875rem; --text-papel--line-height: 1.3; /* 11: só na impressão */
+  --font-weight-bold: 500; --font-weight-extrabold: 500;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --color-pagina: var(--pagina);
   --color-fundo: var(--fundo);
@@ -69,16 +71,21 @@
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
-  b, strong, th { font-weight: 600; }
+  b, strong, th { font-weight: 500; }
   dialog { color: inherit; }
 }
 @layer components {
   .pagina { @apply mx-auto w-full max-w-[1420px] px-4 py-5 md:px-6 md:py-6; }
   .folha { @apply rounded-xl border border-linha bg-fundo p-5 shadow-cartao md:p-6; }
-  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borda-botao bg-cartao px-4 font-medium whitespace-nowrap hover:bg-plano disabled:border-linha disabled:bg-plano disabled:text-desativado md:min-h-10; }
+  .titulo-pagina { @apply text-3xl font-semibold; }
+  .titulo-secao { @apply text-xl font-medium; }
+  .titulo-cartao { @apply text-lg font-medium; }
+  .numero { @apply text-4xl font-medium tabular-nums; }
+  .selo { @apply inline-block rounded-full px-2 text-selo font-medium; }
+  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borda-botao bg-cartao px-4 text-sm font-medium whitespace-nowrap hover:bg-plano disabled:border-linha disabled:bg-plano disabled:text-desativado md:min-h-10; }
   .botao-forte { @apply border-principal bg-principal text-na-principal hover:border-principal-hover hover:bg-principal-hover; }
   .campo { @apply min-h-11 w-full rounded-lg border border-borda-botao bg-cartao px-3 text-lg md:text-base; }
-  .rotulo { @apply mb-1 block font-medium; }
+  .rotulo { @apply mb-1 block text-xs; }
   .cor { border-color: oklch(0.8 0.09 var(--tom)); background: oklch(0.93 0.055 var(--tom)); }
   .escuro .cor { border-color: oklch(0.45 0.055 var(--tom)); background: oklch(0.32 0.04 var(--tom)); }
   .elo { @apply font-medium text-link underline-offset-4 hover:underline focus-visible:underline; }

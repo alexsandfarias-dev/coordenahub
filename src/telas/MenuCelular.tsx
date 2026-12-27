@@ -6,6 +6,6 @@ export interface ItemMenu { nome: string; sub: string; icone: ReactNode; ir: () 
 export function MenuCelular({ itens, fechar }: { itens: ItemMenu[]; fechar: () => void }) {
   return (
     <Gaveta titulo="Menu" fechar={fechar}><ul className="divide-y divide-linha border-y border-linha">{itens.map((i) => (
-      <li key={i.nome}><button type="button" onClick={() => { fechar(); i.ir(); }} className="flex min-h-16 w-full items-center gap-4 py-2.5 text-left hover:bg-plano"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-plano">{i.icone}</span><span className="min-w-0"><strong className="block font-semibold">{i.nome}</strong><span className="block text-suave">{i.sub}</span></span></button></li>))}</ul></Gaveta>
+      <li key={i.nome}><button type="button" onClick={() => { fechar(); i.ir(); }} className="flex min-h-16 w-full items-center gap-4 py-2.5 text-left hover:bg-plano"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-plano">{i.icone}</span><span className="min-w-0"><strong className="block font-medium">{i.nome}</strong><span className="block text-sm text-suave">{i.sub}</span></span></button></li>))}</ul></Gaveta>
   );
 }

@@ -28,7 +28,7 @@ export function Envios({ abrirProfessor, fechar }: { abrirProfessor: (id: string
   const vistos = l.filter((x) => (!aba || x.situacao === aba) && semAcento(x.prof.nome).includes(semAcento(busca))).sort((a, b) => a.prof.nome.localeCompare(b.prof.nome));
   return (
     <Gaveta titulo="Formulário de disponibilidade" sub="Cada professor recebe um link só dele, responde pelo celular e a resposta entra no cadastro." fechar={fechar}>
-      {negado ? <p role="alert" className="rounded-lg bg-erro-claro px-4 py-3 text-erro">Os formulários ainda não foram liberados no Firebase. Publique as regras de segurança desta versão e abra o sistema de novo.</p> : !pronto ? <p role="status" className="text-suave">Lendo…</p> : <>
+      {negado ? <p role="alert" className="rounded-lg bg-erro-claro px-4 py-3 text-erro">Os formulários ainda não foram liberados no Firebase. Publique as regras de segurança desta versão e abra o sistema de novo.</p> : !pronto ? <p role="status" className="text-sm text-suave">Lendo…</p> : <>
         <form className="rounded-xl bg-plano p-4" onSubmit={(e) => { e.preventDefault(); if (vale) void criar(l); }}>
           {ativos.length > 0 && <p className="mb-3 text-lg"><strong className="text-2xl">{n("respondeu")}</strong> de {l.length} responderam</p>}
           <label className="rotulo" htmlFor="en-p">Responder até</label><div className="flex flex-wrap gap-3"><input id="en-p" type="date" required className="campo w-auto" min={comoData(Date.now())} value={escolhida} onChange={(e) => setData(e.target.value)} />
@@ -41,7 +41,7 @@ export function Envios({ abrirProfessor, fechar }: { abrirProfessor: (id: string
                 {c && <button type="button" className="elo min-h-10 shrink-0 text-suave" aria-label={`Cancelar o link de ${x.prof.nome}`} onClick={() => setCancelar(x)}>Cancelar</button>}</div>
               {c && (s === "enviar" || s === "aguarda") ? <div className="mt-2 flex flex-wrap gap-2"><a className={`botao ${s === "enviar" ? "botao-forte" : ""}`} href={`https://wa.me/?text=${encodeURIComponent(mensagem(c))}`} target="_blank" rel="noopener noreferrer" onClick={() => enviado(c)}>{s === "enviar" ? "Abrir no WhatsApp" : "Reenviar no WhatsApp"}</a><button type="button" className="botao" onClick={() => void copiar(c)}>Copiar mensagem</button></div>
                 : (s === "sem" || s === "vencido") && <button type="button" className="botao mt-2" disabled={ocupado || !vale} onClick={() => void criar([x])}>{c ? `Reabrir até ${dataCurta(prazo)}` : "Criar link"}</button>}</li>); })}</ul>
-          {!vistos.length && <p className="py-4 text-suave">Nenhum professor encontrado.</p>}</>}
+          {!vistos.length && <p className="py-4 text-sm text-suave">Nenhum professor encontrado.</p>}</>}
       </>}
       {cancelar && <Pergunta titulo={`Cancelar o link de ${cancelar.prof.nome}?`} texto={cancelar.resposta ? "O link deixa de funcionar e a observação enviada é apagada. Os dias e as disciplinas continuam no cadastro." : "O link deixa de funcionar. Você pode criar outro quando quiser."} acao="Cancelar link" fechar={() => setCancelar(null)} confirmar={() => { const ids = convites.filter((c) => c.professorId === cancelar.prof.id).map((c) => c.id); void fazer(async () => (await nuvem()).excluirConvites(ids), "Link cancelado."); }} />}
     </Gaveta>

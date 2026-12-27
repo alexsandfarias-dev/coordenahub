@@ -9,7 +9,7 @@ export function Gaveta({ titulo, sub, fechar: sair, mudou = false, larga = false
     <dialog ref={ref} className={`gaveta ${larga ? "gaveta-larga" : ""}`} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); fechar(); }} onMouseDown={(e) => { if (e.target === ref.current) fechar(); }}>
       <div className="flex max-h-[inherit] min-h-full flex-col overflow-y-auto sm:h-full" >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 bg-fundo px-5 pt-5 pb-3">
-          <div className="min-w-0"><h2 id={id} className="text-xl leading-tight font-semibold">{titulo}</h2>{sub && <p className="mt-1 text-suave">{sub}</p>}</div>
+          <div className="min-w-0"><h2 id={id} className="titulo-secao">{titulo}</h2>{sub && <p className="mt-1 text-sm text-suave">{sub}</p>}</div>
           <button type="button" className="botao -mt-1 shrink-0" onClick={fechar}>Fechar</button>
         </header>
         <div className="px-5 pb-8">{children}</div>
@@ -41,7 +41,7 @@ export function Pergunta({ titulo, texto, acao, cancelar = "Cancelar", confirmar
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); fechar(); }} className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl bg-fundo p-6 backdrop:bg-black/50">
-      <h2 id={id} className="text-xl font-semibold">{titulo}</h2><p className="mt-2 mb-6">{texto}</p>
+      <h2 id={id} className="titulo-secao">{titulo}</h2><p className="mt-2 mb-6">{texto}</p>
       <div className="flex flex-wrap justify-end gap-3"><button type="button" autoFocus className="botao" onClick={fechar}>{cancelar}</button><button type="button" className="botao border-erro text-erro" onClick={() => { fechar(); confirmar(); }}>{acao}</button></div>
     </dialog>
   );
@@ -49,7 +49,7 @@ export function Pergunta({ titulo, texto, acao, cancelar = "Cancelar", confirmar
 
 /** Título da tela, o que se faz nela e as ações principais. */
 export function Cabecalho({ titulo, sub, children }: { titulo: ReactNode; sub?: ReactNode; children?: ReactNode }) {
-  return <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4"><div className="mr-auto min-w-0"><h1 className="text-3xl leading-tight font-semibold">{titulo}</h1>{sub && <p className="mt-1 max-w-[70ch] text-suave print:hidden">{sub}</p>}</div>{children && <div className="flex flex-wrap items-center gap-3 print:hidden">{children}</div>}</div>;
+  return <div className="mb-6 flex flex-wrap items-end gap-x-6 gap-y-4"><div className="mr-auto min-w-0"><h1 className="titulo-pagina">{titulo}</h1>{sub && <p className="mt-1 max-w-[70ch] text-sm text-suave print:hidden">{sub}</p>}</div>{children && <div className="flex flex-wrap items-center gap-3 print:hidden">{children}</div>}</div>;
 }
 
 /** O mesmo desenho do ícone da aba. */

@@ -10,8 +10,8 @@ export function Novidades({ fechar }: { fechar: () => void }) {
   return (
     <Gaveta titulo="Novidades" sub={`Você está usando a versão ${__VERSAO__}.`} fechar={fechar}>
       <ul className="divide-y divide-linha">{versoes.flatMap((v) => v.itens.map((i) => (
-        <li key={i.titulo} className="py-4 first:pt-1"><div className="flex items-baseline justify-between gap-4"><h3 className="text-lg leading-snug font-semibold">{i.titulo}</h3><span className="shrink-0 text-base text-suave"><span className="sr-only">Versão </span>{v.versao}</span></div>
-          <p className="mt-1 text-suave">{i.texto}</p>
+        <li key={i.titulo} className="py-4 first:pt-1"><div className="flex items-baseline justify-between gap-4"><h3 className="titulo-cartao">{i.titulo}</h3><span className="shrink-0 text-sm text-suave"><span className="sr-only">Versão </span>{v.versao}</span></div>
+          <p className="mt-1 text-sm text-suave">{i.texto}</p>
           {i.tela && <a className="elo mt-1 inline-flex min-h-11 items-center font-medium" href={`#${i.tela}`} onClick={fechar} aria-label={`Abrir a tela: ${i.titulo}`}>Abrir a tela</a>}</li>)))}</ul>
     </Gaveta>
   );

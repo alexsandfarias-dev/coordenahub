@@ -47,9 +47,9 @@ export function Quadros({ id, fechar }: { id: string; fechar: () => void }) {
         <button type="button" className="botao mt-3 w-full" onClick={() => imprimir()}>Imprimir todos os horários</button>
         <input type="search" className="campo mt-3" placeholder="Buscar professor" aria-label="Buscar professor" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <ul className="mt-3 divide-y divide-linha border-y border-linha">{vistos.map((q) => { const s = situacao(q), e = envios[q.id]; return (
-          <li key={q.id}><button type="button" onClick={() => verQuadros(q.id)} className="-mx-2 flex min-h-14 w-[calc(100%+16px)] items-center justify-between gap-4 rounded-lg px-2 py-2 text-left hover:bg-plano"><span className="min-w-0"><strong className="block truncate font-semibold">{q.nome}</strong><span className={s === "mudou" ? "text-erro" : s === "enviado" ? "text-certo" : "text-suave"}>{s === "enviar" ? "Ainda não enviado" : s === "mudou" ? `Mudou depois do envio de ${dataCurta(e.quando)}` : `Enviado em ${dataCurta(e.quando)}`}</span></span><span className="shrink-0 text-suave">{horas(q.horas)}</span></button></li>); })}</ul>
-        {!vistos.length && <p className="py-4 text-suave">Nenhum professor encontrado.</p>}
-        <p className="mt-4 text-suave">A marca de enviado fica só neste navegador.</p></>}
+          <li key={q.id}><button type="button" onClick={() => verQuadros(q.id)} className="-mx-2 flex min-h-14 w-[calc(100%+16px)] items-center justify-between gap-4 rounded-lg px-2 py-2 text-left hover:bg-plano"><span className="min-w-0"><strong className="block truncate font-medium">{q.nome}</strong><span className={s === "mudou" ? "text-erro" : s === "enviado" ? "text-certo" : "text-suave"}>{s === "enviar" ? "Ainda não enviado" : s === "mudou" ? `Mudou depois do envio de ${dataCurta(e.quando)}` : `Enviado em ${dataCurta(e.quando)}`}</span></span><span className="shrink-0 text-sm text-suave">{horas(q.horas)}</span></button></li>); })}</ul>
+        {!vistos.length && <p className="py-4 text-sm text-suave">Nenhum professor encontrado.</p>}
+        <p className="mt-4 text-sm text-suave">A marca de enviado fica só neste navegador.</p></>}
     </Gaveta>
   );
 }
@@ -78,7 +78,7 @@ function Enviar({ q, enviado, marcar }: { q: Quadro; enviado: boolean; marcar: (
         <button type="button" className="elo min-h-11 text-left" disabled={!img} onClick={() => void entregar(nome, img!.blob, "image/png")}>Baixar imagem</button>
         <button type="button" className="elo min-h-11 text-left" onClick={() => imprimir(q.id)}>Imprimir ou salvar em PDF</button></div>
       {enviado && <p className="mt-2 text-certo">Marcado como enviado.</p>}
-      {falhou ? <p className="mt-4 text-suave">Não foi possível montar a imagem. A mensagem funciona normalmente.</p> : img ? <img src={img.url} alt={`Quadro de horários de ${q.nome}`} className="mt-4 w-full rounded-xl border border-linha" /> : <p role="status" className="mt-4 text-suave">Montando a imagem…</p>}
+      {falhou ? <p className="mt-4 text-sm text-suave">Não foi possível montar a imagem. A mensagem funciona normalmente.</p> : img ? <img src={img.url} alt={`Quadro de horários de ${q.nome}`} className="mt-4 w-full rounded-xl border border-linha" /> : <p role="status" className="mt-4 text-sm text-suave">Montando a imagem…</p>}
       <details className="mt-4"><summary className="min-h-11 content-center font-medium">Ver a mensagem</summary><p className="rounded-lg bg-plano p-4 whitespace-pre-line">{texto.replace(/\*/g, "")}</p></details>
     </>
   );

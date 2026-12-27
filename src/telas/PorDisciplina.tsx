@@ -28,7 +28,7 @@ export function PorDisciplina({ serve, fechar }: { serve: (a: AulaCheia) => bool
         const cursos = [...new Set(g.aulas.map((a) => dados.cursos.find((c) => c.id === a.turma.cursoId)!.sigla))].join(", ");
         return (
           <li key={g.chave} className="py-3"><label htmlFor={`pd-${g.chave}`} className="block leading-snug font-medium">{g.nome}</label>
-            <p className="mb-2 text-suave">{aulas(g.aulas.length)}, {cursos}</p>
+            <p className="mb-2 text-sm text-suave">{aulas(g.aulas.length)}, {cursos}</p>
             <select id={`pd-${g.chave}`} className="campo" value={dono} onChange={(e) => escolherDono(g.chave, e.target.value)}>
               <option value="">Escolher professor</option>
               {parecidos.length > 0 && <optgroup label="Lecionam algo parecido">{parecidos.map(opcao)}</optgroup>}

@@ -61,8 +61,8 @@ export function Cenarios({ lugares, fechar }: { lugares: Lugar[]; fechar: () => 
         : <fieldset className="grid gap-3 lg:grid-cols-3"><legend className="sr-only">Cenário</legend>{MODOS.map((c) => { const x = resumo[c.id], sim = c.id === modo; return (
           <label key={c.id} data-cenario={c.id} className={`flex cursor-pointer flex-col rounded-2xl border-2 p-4 has-focus-visible:outline-3 has-focus-visible:outline-foco ${sim ? "border-principal bg-plano dark:border-principal" : "border-linha hover:border-suave"}`}>
             <span className="flex items-center gap-3"><input type="radio" name="cenario" className="size-5 shrink-0 accent-principal outline-none dark:accent-manha" checked={sim} onChange={() => setModo(c.id)} /><strong className="text-lg leading-tight">{c.nome}</strong></span>
-            <span className="mt-1.5 text-suave lg:min-h-18">{c.texto}</span>
-            {x ? <><span className="mt-3 flex items-baseline gap-2"><strong className="text-3xl leading-none">{x.m.com}</strong><span>de {x.m.total} aulas com professor</span></span>
+            <span className="mt-1.5 text-sm text-suave lg:min-h-18">{c.texto}</span>
+            {x ? <><span className="mt-3 flex items-baseline gap-2"><strong className="numero">{x.m.com}</strong><span>de {x.m.total} aulas com professor</span></span>
               <Cargas valores={x.cargas} />
               <span className="mt-3 grid divide-y divide-linha border-t border-linha">
                 <Linha nome="Horas por professor" valor={x.m.menor === x.m.maior ? horas(x.m.maior) : `${horas(x.m.menor)} a ${horas(x.m.maior)}`} />
@@ -71,23 +71,23 @@ export function Cenarios({ lugares, fechar }: { lugares: Lugar[]; fechar: () => 
                 <Linha nome="Conflitos" valor={x.m.conflitos ? String(x.m.conflitos) : "Nenhum"} ruim={x.m.conflitos > 0} />
                 {x.m.semDia > 0 && <Linha nome="Sem dia livre na semana" valor={aulas(x.m.semDia)} />}
                 {definidas > 0 && <Linha nome="Mudam em relação a hoje" valor={x.mudam ? aulas(x.mudam) : "Nenhuma"} />}</span></>
-              : <span role="status" className="mt-3 grid min-h-60 place-items-center rounded-xl bg-plano text-suave motion-safe:animate-pulse">Montando</span>}
+              : <span role="status" className="mt-3 grid min-h-60 place-items-center rounded-xl bg-plano text-sm text-suave motion-safe:animate-pulse">Montando</span>}
           </label>); })}</fieldset>}
-      <p className="mt-3 text-base text-suave">{cap.texto} {cap.demanda < cap.oferta ? `Por isso, no máximo ${profs(cheios)} podem chegar a ${horas(LIMITE)}.` : "A demanda passa do limite: faltam professores."} Aula EAD não ocupa dia nem soma horas.</p>
+      <p className="mt-3 text-sm text-suave">{cap.texto} {cap.demanda < cap.oferta ? `Por isso, no máximo ${profs(cheios)} podem chegar a ${horas(LIMITE)}.` : "A demanda passa do limite: faltam professores."} Aula EAD não ocupa dia nem soma horas.</p>
       {r && <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {r.confirmar.length > 0 && <section><h3 className="text-lg font-semibold">{aulas(r.m.novas)} para confirmar depois</h3><p className="mt-1 max-w-[62ch] text-suave">Ninguém tem estas disciplinas no cadastro ou não havia horário com quem tem. O sistema indicou alguém da mesma área. Depois de usar o cenário, o Painel mostra a lista para você confirmar ou trocar.</p>
-          <details className="mt-2"><summary className="min-h-11 content-center font-medium">Ver indicações</summary><ul className="divide-y divide-linha border-y border-linha">{r.confirmar.map((x) => <li key={x.id} className="py-2"><strong className="font-semibold">{x.nome}</strong><span className="block text-suave">{x.professor.nome}, {aulas(x.aulas.length)}</span></li>)}</ul></details></section>}
-        {r.sem.length > 0 && <section><h3 className="text-lg font-semibold text-erro">{r.sem.length === 1 ? "1 aula fica" : `${r.sem.length} aulas ficam`} sem professor</h3><p className="mt-1 text-suave">Não há professor com dia e horas livres. Marque mais dias em Professores e gere de novo.</p><ul className="mt-2 divide-y divide-linha border-y border-linha">{r.sem.slice(0, 12).map((a) => <li key={a.aula.id} className="py-2">{a.disc.nome} <span className="text-suave">{a.codigo}</span></li>)}</ul>{r.sem.length > 12 && <p className="mt-2 text-suave">E mais {r.sem.length - 12}.</p>}</section>}
+        {r.confirmar.length > 0 && <section><h3 className="titulo-cartao">{aulas(r.m.novas)} para confirmar depois</h3><p className="mt-1 max-w-[62ch] text-sm text-suave">Ninguém tem estas disciplinas no cadastro ou não havia horário com quem tem. O sistema indicou alguém da mesma área. Depois de usar o cenário, o Painel mostra a lista para você confirmar ou trocar.</p>
+          <details className="mt-2"><summary className="min-h-11 content-center font-medium">Ver indicações</summary><ul className="divide-y divide-linha border-y border-linha">{r.confirmar.map((x) => <li key={x.id} className="py-2"><strong className="font-medium">{x.nome}</strong><span className="block text-sm text-suave">{x.professor.nome}, {aulas(x.aulas.length)}</span></li>)}</ul></details></section>}
+        {r.sem.length > 0 && <section><h3 className="titulo-cartao text-erro">{r.sem.length === 1 ? "1 aula fica" : `${r.sem.length} aulas ficam`} sem professor</h3><p className="mt-1 text-sm text-suave">Não há professor com dia e horas livres. Marque mais dias em Professores e gere de novo.</p><ul className="mt-2 divide-y divide-linha border-y border-linha">{r.sem.slice(0, 12).map((a) => <li key={a.aula.id} className="py-2">{a.disc.nome} <span className="text-sm text-suave">{a.codigo}</span></li>)}</ul>{r.sem.length > 12 && <p className="mt-2 text-sm text-suave">E mais {r.sem.length - 12}.</p>}</section>}
       </div>}
       <div className="sticky bottom-0 -mx-5 mt-6 flex flex-wrap items-center gap-3 border-t border-linha bg-fundo px-5 py-4">
         <button type="button" className="botao botao-forte grow sm:grow-0" disabled={!r || igual} onClick={usar}>{igual ? "Igual à distribuição atual" : `Usar ${escolhido.nome.toLowerCase()}`}</button>
         {!simulacao && <button type="button" className="botao grow sm:grow-0" disabled={!r || igual} onClick={() => { simular(); usar(); }}>Testar em simulação</button>}
-        <p className="hidden text-base text-suave sm:block">{simulacao ? "Fica só na sua simulação." : `Usar vale ${SERVIDOR ? "para todos os coordenadores" : "na hora"}. Dá para desfazer.`}</p></div>
+        <p className="hidden text-sm text-suave sm:block">{simulacao ? "Fica só na sua simulação." : `Usar vale ${SERVIDOR ? "para todos os coordenadores" : "na hora"}. Dá para desfazer.`}</p></div>
     </Gaveta>
   );
 }
 interface Resumo { m: ReturnType<typeof medirCenario>; cargas: number[]; mudam: number; sem: AulaCheia[]; confirmar: ReturnType<typeof aConfirmar> }
-const Linha = ({ nome, valor, ruim = false }: { nome: string; valor: string; ruim?: boolean }) => <span className="flex justify-between gap-4 py-2"><span className="text-suave">{nome}</span><strong className={`text-right font-semibold ${ruim ? "text-erro" : ""}`}>{valor}</strong></span>;
+const Linha = ({ nome, valor, ruim = false }: { nome: string; valor: string; ruim?: boolean }) => <span className="flex justify-between gap-4 py-2"><span className="text-sm text-suave">{nome}</span><strong className={`text-right font-medium ${ruim ? "text-erro" : ""}`}>{valor}</strong></span>;
 /** Uma barra por professor, da maior carga para a menor. A linha marca o limite de 30 h. */
 function Cargas({ valores }: { valores: number[] }) {
   const com = valores.filter((h) => h > 0), media = com.reduce((a, b) => a + b, 0) / (com.length || 1);

@@ -34,8 +34,8 @@ export function Busca({ abrirProfessor, fechar }: { abrirProfessor: (id: string)
         <input type="search" autoFocus className="campo min-h-12 text-lg" placeholder="Professor, turma ou disciplina" aria-label="Buscar professor, turma ou disciplina" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} />
         <button type="button" className="botao min-h-12" onClick={fechar}>Fechar</button></form>
       {palavras.length > 0 && <div aria-live="polite" className="max-h-[65dvh] overflow-y-auto px-3 pb-3">{grupos.length ? grupos.map((g) => (
-        <section key={g.nome}><h2 className="px-3 pt-3 pb-1 text-suave">{g.nome}</h2><ul>{g.itens.map((i) => <li key={i.id}><button type="button" onClick={() => ir(i)} className="min-h-11 w-full rounded-lg px-3 py-2 text-left hover:bg-plano focus:bg-plano"><span className="font-semibold">{i.nome}</span>{i.sub && <span className="ml-2 text-suave">{i.sub}</span>}</button></li>)}</ul></section>))
-        : <p className="px-3 py-4 text-suave">Nada encontrado com “{texto.trim()}”.</p>}</div>}
+        <section key={g.nome}><h2 className="px-3 pt-3 pb-1 text-sm text-suave">{g.nome}</h2><ul>{g.itens.map((i) => <li key={i.id}><button type="button" onClick={() => ir(i)} className="min-h-11 w-full rounded-lg px-3 py-2 text-left hover:bg-plano focus:bg-plano"><span className="font-medium">{i.nome}</span>{i.sub && <span className="ml-2 text-sm text-suave">{i.sub}</span>}</button></li>)}</ul></section>))
+        : <p className="px-3 py-4 text-sm text-suave">Nada encontrado com “{texto.trim()}”.</p>}</div>}
     </dialog>
   );
 }
