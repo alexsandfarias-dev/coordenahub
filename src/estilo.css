@@ -76,10 +76,6 @@
   .escuro .cor { border-color: oklch(0.45 0.055 var(--tom)); background: oklch(0.32 0.04 var(--tom)); }
   .elo { @apply font-medium text-principal underline-offset-4 hover:underline focus-visible:underline; }
 }
-/* Quanto falta para o destaque passar à próxima etapa. */
-.anel circle { stroke: var(--foco); stroke-dasharray: 1; stroke-dashoffset: 1; animation: anel linear forwards; }
-@keyframes anel { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .anel { display: none; } }
 .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(460px, 100vw); max-width: none; border: 0; padding: 0; background: var(--fundo); }
 @media (min-width: 640px) { .gaveta-larga { width: min(1120px, 100vw); } }
 .gaveta::backdrop { background: rgb(10 12 25 / 0.45); }
