@@ -5,7 +5,7 @@ import { DIAS, SEMANA_TODA, TURNOS, nomeDia, type Casa, type Professor, type Tur
 import { Barra } from "../ui/pecas";
 import { abrirRelatorio } from "./filtro";
 
-const ESPERA = 1100, LINK = "min-h-6 rounded text-xs font-medium text-principal underline-offset-4 hover:underline";
+const ESPERA = 1100, LINK = "min-h-6 rounded text-xs font-medium text-link underline-offset-4 hover:underline";
 
 /** Os dias de cada professor, marcados na própria lista. Salva sozinho quando a pessoa para de tocar. */
 export function TabelaProfessores({ lista, an, edita, abrir, aoMarcar }: { lista: Professor[]; an: Analise; edita: boolean; abrir: (id: string) => void; /** Avisa quem foi mexido, para não sumir da lista no meio do preenchimento. */ aoMarcar: (id: string) => void }) {

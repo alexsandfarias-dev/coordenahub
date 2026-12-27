@@ -3,21 +3,22 @@
 /* Menu lateral recolhido: só os ícones, e só no computador. */
 @custom-variant curto { @media (width >= 64rem) { &:where([data-menu="curto"] *) { @slot; } } }
 
+/* Os dois temas seguem as mesmas camadas: página, menu lateral, cartão e elevado (--plano: hover, etapa atual). */
 :root {
   color-scheme: light;
-  --pagina: #e9ecf1; --fundo: #ffffff; --cartao: #ffffff; --plano: #f4f6f9; --linha: #dce0e8; --linha-forte: #cbd2de; --borda-botao: #dce0e8; --trilho: #dce0e8;
-  --tinta: #1f2a44; --suave: #5b6478; --icone: #6b7385; --menu: #3e465a;
-  --principal: #3b4fa0; --principal-hover: #33458c; --na-principal: #ffffff; --principal-claro: #eef1fa; --na-principal-claro: #3b4fa0;
+  --pagina: #e9ecf1; --lateral: #f9fafc; --fundo: #ffffff; --cartao: #ffffff; --plano: #f4f6f9; --linha: #dce0e8; --linha-forte: #cbd2de; --borda-botao: #dce0e8; --trilho: #dce0e8;
+  --tinta: #1f2a44; --suave: #5b6478; --desativado: #9aa2b1; --icone: #6b7385; --menu: #3e465a;
+  --principal: #3b4fa0; --principal-hover: #33458c; --na-principal: #ffffff; --principal-claro: #eef1fa; --na-principal-claro: #3b4fa0; --link: #3b4fa0; --ativo: #eef1fa; --na-ativo: #3b4fa0;
   --aviso: #fff4d6; --na-aviso: #7a5600;
   --certo-claro: #e7f5ee; --certo: #1e7a4c; --atencao: #b45309; --erro: #b42318; --erro-claro: #fdecea; --foco: #3b4fa0;
 }
 .escuro {
   color-scheme: dark;
-  --pagina: #161b2c; --fundo: #1e2438; --cartao: #1e2438; --plano: #242b42; --linha: #2b3350; --linha-forte: #3a4362; --borda-botao: #3a4362; --trilho: #2b3350;
-  --tinta: #e4e7f0; --suave: #a3abc2; --icone: #8a93ad; --menu: #c3c9da;
-  --principal: #8ea2f0; --principal-hover: #a3b4f4; --na-principal: #10152a; --principal-claro: #2a3358; --na-principal-claro: #c9d3ff;
-  --aviso: #3a3220; --na-aviso: #f2d58a;
-  --certo-claro: #1d3530; --certo: #6ed3a4; --atencao: #f0b072; --erro: #ff9c93; --erro-claro: #3b2633; --foco: #8ea2f0;
+  --pagina: #0f131c; --lateral: #131824; --fundo: #1a2030; --cartao: #1a2030; --plano: #232a3b; --linha: #2c3446; --linha-forte: #363f54; --borda-botao: #363f54; --trilho: #2c3446;
+  --tinta: #e7e9ef; --suave: #a9b0c0; --desativado: #6e7689; --icone: #8d95a7; --menu: #c4c9d4;
+  --principal: #5468d4; --principal-hover: #6276e0; --na-principal: #ffffff; --principal-claro: #222b47; --na-principal-claro: #a9b7f5; --link: #a9b7f5; --ativo: #232a3b; --na-ativo: #e7e9ef;
+  --aviso: #3a3120; --na-aviso: #f0c46b;
+  --certo-claro: #1c3229; --certo: #4cc38a; --atencao: #f0c46b; --erro: #f08a80; --erro-claro: #3a2224; --foco: #a9b7f5;
 }
 @theme inline {
   /* Escala de texto. Pesos: 400 no texto, 500 em botões, abas e item ativo, 600 só em títulos e números. */
@@ -33,6 +34,11 @@
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --color-pagina: var(--pagina);
   --color-fundo: var(--fundo);
+  --color-lateral: var(--lateral);
+  --color-link: var(--link);
+  --color-ativo: var(--ativo);
+  --color-na-ativo: var(--na-ativo);
+  --color-desativado: var(--desativado);
   --color-cartao: var(--cartao);
   --color-plano: var(--plano);
   --color-linha: var(--linha);
@@ -69,13 +75,13 @@
 @layer components {
   .pagina { @apply mx-auto w-full max-w-[1420px] px-4 py-5 md:px-6 md:py-6; }
   .folha { @apply rounded-xl border border-linha bg-fundo p-5 shadow-cartao md:p-6; }
-  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borda-botao bg-cartao px-4 font-medium whitespace-nowrap hover:bg-plano disabled:opacity-50 md:min-h-10; }
+  .botao { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-borda-botao bg-cartao px-4 font-medium whitespace-nowrap hover:bg-plano disabled:border-linha disabled:bg-plano disabled:text-desativado md:min-h-10; }
   .botao-forte { @apply border-principal bg-principal text-na-principal hover:border-principal-hover hover:bg-principal-hover; }
-  .campo { @apply min-h-11 w-full rounded-lg border border-linha bg-cartao px-3 text-lg md:text-base; }
+  .campo { @apply min-h-11 w-full rounded-lg border border-borda-botao bg-cartao px-3 text-lg md:text-base; }
   .rotulo { @apply mb-1 block font-medium; }
   .cor { border-color: oklch(0.8 0.09 var(--tom)); background: oklch(0.93 0.055 var(--tom)); }
   .escuro .cor { border-color: oklch(0.45 0.055 var(--tom)); background: oklch(0.32 0.04 var(--tom)); }
-  .elo { @apply font-medium text-principal underline-offset-4 hover:underline focus-visible:underline; }
+  .elo { @apply font-medium text-link underline-offset-4 hover:underline focus-visible:underline; }
 }
 .gaveta { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: none; width: min(460px, 100vw); max-width: none; border: 0; padding: 0; background: var(--fundo); }
 @media (min-width: 640px) { .gaveta-larga { width: min(1120px, 100vw); } }
@@ -108,7 +114,7 @@
   @page deitada { size: A4 landscape; margin: 9mm; }
   .deitada { page: deitada; }
   .folha-mapa + .folha-mapa { break-before: page; }
-  :root, .escuro { --pagina: #fff; --fundo: #fff; --plano: #fff; --cartao: #fff; --tinta: #000; --suave: #444; --linha: #bbb; --linha-forte: #999; --erro-claro: #fff; --erro: #a00; --principal: #24306b; --na-principal: #fff; --principal-claro: #e8eaf4; --na-principal-claro: #000; --aviso: #fff; --na-aviso: #000; }
+  :root, .escuro { --pagina: #fff; --fundo: #fff; --plano: #fff; --cartao: #fff; --tinta: #000; --suave: #444; --linha: #bbb; --trilho: #ddd; --link: #24306b; --lateral: #fff; --linha-forte: #999; --erro-claro: #fff; --erro: #a00; --principal: #24306b; --na-principal: #fff; --principal-claro: #e8eaf4; --na-principal-claro: #000; --aviso: #fff; --na-aviso: #000; }
   .pagina { padding: 0; max-width: none; } .folha { border: 0; padding: 0; }
   body { font-size: 12px; print-color-adjust: exact; }
   [popover] { display: none !important; }
