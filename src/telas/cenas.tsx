@@ -1,7 +1,7 @@
 /** Demonstrações do tutorial. Paradas, mostram o resultado; animadas, mostram como se chega a ele. Os tempos (surge, some) estão no estilo.css. */
 import type { ReactNode } from "react";
 
-const Cena = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 360 132" className="cena block w-full rounded-xl bg-plano" fontSize="14" fontWeight="600" fill="currentColor" aria-hidden>{children}</svg>;
+const Cena = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 360 132" className="cena block w-full rounded-xl bg-plano" fontSize="14" fontWeight="500" fill="currentColor" aria-hidden>{children}</svg>;
 const Caixa = ({ x, y, l, a, className = "fill-fundo stroke-linha", r = 8 }: { x: number; y: number; l: number; a: number; className?: string; r?: number }) => <rect x={x} y={y} width={l} height={a} rx={r} strokeWidth="1.5" className={className} />;
 const Certo = ({ x, y, className = "stroke-na-principal" }: { x: number; y: number; className?: string }) => <path d={`M${x - 5} ${y}l3.5 4 6.5-8`} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={className} />;
 const Mao = ({ className }: { className: string }) => <g className={className}><path d="M0 0v17l4.5-4 3 7 3.2-1.4-3-6.8H14z" className="fill-tinta stroke-fundo" strokeWidth="1.5" strokeLinejoin="round" /></g>;
